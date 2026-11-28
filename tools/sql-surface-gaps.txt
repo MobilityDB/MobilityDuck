@@ -1,0 +1,99 @@
+# The public SQL functions of the catalog no MobilityDuck registration reaches, one per
+# line, name<TAB>reason: the reason #supported gives for each MEOS function under the
+# name, or `not emitted` where it gives none and no shape emits it, then those
+# functions. Written by codegen_duck_udfs.py --rebaseline-gaps; a name missing from it
+# fails the generation, and so does a name it lists that a registration reaches.
+appendPose	not emitted: posechain_append
+asGeoJSON	arg:GSERIALIZED *: geo_as_geojson
+asGeoPoseStreamElement	not emitted: tpose_as_geopose_stream_element
+atTpcbox	not emitted: tpcpatch_at_tpcbox, tpcpoint_at_tpcbox
+atTpcboxFine	not emitted: tpcpatch_at_tpcbox_fine
+box2d	ret:GBOX *: stbox_to_gbox
+box3d	ret:BOX3D *: stbox_to_box3d
+cbufferContains	not emitted: contains_cbuffer_cbuffer
+cbufferCovers	not emitted: covers_cbuffer_cbuffer
+cbufferDisjoint	not emitted: disjoint_cbuffer_cbuffer
+cbufferDwithin	not emitted: dwithin_cbuffer_cbuffer
+cbufferIntersects	not emitted: intersects_cbuffer_cbuffer
+cbufferTouches	not emitted: touches_cbuffer_cbuffer
+clusterDBSCAN	ret:uint32_t *: geo_cluster_dbscan
+clusterIntersecting	ret:GSERIALIZED **: geo_cluster_intersecting
+clusterKMeans	ret:int *: geo_cluster_kmeans
+clusterWithin	ret:GSERIALIZED **: geo_cluster_within
+contains	arg:GSERIALIZED *: geom_contains
+covers	arg:GSERIALIZED *: geom_covers
+disjoint	arg:GSERIALIZED *: geog_disjoint, geom_disjoint
+dwithin	arg:GSERIALIZED *: geog_dwithin, geom_dwithin
+endPose	not emitted: posechain_end_pose
+geoEquals	arg:GSERIALIZED *: geo_equals
+geoPoseFrameIsGeographic	not emitted: geopose_frame_is_geographic
+geoPoseFrameName	not emitted: geopose_frame_name
+geoPoseFrameSRID	not emitted: geopose_frame_srid
+geoPoseFrames	ret:GeoPoseFrame *: geopose_frames
+geographyFromBinary	arg:uint8_t *: geog_from_ewkb
+geographyFromGeoJSON	not emitted: geog_from_geojson
+geographyFromHexWKB	not emitted: geog_from_hexewkb
+geographyFromText	not emitted: geog_from_ewkt
+geometryFromBinary	arg:uint8_t *: geo_from_ewkb
+geometryFromGeoJSON	not emitted: geo_from_geojson
+geometryFromHexWKB	not emitted: geom_from_hexewkb
+geometryFromText	not emitted: geom_from_ewkt
+h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
+h3indexFromBinary	arg:uint8_t *: h3index_from_wkb
+intersects	arg:GSERIALIZED *: geog_intersects, geom_intersects
+isEmpty	arg:GSERIALIZED *: geo_is_empty
+jsonbFromText	not emitted: jsonb_from_text
+jsonbPathExists	not emitted: jsonb_path_exists
+jsonbPathMatch	not emitted: jsonb_path_match
+jsonbPathQuery	ret:Jsonb **: jsonb_path_query_all
+jsonbPathQueryArray	not emitted: jsonb_path_query_array
+jsonbPathQueryFirst	not emitted: jsonb_path_query_first
+jsonbsetArrayElement	not emitted: jsonbset_array_element
+jsonbsetArrayElementText	not emitted: jsonbset_array_element_text
+jsonbsetExists	ret:bool *: jsonbset_exists
+jsonbsetExistsAny	ret:bool *: jsonbset_exists_array
+jsonbsetObjectField	not emitted: jsonbset_object_field
+jsonbsetObjectFieldText	not emitted: jsonbset_object_field_text
+jsonbsetPathExists	ret:bool *: jsonbset_path_exists
+jsonbsetPathMatch	ret:bool *: jsonbset_path_match
+jsonbsetPathQueryArray	not emitted: jsonbset_path_query_array
+jsonbsetPathQueryFirst	not emitted: jsonbset_path_query_first
+jsonbsetSetLax	arg:text **: jsonbset_set_lax
+jsonpathFromText	not emitted: jsonpath_in
+makePoint	not emitted: geompoint_make2d, geompoint_make3dz
+mergeEachNTpcboxes	arg:int *: tpointcloud_merge_each_n_tpcboxes
+mergeNTpcboxes	arg:int *: tpointcloud_merge_n_tpcboxes
+mergeQueryTpcboxes	arg:int *: tpointcloud_merge_query_tpcboxes
+minusTpcbox	not emitted: tpcpatch_minus_tpcbox, tpcpoint_minus_tpcbox
+minusTpcboxFine	not emitted: tpcpatch_minus_tpcbox_fine
+orderingEquals	arg:GSERIALIZED *: geo_same
+pcpatch	arg:Pcpoint **, arg:double *: pcpatch_make, pcpatch_make_coords
+pcpatchFromBinary	arg:uint8_t *: pcpatch_from_wkb
+pcpatchFromHexWKB	not emitted: pcpatch_from_hexwkb
+pcpoint	arg:double *: pcpoint_make
+pcpointFromBinary	arg:uint8_t *: pcpoint_from_wkb
+pcpointFromHexWKB	not emitted: pcpoint_from_hexwkb
+point	not emitted: cbuffer_point, posechain_to_point
+pointN	arg:GSERIALIZED *, not emitted: line_point_n, pcpatch_point_n
+poseFromGeoPose	not emitted: pose_from_geopose
+poseN	not emitted: posechain_pose_n
+poseNormalize	not emitted: pose_normalize
+poses	ret:Pose **: posechain_poses
+quadbinFromBinary	arg:uint8_t *: quadbin_from_wkb
+quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
+quaternion	ret:double *: pose_quaternion
+relate	arg:GSERIALIZED *: geom_relate, geom_relate_pattern
+s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
+s2cellFromBinary	arg:uint8_t *: s2cell_from_wkb
+splitEachNTpcboxes	arg:int *: tpointcloud_split_each_n_tpcboxes
+splitNTpcboxes	arg:int *: tpointcloud_split_n_tpcboxes
+startPose	not emitted: posechain_start_pose
+touches	arg:GSERIALIZED *: geom_touches
+tpcboxFromHexWKB	not emitted: tpcbox_from_hexwkb
+tpcboxUnion	not emitted: union_tpcbox_tpcbox
+tpcboxX	not emitted: tpcbox_make
+tpcboxes	arg:int *: tpointcloud_tpcboxes
+tposeFromGeoPose	not emitted: tpose_from_geopose
+unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
+wAvg	aggregate not emitted: tnumber_wavg_transfn
+ypr	ret:double *: pose_ypr
