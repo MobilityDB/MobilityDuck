@@ -59,9 +59,11 @@ jobs:
         run: |
           mkdir -p tools/catalog
           cp "${{ steps.provision.outputs.catalog-path }}" tools/catalog/meos-idl.json
+          # --rebaseline-gaps rewrites tools/sql-surface-gaps.txt, so the PR's diff shows each
+          # public SQL function of the derived catalog that no registration reaches.
           python3 tools/codegen_duck_udfs.py \
             tools/catalog/meos-idl.json \
-            src/generated/generated_temporal_udfs.cpp
+            src/generated/generated_temporal_udfs.cpp --rebaseline-gaps
 
       # Advance the port's recorded SHA to the very commit the catalog was derived
       # from, so libmeos and the regenerated surface move together in one PR. The
@@ -104,6 +106,7 @@ jobs:
           add-paths: |
             src/generated
             src/include/generated
+            tools/sql-surface-gaps.txt
             vcpkg_ports/meos/portfile.cmake
           commit-message: "Advance the MEOS commit and regenerate the UDF surface"
           title: "Advance the MEOS commit and regenerate the UDF surface"

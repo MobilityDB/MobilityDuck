@@ -6394,6 +6394,81 @@ RETIRE_UNCOVERED_OK = {"unnest", "box2d", "box3d", "stboxX",
                        "geographyFromHexWKB", "geometryFromGeoJSON", "geographyFromGeoJSON"}
 def retired(f):
     return (f.get("group") or "") in RETIRED_GROUPS
+
+# The ledger of the public SQL functions no registration reaches (#check_sql_gaps), beside this
+# generator as JMEOS keeps tools/sql-surface-gaps.txt beside its own.
+SQL_GAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sql-surface-gaps.txt")
+SQL_GAPS_HEADER = ("# The public SQL functions of the catalog no MobilityDuck registration reaches, one per\n"
+                   "# line, name<TAB>reason: the reason #supported gives for each MEOS function under the\n"
+                   "# name, or `not emitted` where it gives none and no shape emits it, then those\n"
+                   "# functions. Written by codegen_duck_udfs.py --rebaseline-gaps; a name missing from it\n"
+                   "# fails the generation, and so does a name it lists that a registration reaches.\n")
+# A registration of the extension: the name a ScalarFunction, TableFunction, AggregateFunction or
+# PragmaFunction, or a set of them, is constructed under.
+_REGISTRATION = re.compile(r'\b(?:Scalar|Table|Aggregate|Pragma)Function(?:Set)?\s*'
+                           r'(?:[A-Za-z_]\w*\s*)?[({]\s*"([^"]+)"')
+
+def check_sql_gaps(d, src_dir, rebaseline):
+    """Rule 1 of MobilityDB's generation plan, for a binding that is its SQL layer alone: every
+    public catalog function with a SQL name is registered, by a generated unit or by hand, or is
+    listed in #SQL_GAPS with its reason, an outcome invariant as JMEOS's check_ledger states one
+    for Spark and Flink. The surface is each public, non-vendored function's `sqlfn`, less the
+    names a registration never carries: a backing-only tag, a type support function
+    (#type_support_name), and an aggregate's transition, combine, final, serialize and
+    deserialize functions, the plumbing of the aggregate, which is reached under the aggregate's
+    own `sqlName` instead. The registrations are read off the sources under `src_dir` that the
+    build compiles, generated and hand-written alike (#_REGISTRATION)."""
+    roles = ("transition", "combine", "final", "serialize", "deserialize")
+    plumbing = {a[r]["sqlName"] for a in d.get("aggregates", []) for r in roles if a.get(r)}
+    names = defaultdict(list)
+    for f in d["functions"]:
+        nm = f.get("sqlfn")
+        if (f.get("vendored") or f.get("api") != "public" or not nm or f.get("sqlfnBackingOnly")
+                or type_support_name(nm) or f.get("sqlAggRole") or nm in plumbing):
+            continue
+        names[nm].append(f)
+    for a in d.get("aggregates", []):
+        names.setdefault(a["sqlName"], [])
+    reached = set()
+    for root, _, files in os.walk(src_dir):
+        for fn in files:
+            if fn.endswith(".cpp"):
+                with open(os.path.join(root, fn), errors="ignore") as fh:
+                    reached.update(_REGISTRATION.findall(fh.read()))
+    aggs = {a["sqlName"]: a for a in d.get("aggregates", [])}
+    gaps = {}
+    for nm, fs in sorted(names.items()):
+        if nm in reached:
+            continue
+        if not fs:
+            gaps[nm] = "aggregate not emitted: " + aggs[nm]["transition"]["meos"]
+            continue
+        why = sorted({supported(f) or "not emitted" for f in fs})
+        gaps[nm] = ", ".join(why) + ": " + ", ".join(sorted(f["name"] for f in fs))
+    if rebaseline:
+        with open(SQL_GAPS, "w") as fh:
+            fh.write(SQL_GAPS_HEADER + "".join(f"{nm}\t{gaps[nm]}\n" for nm in sorted(gaps)))
+        print(f"sql surface: ledger rewritten, {len(gaps)} of {len(names)} public SQL names unreached")
+        return
+    known = set()
+    if os.path.exists(SQL_GAPS):
+        with open(SQL_GAPS) as fh:
+            known = {ln.split("\t")[0].strip() for ln in fh if ln.strip() and not ln.startswith("#")}
+    new, stale = sorted(set(gaps) - known), sorted(known - set(gaps))
+    if new or stale:
+        if new:
+            print(f"FATAL: {len(new)} public SQL name(s) no registration reaches and "
+                  f"{os.path.basename(SQL_GAPS)} does not list; generate each, or record it with "
+                  f"--rebaseline-gaps:", file=sys.stderr)
+            for nm in new[:40]:
+                print(f"   {nm}\t{gaps[nm]}", file=sys.stderr)
+        if stale:
+            print(f"FATAL: {len(stale)} name(s) {os.path.basename(SQL_GAPS)} lists are reached or "
+                  f"gone; shrink it with --rebaseline-gaps: {', '.join(stale[:40])}",
+                  file=sys.stderr)
+        sys.exit(1)
+    print(f"sql surface: {len(names) - len(gaps)} of {len(names)} public SQL names registered, "
+          f"{len(gaps)} in the ledger")
 TEMPORAL_CBASES = {"Temporal", "TInstant", "TSequence", "TSequenceSet"}
 def reg_name(nm, f):
     return nm            # canonical always; the g_ coexistence prefix is removed for good
@@ -10775,6 +10850,8 @@ def unmapped_types(reasons):
 def main():
     global RETIRED_GROUPS
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
+    # --rebaseline-gaps rewrites #SQL_GAPS from what the generation leaves unreached
+    rebaseline_gaps = "--rebaseline-gaps" in sys.argv[1:]
     for fl in [a for a in sys.argv[1:] if a.startswith("--")]:
         if fl.startswith("--retire="):
             RETIRED_GROUPS = {x for x in fl[len("--retire="):].split(",") if x}
@@ -10970,6 +11047,8 @@ def main():
             sys.exit(1)
         print(f"retire-safety: {len(RETIRED_GROUPS)} retired group(s) verified "
               f"(no split names, every @sqlfn generated or documented)")
+        # Rule 1 over every public group, read off the written sources (src/generated, src)
+        check_sql_gaps(d, os.path.dirname(os.path.dirname(os.path.abspath(out))), rebaseline_gaps)
     # sample emitted registrations (the shape; full emit = next increment)
     print("\n=== sample generated registrations (first 6) ===")
     for f in emittable[:6]:
