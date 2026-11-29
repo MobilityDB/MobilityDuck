@@ -1,0 +1,60 @@
+# MobilityDuck generation
+
+MobilityDuck is a projection of the MEOS-API catalog `meos-idl.json` onto DuckDB, as every
+MobilityDB binding is: the catalog is the one place a MEOS header is parsed, and this repository
+generates its SQL surface from it. The rule every binding follows is stated in MobilityDB's
+[generation plan](https://github.com/MobilityDB/MobilityDB/blob/master/doc/contributing/generation/BINDINGS.md);
+this document states how MobilityDuck follows each part of it.
+
+## The catalog
+
+`tools/catalog/meos-idl.json` is derived from the commit `vcpkg_ports/meos/portfile.cmake` records
+as `_MEOS_REF`, the commit libmeos is built from, by MEOS-API's `provision-meos` action over the
+headers libmeos installs (`build-libmeos: "true"`). The source-tree headers are not parsed: MobilityDB's
+install folds some of them into others, so a catalog of the source tree names headers no unit
+includes. The catalog is staged, not committed; `.github/workflows/meos-surface-refresh.yml` derives
+it from MobilityDB master daily, regenerates the surface and advances `_MEOS_REF` in one pull request.
+
+## The rule
+
+1. **Every catalog function of an enabled family is bound.** MobilityDuck is its SQL layer alone, so
+   every public catalog function with a SQL name is registered, by a generated unit or by hand, or is
+   listed in `tools/sql-surface-gaps.txt` with the reason the generator gives for it. Each generation
+   checks the registrations against the catalog: a name missing from the ledger fails it, and so does
+   a name the ledger lists that a registration reaches. An aggregate is reached under its own name,
+   its transition, combine, final, serialize and deserialize functions being its plumbing. The
+   libmeos the port builds enables every family (`-DALL=ON`).
+2. **Two layers.** MobilityDuck has no low-level layer of its own: its SQL surface is the user-facing
+   layer and leaves out the functions the catalog does not state as public (`api`).
+3. **A function is declared from its catalog signature.** The generator writes
+   `src/include/generated/meos_declarations.hpp`: with C linkage, every header the catalog states, by
+   its `include` path under the install include directory, then every non-vendored function declared
+   from its catalog signature. `meos_wrapper_simple.hpp`, which every unit includes before any DuckDB
+   header, includes it, so each MEOS header is parsed before a DuckDB name such as `duckdb::Interval`
+   comes into scope. No list of headers decides what a unit calls, and the generator reads no header:
+   `scripts/meos-include-audit.py`, a step of the source audits, refuses a MEOS header a unit names.
+4. **The catalog of the MEOS the binding builds against.** The catalog and libmeos come from the same
+   commit, `_MEOS_REF`, and the refresh workflow moves both together.
+5. **The object layer from the object model.** MobilityDuck has no object layer: a SQL engine's surface
+   is its functions, types and casts, all generated from the catalog.
+
+## What stays written by hand
+
+The engine integration the catalog cannot state: the R-tree and SP-tree index modules, the raster
+boundary and data cube, the Parquet footer, the collation binding, and the registrations of
+MobilityDuck's own functions (`mobilityduckVersion`, `mobilityduckFullVersion`,
+`mobilityduckOpenSSLVersion`, `temporalFooter`, `pointCloudSchemaRegister`). Item D9.16 of
+MobilityDB's implementation plan states each part.
+
+## Regenerating by hand
+
+```console
+tools/refresh-from-master.sh
+```
+
+It derives the catalog at `_MEOS_REF` through MEOS-API's `refresh-binding.sh` (`tools/refresh.conf`),
+from the headers a libmeos build installs as the refresh workflow does, runs
+`tools/codegen_duck_udfs.py`, builds the extension and runs its suite.
+After a change that reaches or leaves out a public SQL function, rewrite the ledger with
+`python3 tools/codegen_duck_udfs.py tools/catalog/meos-idl.json src/generated/generated_temporal_udfs.cpp --rebaseline-gaps`
+and commit it with the change.
