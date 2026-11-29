@@ -30,7 +30,6 @@
 #define MOBILITYDUCK_EXTENSION_TYPES
 
 #include "temporal/span.hpp"
-#include "temporal/span_functions.hpp"
 #include "temporal/set.hpp"
 #include "temporal/spanset.hpp"
 #include "duckdb/common/extension_type_info.hpp"

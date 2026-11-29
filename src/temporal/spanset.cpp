@@ -28,7 +28,6 @@
  *****************************************************************************/
 
 #include "temporal/spanset.hpp"
-#include "temporal/spanset_functions.hpp"
 #include "temporal/span.hpp"
 #include "temporal/set.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
