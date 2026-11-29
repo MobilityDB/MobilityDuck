@@ -47,11 +47,7 @@
 #include "mobilityduck/meos_registration.hpp"
 #include "time_util.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_h3.h>
-    #include <meos_internal.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 #include <cstdio>
 #include <cstdlib>

@@ -47,7 +47,6 @@
 #include <cfloat>
 #include <cmath>
 
-#include "meos_internal_geo.h"
 
 namespace duckdb {
 

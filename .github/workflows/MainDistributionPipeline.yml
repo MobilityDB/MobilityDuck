@@ -122,8 +122,11 @@ jobs:
 
   # A hand-written binding declares its result type twice — in the registration
   # DuckDB reads and in the executor template that writes the result vector —
-  # and nothing makes the two agree. The audit is source-only, so it answers in
-  # seconds and gates the pull request rather than waiting on a build. The
+  # and nothing makes the two agree. A unit reaches MEOS through
+  # meos_wrapper_simple.hpp, which includes the declarations the generator writes
+  # from the catalog, and the include audit refuses a MEOS header named anywhere
+  # else. The audits are source-only, so they answer in
+  # seconds and gate the pull request rather than waiting on a build. The
   # licence check reads every source file for the banner of
   # tools/license/banner.txt, as MobilityDB's check-code workflow does.
   source-audits:
@@ -133,6 +136,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Declared return types are the ones the executors write
         run: python3 scripts/return-type-audit.py .
+      - name: Every unit reaches MEOS through the generated declarations
+        run: python3 scripts/meos-include-audit.py .
       - name: Install Requirements
         run: |
           sudo apt-get update

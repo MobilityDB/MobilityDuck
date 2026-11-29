@@ -62,9 +62,7 @@
 #include "geo/tgeography.hpp"
 #include "geo/tgeogpoint.hpp"
 
-extern "C" {
-    #include <meos.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 namespace duckdb {
 

@@ -38,11 +38,7 @@
 #include "time_util.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
-extern "C" {
-    #include "meos.h"    
-    #include "meos_internal.h"   
-    #include "meos_geo.h"
-}
+#include "meos_wrapper_simple.hpp"
 
 #ifndef WKB_EXTENDED
 #define WKB_EXTENDED ((uint8_t)0x04)

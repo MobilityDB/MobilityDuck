@@ -94,9 +94,10 @@
   #include <unistd.h>
 #endif
 
+#include "meos_wrapper_simple.hpp"
+
 extern "C" {
     #include <stdarg.h>
-    #include <meos.h>
     #include <proj.h>
 }
 

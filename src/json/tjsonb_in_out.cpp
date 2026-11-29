@@ -33,10 +33,7 @@
 #include "duckdb/common/extension_type_info.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_internal.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 /* meos_json.h requires pgtypes headers not installed in the public MEOS package.
  * Forward-declare the two entry points used by this translation unit. */

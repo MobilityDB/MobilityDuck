@@ -38,9 +38,6 @@
 #include "duckdb/optimizer/matcher/expression_matcher.hpp"
 #include "meos_wrapper_simple.hpp"
 
-extern "C" {
-    #include <meos.h>
-}
 
 namespace duckdb {
 

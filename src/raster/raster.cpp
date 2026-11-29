@@ -43,11 +43,7 @@
 #include "duckdb/common/extension_type_info.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_geo.h>
-    #include <meos_raster.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 #include <cstdlib>
 #include <cstring>

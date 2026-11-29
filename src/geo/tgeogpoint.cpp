@@ -54,10 +54,6 @@
 #include "geo_util.hpp"
 #include "time_util.hpp"
 
-extern "C" {
-    #include <meos_internal.h>
-    #include <meos_internal_geo.h>
-}
 
 namespace duckdb {
 
