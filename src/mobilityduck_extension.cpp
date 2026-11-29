@@ -125,13 +125,6 @@ inline void MobilityduckOpenSSLVersionScalarFun(DataChunk &args, ExpressionState
 	});
 }
 
-// The commit libmeos is built from. CMake reads it from the port that builds
-// it, so the version reported is the one linked. The fallback names no commit:
-// a SHA held here is a second copy of the pin, and only the port's is authoritative.
-#ifndef MOBILITYDUCK_MEOS_PIN
-#define MOBILITYDUCK_MEOS_PIN "unknown"
-#endif
-
 inline std::string MobilityduckShortVersion() {
 #ifdef EXT_VERSION_MOBILITYDUCK
 	return std::string("MobilityDuck ") + EXT_VERSION_MOBILITYDUCK;
@@ -140,19 +133,13 @@ inline std::string MobilityduckShortVersion() {
 #endif
 }
 
+// The version of MobilityDuck followed by meosFullVersion's string: the MEOS library it links and
+// the libraries MEOS links, as every binding states its full version.
 inline std::string MobilityduckFullVersion() {
-	std::string out = MobilityduckShortVersion();
-	out += ", linked MEOS ";
-	out += MOBILITYDUCK_MEOS_PIN;
-	out += ", DuckDB ";
-	out += DuckDB::LibraryVersion();
-	out += ", PROJ ";
-	out += std::to_string(PROJ_VERSION_MAJOR) + "." +
-	       std::to_string(PROJ_VERSION_MINOR) + "." +
-	       std::to_string(PROJ_VERSION_PATCH);
-	// OPENSSL_VERSION_TEXT already starts with "OpenSSL", so just append it.
-	out += ", ";
-	out += OPENSSL_VERSION_TEXT;
+	UnreadSize size;
+	char *meos = meos_full_version(size);
+	std::string out = MobilityduckShortVersion() + ", " + meos;
+	free(meos);
 	return out;
 }
 

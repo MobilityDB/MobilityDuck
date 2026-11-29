@@ -57,27 +57,12 @@ find_package(json-c CONFIG REQUIRED)
 # MEOS from overlay port
 find_package(MEOS CONFIG REQUIRED)
 
-# The commit libmeos is built from, read from the port that builds it, so the
-# version the extension reports is the one it links. MEOS exposes no runtime
-# version symbol, so this build-time pin is the most precise stamp available —
-# and the refresh workflow rewrites `_MEOS_REF` alone, so a second copy of the
-# SHA kept by hand states the wrong commit from the first advance onward.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg_ports/meos/portfile.cmake" _meos_portfile)
-string(REGEX MATCH "set\\(_MEOS_REF \"([0-9a-f]+)\"" _meos_ref_match "${_meos_portfile}")
-if(NOT CMAKE_MATCH_1)
-  message(FATAL_ERROR "vcpkg_ports/meos/portfile.cmake: no _MEOS_REF to report as the linked MEOS commit.")
-endif()
-string(SUBSTRING "${CMAKE_MATCH_1}" 0 10 MOBILITYDUCK_MEOS_PIN)
-message(STATUS "MobilityDuck reports linked MEOS ${MOBILITYDUCK_MEOS_PIN}")
-
-# The linked MEOS commit and the extension version, the `git describe` of this
-# tree that DuckDB defines as EXT_VERSION_MOBILITYDUCK on every object of this
-# directory, are read by src/mobilityduck_extension.cpp alone, and each is
-# defined on that file alone. A definition on every object puts a value that
-# changes with each commit on every compile command line, so the compiler
-# cache finds none of them by its direct lookup and preprocesses every one.
-set_property(SOURCE src/mobilityduck_extension.cpp APPEND PROPERTY COMPILE_DEFINITIONS
-  MOBILITYDUCK_MEOS_PIN="${MOBILITYDUCK_MEOS_PIN}")
+# The extension version, the `git describe` of this tree that DuckDB defines as
+# EXT_VERSION_MOBILITYDUCK on every object of this directory, is read by
+# src/mobilityduck_extension.cpp alone, and is defined on that file alone. A
+# definition on every object puts a value that changes with each commit on every
+# compile command line, so the compiler cache finds none of them by its direct
+# lookup and preprocesses every one.
 if(NOT "${DUCKDB_EXTENSION_MOBILITYDUCK_EXT_VERSION}" STREQUAL "")
   remove_definitions(-DEXT_VERSION_MOBILITYDUCK="${DUCKDB_EXTENSION_MOBILITYDUCK_EXT_VERSION}")
   set_property(SOURCE src/mobilityduck_extension.cpp APPEND PROPERTY COMPILE_DEFINITIONS

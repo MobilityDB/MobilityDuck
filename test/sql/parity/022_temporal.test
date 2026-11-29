@@ -25,7 +25,7 @@ SELECT mobilityduckVersion() LIKE 'MobilityDuck%';
 true
 
 query I
-SELECT mobilityduckFullVersion() LIKE mobilityduckVersion() || ', linked MEOS %';
+SELECT mobilityduckFullVersion() = mobilityduckVersion() || ', ' || meosFullVersion();
 ----
 true
 

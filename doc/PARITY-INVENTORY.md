@@ -146,7 +146,8 @@ shape MobilityDuck uses for `frechetDistancePath` /
 ## Reporting a gap
 
 Run `mobilityduckFullVersion()` from the SQL shell to get the
-extension version, the linked MEOS commit, the DuckDB version, and
-the full toolchain. If you spot a missing function or unexpected
+extension version and the versions of the MEOS library it links and of
+the libraries MEOS links, and `version()` for the DuckDB version. If you
+spot a missing function or unexpected
 behaviour, please open an issue with that version line and the
 function signature you tried to call.
