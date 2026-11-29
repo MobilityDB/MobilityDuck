@@ -9824,11 +9824,6 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "raster/raster.hpp"\n'           # RasterTypes::raster()
            '#include "duckdb_version_compat.hpp"\n'   # MobilityDuckGeometryType() (DuckDB core GEOMETRY)
            '#include "geo_util.hpp"\n'                # GeometryToGSerialized(blob, srid)
-           '#include "meos_internal.h"\n'
-           '#include "meos_geo.h"\n'
-           '#include "meos_internal_geo.h"\n'
-           '#include "meos_json.h"\n'                  # Jsonb type (via pgtypes.h) + tjsonb_*/jsonb_* fns
-           '#include "meos_pointcloud.h"\n'            # Pcpoint/Pcpatch types + tpcpoint/tpcpatch fns
            '#include "time_util.hpp"\n'
            '#include "mobilityduck/meos_registration.hpp"\n'
            '#include "duckdb/function/scalar_function.hpp"\n'
@@ -10348,6 +10343,7 @@ def gen_type_registration(catalog, out_path):
         "// each family is the (base-value x container) grid the catalog MeosType",
         "// enum declares, so the orthogonality is mechanical and phantom-free.",
         "",
+        '#include "meos_wrapper_simple.hpp"',
         '#include "temporal/set.hpp"',
         '#include "temporal/span.hpp"',
         '#include "temporal/spanset.hpp"',
@@ -10360,11 +10356,6 @@ def gen_type_registration(catalog, out_path):
     ] + [
         '#include "duckdb/main/extension/extension_loader.hpp"',
         "#include <unordered_map>",
-        "",
-        "extern \"C\" {",
-        "    #include <meos.h>",
-        "    #include <meos_internal.h>",
-        "}",
         "",
         "namespace duckdb {",
         "",

@@ -50,12 +50,6 @@
 #include "duckdb/main/extension/extension_loader.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_geo.h>
-    #include <meos_internal.h>
-    #include <meos_internal_geo.h>
-}
 
 namespace duckdb {
 

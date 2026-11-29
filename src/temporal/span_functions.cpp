@@ -48,10 +48,9 @@
 #include <regex>
 #include <string>
 
+#include "meos_wrapper_simple.hpp"
+
 extern "C" {
-    #include <meos.h>
-    #include <meos_geo.h>
-    #include <meos_internal.h>
     #include <assert.h>
 }
 

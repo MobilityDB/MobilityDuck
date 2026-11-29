@@ -35,11 +35,7 @@
 #include "duckdb/common/vector_operations/binary_executor.hpp"
 #include "duckdb/common/vector_operations/ternary_executor.hpp"
 
-extern "C" {
-#include "meos.h"
-#include "meos_internal.h"
-#include "meos_geo.h"
-}
+#include "meos_wrapper_simple.hpp"
 
 namespace duckdb {
 

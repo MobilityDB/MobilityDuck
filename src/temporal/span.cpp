@@ -45,10 +45,9 @@
 #include <string>
 #include "mobilityduck/meos_registration.hpp"
 
+#include "meos_wrapper_simple.hpp"
+
 extern "C" {
-    #include <meos.h>
-    #include <meos_geo.h>
-    #include <meos_internal.h>
     #include <assert.h>
 }
 

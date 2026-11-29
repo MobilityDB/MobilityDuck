@@ -40,11 +40,7 @@
 #include "mobilityduck/meos_registration.hpp"
 
 
-extern "C" {     
-    #include "meos.h"    
-    #include "meos_internal.h"   
-    #include "meos_geo.h"
-}
+#include "meos_wrapper_simple.hpp"
 
 namespace duckdb {
 

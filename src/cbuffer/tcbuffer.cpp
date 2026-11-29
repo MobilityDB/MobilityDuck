@@ -47,11 +47,7 @@
 #include "time_util.hpp"
 #include "temporal/temporal_blob.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_cbuffer.h>
-    #include <meos_internal.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 #include <cstdlib>
 #include <cstring>

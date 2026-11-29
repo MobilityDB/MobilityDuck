@@ -34,9 +34,7 @@
 #include "duckdb/common/exception.hpp"
 #include "duckdb/main/client_context.hpp"
 
-extern "C" {
-#include <meos.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 namespace duckdb {
 

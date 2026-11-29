@@ -45,12 +45,7 @@
 #include "mobilityduck/meos_registration.hpp"
 #include "tydef.hpp"
 
-extern "C" {
-    #include <meos.h>
-    #include <meos_geo.h>
-    #include <meos_internal.h>
-    #include <meos_internal_geo.h>
-}
+#include "meos_wrapper_simple.hpp"
 
 // The pgpointcloud module header meos_pointcloud.h is intentionally not
 // included here.  MEOS exposes NO type-specific tpcpatch_* temporal
