@@ -1219,6 +1219,12 @@ inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, c
 inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
 }
+inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequence(p0, INTERP_NONE);
+}
+inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequenceset(p0, INTERP_NONE);
+}
 
 
 // ===== @ingroup meos_cbuffer_rel_temp =====
@@ -1944,6 +1950,19 @@ static void Gen_ever_eq_h3indexset_th3index(DataChunk &args, ExpressionState &, 
         });
 }
 
+static void Gen_always_eq_h3indexset_th3index(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_s, string_t in_t, ValidityMask &mask, idx_t idx) {
+            Set *s = BlobToSet(in_s);
+            Temporal *t = BlobToTemporal(in_t);
+            int r = always_eq_h3indexset_th3index(s, t);
+            free(s); free(t);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
+}
+
 static void Gen_ever_eq_th3index_h3indexset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -1951,6 +1970,19 @@ static void Gen_ever_eq_th3index_h3indexset(DataChunk &args, ExpressionState &, 
             Set *s = BlobToSet(in_s);
             Temporal *t = BlobToTemporal(in_t);
             int r = ever_eq_th3index_h3indexset(t, s);
+            free(s); free(t);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
+}
+
+static void Gen_always_eq_th3index_h3indexset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_s, ValidityMask &mask, idx_t idx) {
+            Set *s = BlobToSet(in_s);
+            Temporal *t = BlobToTemporal(in_t);
+            int r = always_eq_th3index_h3indexset(t, s);
             free(s); free(t);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
@@ -4015,8 +4047,12 @@ void RegisterGenerated_meos_h3_base_metrics(ExtensionLoader &loader) {
 void RegisterGenerated_meos_h3_comp(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("eEqual", {SetTypes::h3indexset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_ever_eq_h3indexset_th3index));
     RegisterMeosFunction(loader, ScalarFunction("?=", {SetTypes::h3indexset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_ever_eq_h3indexset_th3index));
+    RegisterMeosFunction(loader, ScalarFunction("aEqual", {SetTypes::h3indexset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_always_eq_h3indexset_th3index));
+    RegisterMeosFunction(loader, ScalarFunction("%=", {SetTypes::h3indexset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_always_eq_h3indexset_th3index));
     RegisterMeosFunction(loader, ScalarFunction("eEqual", {H3indexTypes::th3index(), SetTypes::h3indexset()}, LogicalType::BOOLEAN, Gen_ever_eq_th3index_h3indexset));
     RegisterMeosFunction(loader, ScalarFunction("?=", {H3indexTypes::th3index(), SetTypes::h3indexset()}, LogicalType::BOOLEAN, Gen_ever_eq_th3index_h3indexset));
+    RegisterMeosFunction(loader, ScalarFunction("aEqual", {H3indexTypes::th3index(), SetTypes::h3indexset()}, LogicalType::BOOLEAN, Gen_always_eq_th3index_h3indexset));
+    RegisterMeosFunction(loader, ScalarFunction("%=", {H3indexTypes::th3index(), SetTypes::h3indexset()}, LogicalType::BOOLEAN, Gen_always_eq_th3index_h3indexset));
 }
 
 void RegisterGenerated_meos_h3_set_accessor(ExtensionLoader &loader) {

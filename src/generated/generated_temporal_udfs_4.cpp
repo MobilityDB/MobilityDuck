@@ -1219,6 +1219,12 @@ inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, c
 inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
 }
+inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequence(p0, INTERP_NONE);
+}
+inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequenceset(p0, INTERP_NONE);
+}
 
 
 // ===== @ingroup meos_cellindex =====

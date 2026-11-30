@@ -1219,6 +1219,12 @@ inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, c
 inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
 }
+inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequence(p0, INTERP_NONE);
+}
+inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequenceset(p0, INTERP_NONE);
+}
 
 
 // ===== @ingroup meos_cbuffer_comp_ever =====
@@ -5474,6 +5480,19 @@ static void Gen_ever_eq_s2cellset_ts2cell(DataChunk &args, ExpressionState &, Ve
         });
 }
 
+static void Gen_always_eq_s2cellset_ts2cell(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_s, string_t in_t, ValidityMask &mask, idx_t idx) {
+            Set *s = BlobToSet(in_s);
+            Temporal *t = BlobToTemporal(in_t);
+            int r = always_eq_s2cellset_ts2cell(s, t);
+            free(s); free(t);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
+}
+
 static void Gen_ever_eq_ts2cell_s2cellset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5481,6 +5500,19 @@ static void Gen_ever_eq_ts2cell_s2cellset(DataChunk &args, ExpressionState &, Ve
             Set *s = BlobToSet(in_s);
             Temporal *t = BlobToTemporal(in_t);
             int r = ever_eq_ts2cell_s2cellset(t, s);
+            free(s); free(t);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
+}
+
+static void Gen_always_eq_ts2cell_s2cellset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_s, ValidityMask &mask, idx_t idx) {
+            Set *s = BlobToSet(in_s);
+            Temporal *t = BlobToTemporal(in_t);
+            int r = always_eq_ts2cell_s2cellset(t, s);
             free(s); free(t);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
@@ -5811,8 +5843,12 @@ void RegisterGenerated_meos_s2cell(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("geoToS2CellSet", {MobilityDuckGeometryType(), LogicalType::INTEGER}, SetTypes::s2cellset(), Gen_geo_to_s2cell_set));
     RegisterMeosFunction(loader, ScalarFunction("eEqual", {SetTypes::s2cellset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_ever_eq_s2cellset_ts2cell));
     RegisterMeosFunction(loader, ScalarFunction("?=", {SetTypes::s2cellset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_ever_eq_s2cellset_ts2cell));
+    RegisterMeosFunction(loader, ScalarFunction("aEqual", {SetTypes::s2cellset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_always_eq_s2cellset_ts2cell));
+    RegisterMeosFunction(loader, ScalarFunction("%=", {SetTypes::s2cellset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_always_eq_s2cellset_ts2cell));
     RegisterMeosFunction(loader, ScalarFunction("eEqual", {S2cellTypes::ts2cell(), SetTypes::s2cellset()}, LogicalType::BOOLEAN, Gen_ever_eq_ts2cell_s2cellset));
     RegisterMeosFunction(loader, ScalarFunction("?=", {S2cellTypes::ts2cell(), SetTypes::s2cellset()}, LogicalType::BOOLEAN, Gen_ever_eq_ts2cell_s2cellset));
+    RegisterMeosFunction(loader, ScalarFunction("aEqual", {S2cellTypes::ts2cell(), SetTypes::s2cellset()}, LogicalType::BOOLEAN, Gen_always_eq_ts2cell_s2cellset));
+    RegisterMeosFunction(loader, ScalarFunction("%=", {S2cellTypes::ts2cell(), SetTypes::s2cellset()}, LogicalType::BOOLEAN, Gen_always_eq_ts2cell_s2cellset));
 }
 
 } // namespace duckdb

@@ -1219,6 +1219,12 @@ inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, c
 inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
 }
+inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequence(p0, INTERP_NONE);
+}
+inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
+    return ::trgeometry_as_tsequenceset(p0, INTERP_NONE);
+}
 
 
 // ===== @ingroup meos_box_transf =====
@@ -4987,12 +4993,12 @@ static void Gen_trgeometry_as_tsequence(DataChunk &args, ExpressionState &, Vect
         });
 }
 
-static void Gen_trgeometry_as_tsequence_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_trgeometry_as_tsequence_interp(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) trgeometry_as_tsequence(t, INTERP_NONE);
+            Temporal *r = (Temporal *) trgeometry_as_tsequence_interp(t);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
@@ -5009,12 +5015,12 @@ static void Gen_trgeometry_as_tsequenceset(DataChunk &args, ExpressionState &, V
         });
 }
 
-static void Gen_trgeometry_as_tsequenceset_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_trgeometry_as_tsequenceset_interp(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) trgeometry_as_tsequenceset(t, INTERP_NONE);
+            Temporal *r = (Temporal *) trgeometry_as_tsequenceset_interp(t);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
@@ -5511,9 +5517,9 @@ void RegisterGenerated_meos_rgeo_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("translate", {TrgeometryTypes::trgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE}, TrgeometryTypes::trgeometry(), Gen_trgeometry_translate_d));
     RegisterMeosFunction(loader, ScalarFunction("trgeometryInst", {TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tinstant));
     RegisterMeosFunction(loader, ScalarFunction("trgeometrySeq", {TrgeometryTypes::trgeometry(), LogicalType::VARCHAR}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequence));
-    RegisterMeosFunction(loader, ScalarFunction("trgeometrySeq", {TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequence_d));
+    RegisterMeosFunction(loader, ScalarFunction("trgeometrySeq", {TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequence_interp));
     RegisterMeosFunction(loader, ScalarFunction("trgeometrySeqSet", {TrgeometryTypes::trgeometry(), LogicalType::VARCHAR}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequenceset));
-    RegisterMeosFunction(loader, ScalarFunction("trgeometrySeqSet", {TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequenceset_d));
+    RegisterMeosFunction(loader, ScalarFunction("trgeometrySeqSet", {TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry(), Gen_trgeometry_as_tsequenceset_interp));
 }
 
 void RegisterGenerated_meos_s2cell_comp_temp(ExtensionLoader &loader) {
