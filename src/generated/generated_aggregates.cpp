@@ -4943,7 +4943,7 @@ struct AggOps_95 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
     }
     static void Free(Row &row) {
         free(row.a0);

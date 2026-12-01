@@ -3605,9 +3605,10 @@ static void Gen_tpcpointseq_from_base_tstzspan(DataChunk &args, ExpressionState 
         for (idx_t c = 0; c < ncol; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
+        interpType interp = in2 ? interptype_from_string(in2[i].GetString().c_str()) : interptype_from_string("linear");
         auto v0 = BlobToPcpoint(in0[i]);
         auto v1 = BlobToSpan(in1[i]);
-        Temporal *r = (Temporal *) tpcpointseq_from_base_tstzspan(v0, v1);
+        Temporal *r = (Temporal *) tpcpointseq_from_base_tstzspan(v0, v1, interp);
         free(v0);
         free(v1);
         if (!r) { outv.SetInvalid(i); continue; }
@@ -3630,9 +3631,10 @@ static void Gen_tpcpointseqset_from_base_tstzspanset(DataChunk &args, Expression
         for (idx_t c = 0; c < ncol; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
+        interpType interp = in2 ? interptype_from_string(in2[i].GetString().c_str()) : interptype_from_string("linear");
         auto v0 = BlobToPcpoint(in0[i]);
         auto v1 = BlobToSpanSet(in1[i]);
-        Temporal *r = (Temporal *) tpcpointseqset_from_base_tstzspanset(v0, v1);
+        Temporal *r = (Temporal *) tpcpointseqset_from_base_tstzspanset(v0, v1, interp);
         free(v0);
         free(v1);
         if (!r) { outv.SetInvalid(i); continue; }
@@ -4333,7 +4335,9 @@ void RegisterGenerated_meos_pointcloud_constructor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), LogicalType::TIMESTAMP_TZ}, TPcpointTypes::tpcpoint(), Gen_tpcpointinst_make));
     RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), SetTypes::tstzset()}, TPcpointTypes::tpcpoint(), Gen_tpcpointseq_from_base_tstzset));
     RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), SpanTypes::tstzspan()}, TPcpointTypes::tpcpoint(), Gen_tpcpointseq_from_base_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), SpanTypes::tstzspan(), LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_tpcpointseq_from_base_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), SpansetTypes::tstzspanset()}, TPcpointTypes::tpcpoint(), Gen_tpcpointseqset_from_base_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcpoint", {TPcpointTypes::pcpoint(), SpansetTypes::tstzspanset(), LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_tpcpointseqset_from_base_tstzspanset));
     RegisterMeosFunction(loader, ScalarFunction("tpcpatch", {TPcpatchTypes::pcpatch(), LogicalType::TIMESTAMP_TZ}, TPcpatchTypes::tpcpatch(), Gen_tpcpatchinst_make));
     RegisterMeosFunction(loader, ScalarFunction("tpcpatch", {TPcpatchTypes::pcpatch(), SetTypes::tstzset()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatchseq_from_base_tstzset));
     RegisterMeosFunction(loader, ScalarFunction("tpcpatch", {TPcpatchTypes::pcpatch(), SpanTypes::tstzspan()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatchseq_from_base_tstzspan));
