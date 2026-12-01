@@ -7959,6 +7959,7 @@ void RegisterGenerated_meos_temporal_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tnpointSeqSet", {NpointTypes::tnpoint()}, NpointTypes::tnpoint(), Gen_temporal_as_tsequenceset));
     RegisterMeosFunction(loader, ScalarFunction("tnpointSeqSet", {NpointTypes::tnpoint(), LogicalType::VARCHAR}, NpointTypes::tnpoint(), Gen_temporal_as_tsequenceset));
     RegisterMeosFunction(loader, ScalarFunction("tpcpointSeqSet", {TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint(), Gen_temporal_as_tsequenceset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcpointSeqSet", {TPcpointTypes::tpcpoint(), LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_temporal_as_tsequenceset));
     RegisterMeosFunction(loader, ScalarFunction("tpcpatchSeqSet", {TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch(), Gen_temporal_as_tsequenceset));
     RegisterMeosFunction(loader, ScalarFunction("tposeSeqSet", {PoseTypes::tpose()}, PoseTypes::tpose(), Gen_temporal_as_tsequenceset));
     RegisterMeosFunction(loader, ScalarFunction("tposeSeqSet", {PoseTypes::tpose(), LogicalType::VARCHAR}, PoseTypes::tpose(), Gen_temporal_as_tsequenceset));
