@@ -3219,6 +3219,7 @@ extern GSERIALIZED * (shortestline_tposechain_tposechain)(const Temporal *, cons
 extern GSERIALIZED * (shortestline_trgeometry_geo)(const Temporal *, const GSERIALIZED *);
 extern GSERIALIZED * (shortestline_trgeometry_tpoint)(const Temporal *, const Temporal *);
 extern GSERIALIZED * (shortestline_trgeometry_trgeometry)(const Temporal *, const Temporal *);
+extern SkipList * (skiplist_copy)(const SkipList *);
 extern void (skiplist_free)(SkipList *);
 extern void ** (skiplist_keys_values)(SkipList *, void **);
 extern SkipList * (skiplist_make)(size_t, size_t, int (*)(void *, void *), void *(*)(void *, void *));
