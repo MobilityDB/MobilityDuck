@@ -83,7 +83,7 @@ A few feature areas where MobilityDuck is on parity:
   `tMaxAgg`, the windowed `wCount` / `wAvgAgg` / `wMin` / `wMax` /
   `wSum`, `extent`, `mergeAgg`, `appendInstantAgg`,
   `appendSequenceAgg`, `setUnionAgg`, `spanUnionAgg`,
-  `spansetUnionAgg`, `tdensity` and `tnpoints`. (See
+  `spansetUnionAgg`, `tDensity` and `tNumPoints`. (See
   [Aggregate naming](#aggregate-naming) for which carry `Agg`.)
 - **Misc**: `geoMeasure(tgeompoint, tfloat)`,
   `time_distance(tstzspan/spanset/timestamptz pair)`,
@@ -175,7 +175,7 @@ its weighted average `wavg` and compares function names without case.
 
 Every other aggregate keeps its MobilityDB name: `tCount`, `tAvg`,
 `tSum`, `tCentroid`, `wCount`, `wMin`, `wMax`, `wSum`, `extent`,
-`tdensity` and `tnpoints`.
+`tDensity` and `tNumPoints`.
 
 The reason: DuckDB keeps a scalar function and an aggregate of one
 name, compared without case, in one catalog slot, so the MobilityDB

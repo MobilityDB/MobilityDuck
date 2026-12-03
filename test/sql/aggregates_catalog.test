@@ -47,7 +47,7 @@ true
 # The aggregate signatures registered under the names of the catalog
 query I
 SELECT function_name || '(' || array_to_string(parameter_types, ',') || ')' FROM duckdb_functions()
-WHERE function_type = 'aggregate' AND function_name IN ('appendInstantAgg', 'appendSequenceAgg', 'extent', 'mergeAgg', 'rasterUnion', 'sameAlignmentAgg', 'setUnionAgg', 'spanUnionAgg', 'spansetUnionAgg', 'summaryStatsAgg', 'tAndAgg', 'tAvg', 'tCentroid', 'tCount', 'tMaxAgg', 'tMinAgg', 'tNumPoints', 'tOrAgg', 'tSum', 'tdensity', 'wAvgAgg', 'wCount', 'wMax', 'wMin', 'wSum')
+WHERE function_type = 'aggregate' AND function_name IN ('appendInstantAgg', 'appendSequenceAgg', 'extent', 'mergeAgg', 'rasterUnion', 'sameAlignmentAgg', 'setUnionAgg', 'spanUnionAgg', 'spansetUnionAgg', 'summaryStatsAgg', 'tAndAgg', 'tAvg', 'tCentroid', 'tCount', 'tDensity', 'tMaxAgg', 'tMinAgg', 'tNumPoints', 'tOrAgg', 'tSum', 'wAvgAgg', 'wCount', 'wMax', 'wMin', 'wSum')
 ORDER BY 1;
 ----
 appendInstantAgg(tbigint)
@@ -273,6 +273,7 @@ tCount(tstzset)
 tCount(tstzspan)
 tCount(tstzspanset)
 tCount(ttext)
+tDensity(tpcpatch)
 tMaxAgg(tbigint)
 tMaxAgg(tfloat)
 tMaxAgg(tint)
@@ -286,7 +287,6 @@ tOrAgg(tbool)
 tSum(tbigint)
 tSum(tfloat)
 tSum(tint)
-tdensity(tpcpatch)
 wAvgAgg(tbigint,INTERVAL)
 wAvgAgg(tfloat,INTERVAL)
 wAvgAgg(tint,INTERVAL)
@@ -1704,9 +1704,9 @@ SELECT tSum(v)::VARCHAR FROM (VALUES ('1@2020-01-01'::tint), ('2@2020-01-02'::ti
 ----
 {1@2020-01-01 00:00:00+00, 2@2020-01-02 00:00:00+00}
 
-# tdensity(tpcpatch)
+# tDensity(tpcpatch)
 statement error
-SELECT asText(tdensity(v), 6) FROM (VALUES ('01010000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2020-01-01'::tpcpatch), ('01010000000000000001000000000000000000084000000000000008400000000000000840@2020-01-02'::tpcpatch)) t(v);
+SELECT asText(tDensity(v), 6) FROM (VALUES ('01010000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2020-01-01'::tpcpatch), ('01010000000000000001000000000000000000084000000000000008400000000000000840@2020-01-02'::tpcpatch)) t(v);
 ----
 Division by zero
 
