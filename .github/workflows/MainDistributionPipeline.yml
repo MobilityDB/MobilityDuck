@@ -145,6 +145,57 @@ jobs:
       - name: Run License Check
         run: ./src/tools/scripts/test_license.sh
 
+  # The committed generated surface is what the catalog of the pinned MobilityDB
+  # commit declares. tools/refresh.conf states the pin (MDB_REF, read from
+  # vcpkg_ports/meos/portfile.cmake), the regeneration (GEN_CMD) and the paths it
+  # writes (GEN_PATHS), as MEOS-API's refresh-binding action reads them; the catalog
+  # is derived as that action derives it, from the headers libmeos installs. A
+  # difference fails: meos-surface-refresh.yml opens the pull request that moves the
+  # pin and regenerates, so a hand edit or a stale regeneration never reaches main.
+  generated-surface:
+    name: The generated surface is what the catalog declares
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - id: recipe
+        name: Read the recipe
+        run: |
+          BINDING="$GITHUB_WORKSPACE"
+          . tools/refresh.conf
+          {
+            echo "mdb-ref=$MDB_REF"
+            echo "catalog-dest=$CATALOG_DEST"
+            echo "gen-cmd<<EOF"; printf '%s\n' "$GEN_CMD"; echo "EOF"
+            echo "gen-paths=$GEN_PATHS"
+          } >> "$GITHUB_OUTPUT"
+      - id: meos
+        uses: MobilityDB/MEOS-API/.github/actions/provision-meos@master
+        with:
+          mobilitydb-ref: ${{ steps.recipe.outputs.mdb-ref }}
+          build-libmeos: "true"
+      - name: Stage the catalog
+        env:
+          DEST: ${{ steps.recipe.outputs.catalog-dest }}
+        run: |
+          mkdir -p "$(dirname "$DEST")"
+          cp "${{ steps.meos.outputs.catalog-path }}" "$DEST"
+      - name: Regenerate the surface
+        env:
+          GEN_CMD: ${{ steps.recipe.outputs.gen-cmd }}
+        run: eval "$GEN_CMD"
+      - name: The committed surface is what the catalog of the pin declares
+        env:
+          GEN_PATHS: ${{ steps.recipe.outputs.gen-paths }}
+          MDB_REF: ${{ steps.recipe.outputs.mdb-ref }}
+        run: |
+          if [ -n "$(git status --porcelain -- $GEN_PATHS)" ]; then
+            echo "::error::the committed generated surface is not what the catalog of MobilityDB $MDB_REF declares. Regenerate it: tools/refresh-from-master.sh"
+            git status --short -- $GEN_PATHS
+            git --no-pager diff --stat -- $GEN_PATHS
+            exit 1
+          fi
+          echo "the committed generated surface is what the catalog of MobilityDB $MDB_REF declares"
+
   # The published artifact is a single file a user downloads and LOADs, so the
   # guarantee it has to carry is that it names no shared library it does not
   # ship, and that a stock DuckDB CLI can LOAD it and evaluate a MEOS-backed
