@@ -703,17 +703,17 @@ inline SizedString SizedCall(char *(*f)(P...), A... a) {
 
 // The functions whose last parameter every SQL signature fixes to one literal, at the
 // arity the SQL surface calls them (project_bound_tail).
-inline double temporal_dyntimewarp_distance(const Temporal * p0, const Temporal * p1) {
-    return ::temporal_dyntimewarp_distance(p0, p1, true);
+inline double temporal_dyn_time_warp_distance(const Temporal * p0, const Temporal * p1) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, true);
 }
-inline Match * temporal_dyntimewarp_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_dyntimewarp_path(p0, p1, true, p2);
+inline Match * temporal_dyn_time_warp_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_dyn_time_warp_path(p0, p1, true, p2);
 }
 inline double temporal_frechet_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_frechet_distance(p0, p1, true);
 }
-inline Match * temporal_frechet_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_frechet_path(p0, p1, true, p2);
+inline Match * temporal_frechet_distance_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_frechet_distance_path(p0, p1, true, p2);
 }
 inline double temporal_hausdorff_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_hausdorff_distance(p0, p1, true);
@@ -933,12 +933,6 @@ inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
     return SizedCall(::temporal_out, p0, 15);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_true(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, true, p2);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_false(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, false, p2);
 }
 inline TSequenceSet * temporal_stops_maxdist_minduration(const Temporal * p0) {
     return ::temporal_stops(p0, 0.0, MeosIntervalLiteral("0 minutes"));
@@ -3125,7 +3119,7 @@ static void Gen_tgeo_rotate(DataChunk &args, ExpressionState &state, Vector &res
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tgeo_rotate_geo(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_tgeo_rotate_origin(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3142,7 +3136,7 @@ static void Gen_tgeo_rotate_geo(DataChunk &args, ExpressionState &state, Vector 
         if (!valid) { outv.SetInvalid(i); continue; }
         Temporal *x0 = BlobToTemporal(in0[i]);
         GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : tspatial_srid(x0));
-        Temporal *r = (Temporal *) tgeo_rotate_geo(x0, in1[i], p2);
+        Temporal *r = (Temporal *) tgeo_rotate_origin(x0, in1[i], p2);
         free(p2);
         free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
@@ -5113,8 +5107,8 @@ void RegisterGenerated_meos_geo_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("force3D", {TGeographyTypes::tgeography()}, TGeographyTypes::tgeography(), Gen_tgeo_force3d_d));
     RegisterMeosFunction(loader, ScalarFunction("rotate", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_tgeo_rotate));
     RegisterMeosFunction(loader, ScalarFunction("rotate", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_tgeo_rotate));
-    RegisterMeosFunction(loader, ScalarFunction("rotate", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, MobilityDuckGeometryType()}, TgeompointType::tgeompoint(), Gen_tgeo_rotate_geo));
-    RegisterMeosFunction(loader, ScalarFunction("rotate", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, MobilityDuckGeometryType()}, TGeometryTypes::tgeometry(), Gen_tgeo_rotate_geo));
+    RegisterMeosFunction(loader, ScalarFunction("rotate", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, MobilityDuckGeometryType()}, TgeompointType::tgeompoint(), Gen_tgeo_rotate_origin));
+    RegisterMeosFunction(loader, ScalarFunction("rotate", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, MobilityDuckGeometryType()}, TGeometryTypes::tgeometry(), Gen_tgeo_rotate_origin));
     RegisterMeosFunction(loader, ScalarFunction("rotateX", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_tgeo_rotate_x));
     RegisterMeosFunction(loader, ScalarFunction("rotateX", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint(), Gen_tgeo_rotate_x));
     RegisterMeosFunction(loader, ScalarFunction("rotateX", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_tgeo_rotate_x));

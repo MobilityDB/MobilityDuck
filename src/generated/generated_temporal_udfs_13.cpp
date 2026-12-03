@@ -703,17 +703,17 @@ inline SizedString SizedCall(char *(*f)(P...), A... a) {
 
 // The functions whose last parameter every SQL signature fixes to one literal, at the
 // arity the SQL surface calls them (project_bound_tail).
-inline double temporal_dyntimewarp_distance(const Temporal * p0, const Temporal * p1) {
-    return ::temporal_dyntimewarp_distance(p0, p1, true);
+inline double temporal_dyn_time_warp_distance(const Temporal * p0, const Temporal * p1) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, true);
 }
-inline Match * temporal_dyntimewarp_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_dyntimewarp_path(p0, p1, true, p2);
+inline Match * temporal_dyn_time_warp_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_dyn_time_warp_path(p0, p1, true, p2);
 }
 inline double temporal_frechet_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_frechet_distance(p0, p1, true);
 }
-inline Match * temporal_frechet_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_frechet_path(p0, p1, true, p2);
+inline Match * temporal_frechet_distance_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_frechet_distance_path(p0, p1, true, p2);
 }
 inline double temporal_hausdorff_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_hausdorff_distance(p0, p1, true);
@@ -933,12 +933,6 @@ inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
     return SizedCall(::temporal_out, p0, 15);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_true(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, true, p2);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_false(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, false, p2);
 }
 inline TSequenceSet * temporal_stops_maxdist_minduration(const Temporal * p0) {
     return ::temporal_stops(p0, 0.0, MeosIntervalLiteral("0 minutes"));
@@ -3441,34 +3435,34 @@ static void Gen_tpcpatch_pcid(DataChunk &args, ExpressionState &, Vector &result
         });
 }
 
-static void Gen_tpcpatch_start_npoints(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcpatch_start_num_points(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            uint32_t r = tpcpatch_start_npoints(t);
+            uint32_t r = tpcpatch_start_num_points(t);
             free(t);
             return r;
         });
 }
 
-static void Gen_tpcpatch_end_npoints(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcpatch_end_num_points(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            uint32_t r = tpcpatch_end_npoints(t);
+            uint32_t r = tpcpatch_end_num_points(t);
             free(t);
             return r;
         });
 }
 
-static void Gen_tpcpatch_npoints(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcpatch_num_points(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, int64_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            int64_t r = tpcpatch_npoints(t);
+            int64_t r = tpcpatch_num_points(t);
             free(t);
             return (int64_t) r;
         });
@@ -5437,9 +5431,9 @@ void RegisterGenerated_meos_pointcloud_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("valueN", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, TPcpatchTypes::pcpatch(), Gen_tpcpatch_value_n));
     RegisterMeosFunction(loader, ScalarFunction("valueAtTimestamp", {TPcpatchTypes::tpcpatch(), LogicalType::TIMESTAMP_TZ}, TPcpatchTypes::pcpatch(), Gen_tpcpatch_value_at_timestamptz));
     RegisterMeosFunction(loader, ScalarFunction("pcid", {TPcpatchTypes::tpcpatch()}, LogicalType::UINTEGER, Gen_tpcpatch_pcid));
-    RegisterMeosFunction(loader, ScalarFunction("startNumPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::UINTEGER, Gen_tpcpatch_start_npoints));
-    RegisterMeosFunction(loader, ScalarFunction("endNumPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::UINTEGER, Gen_tpcpatch_end_npoints));
-    RegisterMeosFunction(loader, ScalarFunction("numPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::BIGINT, Gen_tpcpatch_npoints));
+    RegisterMeosFunction(loader, ScalarFunction("startNumPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::UINTEGER, Gen_tpcpatch_start_num_points));
+    RegisterMeosFunction(loader, ScalarFunction("endNumPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::UINTEGER, Gen_tpcpatch_end_num_points));
+    RegisterMeosFunction(loader, ScalarFunction("numPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::BIGINT, Gen_tpcpatch_num_points));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, MobilityDuckGeometryType(), Gen_tpcpatch_swath));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch()}, MobilityDuckGeometryType(), Gen_tpcpatch_swath_d));
 }
