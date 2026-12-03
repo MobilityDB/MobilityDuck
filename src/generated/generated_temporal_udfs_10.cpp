@@ -703,17 +703,17 @@ inline SizedString SizedCall(char *(*f)(P...), A... a) {
 
 // The functions whose last parameter every SQL signature fixes to one literal, at the
 // arity the SQL surface calls them (project_bound_tail).
-inline double temporal_dyntimewarp_distance(const Temporal * p0, const Temporal * p1) {
-    return ::temporal_dyntimewarp_distance(p0, p1, true);
+inline double temporal_dyn_time_warp_distance(const Temporal * p0, const Temporal * p1) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, true);
 }
-inline Match * temporal_dyntimewarp_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_dyntimewarp_path(p0, p1, true, p2);
+inline Match * temporal_dyn_time_warp_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_dyn_time_warp_path(p0, p1, true, p2);
 }
 inline double temporal_frechet_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_frechet_distance(p0, p1, true);
 }
-inline Match * temporal_frechet_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_frechet_path(p0, p1, true, p2);
+inline Match * temporal_frechet_distance_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_frechet_distance_path(p0, p1, true, p2);
 }
 inline double temporal_hausdorff_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_hausdorff_distance(p0, p1, true);
@@ -933,12 +933,6 @@ inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
     return SizedCall(::temporal_out, p0, 15);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_true(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, true, p2);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_false(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, false, p2);
 }
 inline TSequenceSet * temporal_stops_maxdist_minduration(const Temporal * p0) {
     return ::temporal_stops(p0, 0.0, MeosIntervalLiteral("0 minutes"));
@@ -5678,45 +5672,45 @@ static void Gen_temporal_num_timestamps(DataChunk &args, ExpressionState &, Vect
         });
 }
 
-static void Gen_temporal_segm_duration_atleast_true(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_segment_max_duration(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, interval_t, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in, interval_t a2, bool a3, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) temporal_segm_duration_atleast_true(t, MeosIntervalArg(a2), a3);
+            Temporal *r = (Temporal *) temporal_segment_max_duration(t, MeosIntervalArg(a2), a3);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_segm_duration_atleast_true_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_segment_max_duration_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) temporal_segm_duration_atleast_true(t, MeosIntervalArg(a2), true);
+            Temporal *r = (Temporal *) temporal_segment_max_duration(t, MeosIntervalArg(a2), true);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_segm_duration_atleast_false(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_segment_min_duration(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, interval_t, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in, interval_t a2, bool a3, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) temporal_segm_duration_atleast_false(t, MeosIntervalArg(a2), a3);
+            Temporal *r = (Temporal *) temporal_segment_min_duration(t, MeosIntervalArg(a2), a3);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_segm_duration_atleast_false_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_segment_min_duration_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = (Temporal *) temporal_segm_duration_atleast_false(t, MeosIntervalArg(a2), true);
+            Temporal *r = (Temporal *) temporal_segment_min_duration(t, MeosIntervalArg(a2), true);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
@@ -6479,73 +6473,73 @@ static void Gen_tnumber_valuespans(DataChunk &args, ExpressionState &, Vector &r
 
 
 // ===== @ingroup meos_temporal_analytics_simplify =====
-static void Gen_temporal_simplify_dp(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_douglas_peucker_simplify(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, double, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in, double a2, bool a3, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_dp(t, a2, a3);
+            Temporal *r = temporal_douglas_peucker_simplify(t, a2, a3);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_simplify_dp_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_douglas_peucker_simplify_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, double, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, double a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_dp(t, a2, true);
+            Temporal *r = temporal_douglas_peucker_simplify(t, a2, true);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_simplify_max_dist(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_max_dist_simplify(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, double, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in, double a2, bool a3, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_max_dist(t, a2, a3);
+            Temporal *r = temporal_max_dist_simplify(t, a2, a3);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_simplify_max_dist_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_max_dist_simplify_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, double, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, double a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_max_dist(t, a2, true);
+            Temporal *r = temporal_max_dist_simplify(t, a2, true);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_simplify_min_dist(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_min_dist_simplify(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, double, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, double a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_min_dist(t, a2);
+            Temporal *r = temporal_min_dist_simplify(t, a2);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_simplify_min_tdelta(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_min_time_delta_simplify(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_simplify_min_tdelta(t, MeosIntervalArg(a2));
+            Temporal *r = temporal_min_time_delta_simplify(t, MeosIntervalArg(a2));
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_ext_kalman_filter(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_temporal_extended_kalman_filter(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
@@ -6562,7 +6556,7 @@ static void Gen_temporal_ext_kalman_filter(DataChunk &args, ExpressionState &sta
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
         Temporal *x0 = BlobToTemporal(in0[i]);
-        Temporal *r = (Temporal *) temporal_ext_kalman_filter(x0, in1[i], in2[i], in3[i], in4[i]);
+        Temporal *r = (Temporal *) temporal_extended_kalman_filter(x0, in1[i], in2[i], in3[i], in4[i]);
         free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
@@ -6570,7 +6564,7 @@ static void Gen_temporal_ext_kalman_filter(DataChunk &args, ExpressionState &sta
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_temporal_ext_kalman_filter_d(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_temporal_extended_kalman_filter_d(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -6586,7 +6580,7 @@ static void Gen_temporal_ext_kalman_filter_d(DataChunk &args, ExpressionState &s
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
         Temporal *x0 = BlobToTemporal(in0[i]);
-        Temporal *r = (Temporal *) temporal_ext_kalman_filter(x0, in1[i], in2[i], in3[i], true);
+        Temporal *r = (Temporal *) temporal_extended_kalman_filter(x0, in1[i], in2[i], in3[i], true);
         free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
@@ -8991,26 +8985,26 @@ void RegisterGenerated_meos_temporal_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("numTimestamps", {PoseTypes::tpose()}, LogicalType::INTEGER, Gen_temporal_num_timestamps));
     RegisterMeosFunction(loader, ScalarFunction("numTimestamps", {TrgeometryTypes::trgeometry()}, LogicalType::INTEGER, Gen_temporal_num_timestamps));
     RegisterMeosFunction(loader, ScalarFunction("numTimestamps", {PosechainTypes::tposechain()}, LogicalType::INTEGER, Gen_temporal_num_timestamps));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_true_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false_d));
-    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segm_duration_atleast_false_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMaxDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_max_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::BOOLEAN}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration_d));
+    RegisterMeosFunction(loader, ScalarFunction("segmentMinDuration", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_segment_min_duration_d));
     RegisterMeosFunction(loader, ScalarFunction("sequenceN", {TemporalTypes::tint(), LogicalType::INTEGER}, TemporalTypes::tint(), Gen_temporal_sequence_n));
     RegisterMeosFunction(loader, ScalarFunction("sequenceN", {TemporalTypes::tbigint(), LogicalType::INTEGER}, TemporalTypes::tbigint(), Gen_temporal_sequence_n));
     RegisterMeosFunction(loader, ScalarFunction("sequenceN", {TemporalTypes::tbool(), LogicalType::INTEGER}, TemporalTypes::tbool(), Gen_temporal_sequence_n));
@@ -9381,50 +9375,50 @@ void RegisterGenerated_meos_temporal_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_temporal_analytics_simplify(ExtensionLoader &loader) {
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, PoseTypes::tpose(), Gen_temporal_simplify_dp));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_simplify_dp_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, PoseTypes::tpose(), Gen_temporal_simplify_max_dist));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_simplify_max_dist_d));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TGeographyTypes::tgeography(), LogicalType::DOUBLE}, TGeographyTypes::tgeography(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_simplify_min_dist));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TPcpointTypes::tpcpoint(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_simplify_min_tdelta));
-    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_ext_kalman_filter));
-    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_ext_kalman_filter_d));
-    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_ext_kalman_filter));
-    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_ext_kalman_filter_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TGeometryTypes::tgeometry(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, CbufferTypes::tcbuffer(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, PoseTypes::tpose(), Gen_temporal_douglas_peucker_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("douglasPeuckerSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_douglas_peucker_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TGeometryTypes::tgeometry(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, CbufferTypes::tcbuffer(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, PoseTypes::tpose(), Gen_temporal_max_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_max_dist_simplify_d));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE}, TGeometryTypes::tgeometry(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TGeographyTypes::tgeography(), LogicalType::DOUBLE}, TGeographyTypes::tgeography(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {CbufferTypes::tcbuffer(), LogicalType::DOUBLE}, CbufferTypes::tcbuffer(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {TPcpointTypes::tpcpoint(), LogicalType::DOUBLE}, TPcpointTypes::tpcpoint(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minDistSimplify", {PoseTypes::tpose(), LogicalType::DOUBLE}, PoseTypes::tpose(), Gen_temporal_min_dist_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TPcpointTypes::tpcpoint(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("minTimeDeltaSimplify", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_min_time_delta_simplify));
+    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_temporal_extended_kalman_filter));
+    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TemporalTypes::tfloat(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_extended_kalman_filter_d));
+    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::BOOLEAN}, TgeompointType::tgeompoint(), Gen_temporal_extended_kalman_filter));
+    RegisterMeosFunction(loader, ScalarFunction("extendedKalmanFilter", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_extended_kalman_filter_d));
     RegisterMeosFunction(loader, ScalarFunction("reachabilityFilter", {TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat(), Gen_temporal_reachability_filter));
     RegisterMeosFunction(loader, ScalarFunction("reachabilityFilter", {TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint(), Gen_temporal_reachability_filter));
     RegisterMeosFunction(loader, ScalarFunction("reachabilityFilter", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint(), Gen_temporal_reachability_filter));

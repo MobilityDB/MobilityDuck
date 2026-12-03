@@ -703,17 +703,17 @@ inline SizedString SizedCall(char *(*f)(P...), A... a) {
 
 // The functions whose last parameter every SQL signature fixes to one literal, at the
 // arity the SQL surface calls them (project_bound_tail).
-inline double temporal_dyntimewarp_distance(const Temporal * p0, const Temporal * p1) {
-    return ::temporal_dyntimewarp_distance(p0, p1, true);
+inline double temporal_dyn_time_warp_distance(const Temporal * p0, const Temporal * p1) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, true);
 }
-inline Match * temporal_dyntimewarp_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_dyntimewarp_path(p0, p1, true, p2);
+inline Match * temporal_dyn_time_warp_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_dyn_time_warp_path(p0, p1, true, p2);
 }
 inline double temporal_frechet_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_frechet_distance(p0, p1, true);
 }
-inline Match * temporal_frechet_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_frechet_path(p0, p1, true, p2);
+inline Match * temporal_frechet_distance_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_frechet_distance_path(p0, p1, true, p2);
 }
 inline double temporal_hausdorff_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_hausdorff_distance(p0, p1, true);
@@ -933,12 +933,6 @@ inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
     return SizedCall(::temporal_out, p0, 15);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_true(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, true, p2);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_false(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, false, p2);
 }
 inline TSequenceSet * temporal_stops_maxdist_minduration(const Temporal * p0) {
     return ::temporal_stops(p0, 0.0, MeosIntervalLiteral("0 minutes"));
@@ -4662,44 +4656,44 @@ static void Gen_spanset_out_maxdd(DataChunk &args, ExpressionState &, Vector &re
 
 
 // ===== @ingroup meos_temporal_analytics_similarity =====
-static void Gen_temporal_dyntimewarp_distance(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_dyn_time_warp_distance(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
-            double r = temporal_dyntimewarp_distance(t1, t2);
+            double r = temporal_dyn_time_warp_distance(t1, t2);
             free(t1); free(t2);
             if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
-struct PathBind_temporal_dyntimewarp_path : public TableFunctionData { string_t a, b; };
-struct PathState_temporal_dyntimewarp_path : public GlobalTableFunctionState {
+struct PathBind_temporal_dyn_time_warp_path : public TableFunctionData { string_t a, b; };
+struct PathState_temporal_dyn_time_warp_path : public GlobalTableFunctionState {
     idx_t idx = 0;
     std::vector<int32_t> col0;
     std::vector<int32_t> col1;
 };
-static unique_ptr<FunctionData> PathBindFn_temporal_dyntimewarp_path(ClientContext &, TableFunctionBindInput &input,
+static unique_ptr<FunctionData> PathBindFn_temporal_dyn_time_warp_path(ClientContext &, TableFunctionBindInput &input,
         vector<LogicalType> &return_types, vector<string> &names) {
     if (input.inputs.size() != 2 || input.inputs[0].IsNull() || input.inputs[1].IsNull())
         throw BinderException("dynTimeWarpPath: expects two non-null temporal arguments");
-    auto bind = make_uniq<PathBind_temporal_dyntimewarp_path>();
+    auto bind = make_uniq<PathBind_temporal_dyn_time_warp_path>();
     bind->a = StringValue::Get(input.inputs[0]);
     bind->b = StringValue::Get(input.inputs[1]);
     return_types = {LogicalType::INTEGER, LogicalType::INTEGER};
     names = {"i", "j"};
     return std::move(bind);
 }
-static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyntimewarp_path(ClientContext &context, TableFunctionInitInput &input) {
+static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyn_time_warp_path(ClientContext &context, TableFunctionInitInput &input) {
     EnsureMeosThreadInitialized(context);
-    auto &bind = input.bind_data->Cast<PathBind_temporal_dyntimewarp_path>();
-    auto state = make_uniq<PathState_temporal_dyntimewarp_path>();
+    auto &bind = input.bind_data->Cast<PathBind_temporal_dyn_time_warp_path>();
+    auto state = make_uniq<PathState_temporal_dyn_time_warp_path>();
     Temporal *t1 = BlobToTemporal(bind.a);
     Temporal *t2 = BlobToTemporal(bind.b);
     int count = 0;
-    Match *path = temporal_dyntimewarp_path(t1, t2, &count);
+    Match *path = temporal_dyn_time_warp_path(t1, t2, &count);
     free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
@@ -4712,8 +4706,8 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyntimewarp_path(C
     }
     return std::move(state);
 }
-static void PathExec_temporal_dyntimewarp_path(ClientContext &, TableFunctionInput &input, DataChunk &output) {
-    auto &state = input.global_state->Cast<PathState_temporal_dyntimewarp_path>();
+static void PathExec_temporal_dyn_time_warp_path(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &state = input.global_state->Cast<PathState_temporal_dyn_time_warp_path>();
     idx_t total = state.col0.size();
     idx_t count = MinValue<idx_t>(STANDARD_VECTOR_SIZE, total - state.idx);
     auto out0 = FlatVector::GetData<int32_t>(output.data[0]);
@@ -4739,31 +4733,31 @@ static void Gen_temporal_frechet_distance(DataChunk &args, ExpressionState &, Ve
         });
 }
 
-struct PathBind_temporal_frechet_path : public TableFunctionData { string_t a, b; };
-struct PathState_temporal_frechet_path : public GlobalTableFunctionState {
+struct PathBind_temporal_frechet_distance_path : public TableFunctionData { string_t a, b; };
+struct PathState_temporal_frechet_distance_path : public GlobalTableFunctionState {
     idx_t idx = 0;
     std::vector<int32_t> col0;
     std::vector<int32_t> col1;
 };
-static unique_ptr<FunctionData> PathBindFn_temporal_frechet_path(ClientContext &, TableFunctionBindInput &input,
+static unique_ptr<FunctionData> PathBindFn_temporal_frechet_distance_path(ClientContext &, TableFunctionBindInput &input,
         vector<LogicalType> &return_types, vector<string> &names) {
     if (input.inputs.size() != 2 || input.inputs[0].IsNull() || input.inputs[1].IsNull())
         throw BinderException("frechetDistancePath: expects two non-null temporal arguments");
-    auto bind = make_uniq<PathBind_temporal_frechet_path>();
+    auto bind = make_uniq<PathBind_temporal_frechet_distance_path>();
     bind->a = StringValue::Get(input.inputs[0]);
     bind->b = StringValue::Get(input.inputs[1]);
     return_types = {LogicalType::INTEGER, LogicalType::INTEGER};
     names = {"i", "j"};
     return std::move(bind);
 }
-static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_path(ClientContext &context, TableFunctionInitInput &input) {
+static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_distance_path(ClientContext &context, TableFunctionInitInput &input) {
     EnsureMeosThreadInitialized(context);
-    auto &bind = input.bind_data->Cast<PathBind_temporal_frechet_path>();
-    auto state = make_uniq<PathState_temporal_frechet_path>();
+    auto &bind = input.bind_data->Cast<PathBind_temporal_frechet_distance_path>();
+    auto state = make_uniq<PathState_temporal_frechet_distance_path>();
     Temporal *t1 = BlobToTemporal(bind.a);
     Temporal *t2 = BlobToTemporal(bind.b);
     int count = 0;
-    Match *path = temporal_frechet_path(t1, t2, &count);
+    Match *path = temporal_frechet_distance_path(t1, t2, &count);
     free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
@@ -4776,8 +4770,8 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_path(Clien
     }
     return std::move(state);
 }
-static void PathExec_temporal_frechet_path(ClientContext &, TableFunctionInput &input, DataChunk &output) {
-    auto &state = input.global_state->Cast<PathState_temporal_frechet_path>();
+static void PathExec_temporal_frechet_distance_path(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &state = input.global_state->Cast<PathState_temporal_frechet_distance_path>();
     idx_t total = state.col0.size();
     idx_t count = MinValue<idx_t>(STANDARD_VECTOR_SIZE, total - state.idx);
     auto out0 = FlatVector::GetData<int32_t>(output.data[0]);
@@ -6395,18 +6389,18 @@ void RegisterGenerated_meos_setspan_inout(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_temporal_analytics_similarity(ExtensionLoader &loader) {
     for (auto &type : TemporalTypes::AllTypes()) {
-        loader.RegisterFunction(TableFunction("dynTimeWarpPath", {type, type}, PathExec_temporal_dyntimewarp_path, PathBindFn_temporal_dyntimewarp_path, PathInit_temporal_dyntimewarp_path));
-        loader.RegisterFunction(TableFunction("frechetDistancePath", {type, type}, PathExec_temporal_frechet_path, PathBindFn_temporal_frechet_path, PathInit_temporal_frechet_path));
+        loader.RegisterFunction(TableFunction("dynTimeWarpPath", {type, type}, PathExec_temporal_dyn_time_warp_path, PathBindFn_temporal_dyn_time_warp_path, PathInit_temporal_dyn_time_warp_path));
+        loader.RegisterFunction(TableFunction("frechetDistancePath", {type, type}, PathExec_temporal_frechet_distance_path, PathBindFn_temporal_frechet_distance_path, PathInit_temporal_frechet_distance_path));
     }
     for (auto &type : std::vector<LogicalType>{TgeompointType::tgeompoint(), TgeogpointType::tgeogpoint(), NpointTypes::tnpoint(), PoseTypes::tpose(), PosechainTypes::tposechain(), CbufferTypes::tcbuffer(), TGeometryTypes::tgeometry(), TGeographyTypes::tgeography(), H3indexTypes::th3index(), QuadbinTypes::tquadbin(), S2cellTypes::ts2cell()}) {
-        loader.RegisterFunction(TableFunction("dynTimeWarpPath", {type, type}, PathExec_temporal_dyntimewarp_path, PathBindFn_temporal_dyntimewarp_path, PathInit_temporal_dyntimewarp_path));
-        loader.RegisterFunction(TableFunction("frechetDistancePath", {type, type}, PathExec_temporal_frechet_path, PathBindFn_temporal_frechet_path, PathInit_temporal_frechet_path));
+        loader.RegisterFunction(TableFunction("dynTimeWarpPath", {type, type}, PathExec_temporal_dyn_time_warp_path, PathBindFn_temporal_dyn_time_warp_path, PathInit_temporal_dyn_time_warp_path));
+        loader.RegisterFunction(TableFunction("frechetDistancePath", {type, type}, PathExec_temporal_frechet_distance_path, PathBindFn_temporal_frechet_distance_path, PathInit_temporal_frechet_distance_path));
     }
-    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tint(), TemporalTypes::tint()}, LogicalType::DOUBLE, Gen_temporal_dyntimewarp_distance));
-    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tbigint(), TemporalTypes::tbigint()}, LogicalType::DOUBLE, Gen_temporal_dyntimewarp_distance));
-    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tfloat(), TemporalTypes::tfloat()}, LogicalType::DOUBLE, Gen_temporal_dyntimewarp_distance));
-    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TgeompointType::tgeompoint(), TgeompointType::tgeompoint()}, LogicalType::DOUBLE, Gen_temporal_dyntimewarp_distance));
-    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint()}, LogicalType::DOUBLE, Gen_temporal_dyntimewarp_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tint(), TemporalTypes::tint()}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tbigint(), TemporalTypes::tbigint()}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TemporalTypes::tfloat(), TemporalTypes::tfloat()}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TgeompointType::tgeompoint(), TgeompointType::tgeompoint()}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint()}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance));
     RegisterMeosFunction(loader, ScalarFunction("frechetDistance", {TemporalTypes::tint(), TemporalTypes::tint()}, LogicalType::DOUBLE, Gen_temporal_frechet_distance));
     RegisterMeosFunction(loader, ScalarFunction("frechetDistance", {TemporalTypes::tbigint(), TemporalTypes::tbigint()}, LogicalType::DOUBLE, Gen_temporal_frechet_distance));
     RegisterMeosFunction(loader, ScalarFunction("frechetDistance", {TemporalTypes::tfloat(), TemporalTypes::tfloat()}, LogicalType::DOUBLE, Gen_temporal_frechet_distance));

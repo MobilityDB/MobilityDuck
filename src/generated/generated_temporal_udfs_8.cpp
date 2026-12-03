@@ -703,17 +703,17 @@ inline SizedString SizedCall(char *(*f)(P...), A... a) {
 
 // The functions whose last parameter every SQL signature fixes to one literal, at the
 // arity the SQL surface calls them (project_bound_tail).
-inline double temporal_dyntimewarp_distance(const Temporal * p0, const Temporal * p1) {
-    return ::temporal_dyntimewarp_distance(p0, p1, true);
+inline double temporal_dyn_time_warp_distance(const Temporal * p0, const Temporal * p1) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, true);
 }
-inline Match * temporal_dyntimewarp_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_dyntimewarp_path(p0, p1, true, p2);
+inline Match * temporal_dyn_time_warp_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_dyn_time_warp_path(p0, p1, true, p2);
 }
 inline double temporal_frechet_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_frechet_distance(p0, p1, true);
 }
-inline Match * temporal_frechet_path(const Temporal * p0, const Temporal * p1, int * p2) {
-    return ::temporal_frechet_path(p0, p1, true, p2);
+inline Match * temporal_frechet_distance_path(const Temporal * p0, const Temporal * p1, int * p2) {
+    return ::temporal_frechet_distance_path(p0, p1, true, p2);
 }
 inline double temporal_hausdorff_distance(const Temporal * p0, const Temporal * p1) {
     return ::temporal_hausdorff_distance(p0, p1, true);
@@ -933,12 +933,6 @@ inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
     return SizedCall(::temporal_out, p0, 15);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_true(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, true, p2);
-}
-inline TSequenceSet * temporal_segm_duration_atleast_false(const Temporal * p0, const MeosInterval * p1, bool p2) {
-    return ::temporal_segm_duration(p0, p1, false, p2);
 }
 inline TSequenceSet * temporal_stops_maxdist_minduration(const Temporal * p0) {
     return ::temporal_stops(p0, 0.0, MeosIntervalLiteral("0 minutes"));
@@ -1628,7 +1622,7 @@ static void Gen_geo_num_points(DataChunk &args, ExpressionState &state, Vector &
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_geo_num_geos(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_geo_num_geometries(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
@@ -1643,14 +1637,14 @@ static void Gen_geo_num_geos(DataChunk &args, ExpressionState &state, Vector &re
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
         GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        int32_t r = geo_num_geos(x0);
+        int32_t r = geo_num_geometries(x0);
         free(x0);
         out[i] = (int32_t) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_geo_geo_n(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_geo_geometry_n(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -1666,7 +1660,7 @@ static void Gen_geo_geo_n(DataChunk &args, ExpressionState &state, Vector &resul
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
         GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        GSERIALIZED *r = geo_geo_n(x0, in1[i]);
+        GSERIALIZED *r = geo_geometry_n(x0, in1[i]);
         free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(r, state, result);
@@ -5564,8 +5558,8 @@ void RegisterGenerated_meos_geo_base_spatial(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("collect", {LogicalType::LIST(MobilityDuckGeometryType())}, MobilityDuckGeometryType(), Gen_geo_collect_garray));
     RegisterMeosFunction(loader, ScalarFunction("makeLine", {LogicalType::LIST(MobilityDuckGeometryType())}, MobilityDuckGeometryType(), Gen_geo_makeline_garray));
     RegisterMeosFunction(loader, ScalarFunction("numPoints", {MobilityDuckGeometryType()}, LogicalType::INTEGER, Gen_geo_num_points));
-    RegisterMeosFunction(loader, ScalarFunction("numGeometries", {MobilityDuckGeometryType()}, LogicalType::INTEGER, Gen_geo_num_geos));
-    RegisterMeosFunction(loader, ScalarFunction("geometryN", {MobilityDuckGeometryType(), LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geo_geo_n));
+    RegisterMeosFunction(loader, ScalarFunction("numGeometries", {MobilityDuckGeometryType()}, LogicalType::INTEGER, Gen_geo_num_geometries));
+    RegisterMeosFunction(loader, ScalarFunction("geometryN", {MobilityDuckGeometryType(), LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geo_geometry_n));
     RegisterMeosFunction(loader, ScalarFunction("points", {MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geo_points));
     RegisterMeosFunction(loader, ScalarFunction("geoUnion", {LogicalType::LIST(MobilityDuckGeometryType())}, MobilityDuckGeometryType(), Gen_geom_array_union));
     RegisterMeosFunction(loader, ScalarFunction("boundary", {MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geom_boundary));

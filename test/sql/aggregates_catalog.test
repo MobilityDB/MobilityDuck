@@ -47,7 +47,7 @@ true
 # The aggregate signatures registered under the names of the catalog
 query I
 SELECT function_name || '(' || array_to_string(parameter_types, ',') || ')' FROM duckdb_functions()
-WHERE function_type = 'aggregate' AND function_name IN ('appendInstantAgg', 'appendSequenceAgg', 'extent', 'mergeAgg', 'rasterUnion', 'sameAlignmentAgg', 'setUnionAgg', 'spanUnionAgg', 'spansetUnionAgg', 'summaryStatsAgg', 'tAndAgg', 'tAvg', 'tCentroid', 'tCount', 'tMaxAgg', 'tMinAgg', 'tOrAgg', 'tSum', 'tdensity', 'tnpoints', 'wAvgAgg', 'wCount', 'wMax', 'wMin', 'wSum')
+WHERE function_type = 'aggregate' AND function_name IN ('appendInstantAgg', 'appendSequenceAgg', 'extent', 'mergeAgg', 'rasterUnion', 'sameAlignmentAgg', 'setUnionAgg', 'spanUnionAgg', 'spansetUnionAgg', 'summaryStatsAgg', 'tAndAgg', 'tAvg', 'tCentroid', 'tCount', 'tMaxAgg', 'tMinAgg', 'tNumPoints', 'tOrAgg', 'tSum', 'tdensity', 'wAvgAgg', 'wCount', 'wMax', 'wMin', 'wSum')
 ORDER BY 1;
 ----
 appendInstantAgg(tbigint)
@@ -281,12 +281,12 @@ tMinAgg(tbigint)
 tMinAgg(tfloat)
 tMinAgg(tint)
 tMinAgg(ttext)
+tNumPoints(tpcpatch)
 tOrAgg(tbool)
 tSum(tbigint)
 tSum(tfloat)
 tSum(tint)
 tdensity(tpcpatch)
-tnpoints(tpcpatch)
 wAvgAgg(tbigint,INTERVAL)
 wAvgAgg(tfloat,INTERVAL)
 wAvgAgg(tint,INTERVAL)
@@ -1710,9 +1710,9 @@ SELECT asText(tdensity(v), 6) FROM (VALUES ('01010000000000000002000000000000000
 ----
 Division by zero
 
-# tnpoints(tpcpatch)
+# tNumPoints(tpcpatch)
 query I
-SELECT tnpoints(v)::VARCHAR FROM (VALUES ('01010000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2020-01-01'::tpcpatch), ('01010000000000000001000000000000000000084000000000000008400000000000000840@2020-01-02'::tpcpatch)) t(v);
+SELECT tNumPoints(v)::VARCHAR FROM (VALUES ('01010000000000000002000000000000000000F03F000000000000F03F000000000000F03F000000000000004000000000000000400000000000000040@2020-01-01'::tpcpatch), ('01010000000000000001000000000000000000084000000000000008400000000000000840@2020-01-02'::tpcpatch)) t(v);
 ----
 {2@2020-01-01 00:00:00+00, 1@2020-01-02 00:00:00+00}
 
