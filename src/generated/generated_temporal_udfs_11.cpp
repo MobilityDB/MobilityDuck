@@ -3106,6 +3106,28 @@ static void Gen_date_to_spanset(DataChunk &args, ExpressionState &, Vector &resu
     }
 }
 
+static void Gen_datespan_weekdays(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Span *x0 = BlobToSpan(in0[i]);
+        Set *r = datespan_weekdays(x0, in1[i]);
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_float_to_set(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -4150,6 +4172,7 @@ void RegisterGenerated_meos_setspan_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("set", {LogicalType::DATE}, SetTypes::dateset(), Gen_date_to_set));
     RegisterMeosFunction(loader, ScalarFunction("span", {LogicalType::DATE}, SpanTypes::datespan(), Gen_date_to_span));
     RegisterMeosFunction(loader, ScalarFunction("spanset", {LogicalType::DATE}, SpansetTypes::datespanset(), Gen_date_to_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("weekdays", {SpanTypes::datespan(), LogicalType::INTEGER}, SetTypes::dateset(), Gen_datespan_weekdays));
     RegisterMeosFunction(loader, ScalarFunction("set", {LogicalType::DOUBLE}, SetTypes::floatset(), Gen_float_to_set));
     RegisterMeosFunction(loader, ScalarFunction("span", {LogicalType::DOUBLE}, SpanTypes::floatspan(), Gen_float_to_span));
     RegisterMeosFunction(loader, ScalarFunction("spanset", {LogicalType::DOUBLE}, SpansetTypes::floatspanset(), Gen_float_to_spanset));

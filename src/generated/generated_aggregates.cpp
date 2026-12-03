@@ -12014,7 +12014,7 @@ void RegisterGeneratedAggregates(ExtensionLoader &loader) {
         RegisterMeosFunction(loader, std::move(set));
     }
     {
-        AggregateFunctionSet set("tdensity");
+        AggregateFunctionSet set("tDensity");
         set.AddFunction(MeosAggregate<AggOps_90>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
