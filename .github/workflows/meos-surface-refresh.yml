@@ -50,9 +50,6 @@ jobs:
           base: main
           title: Advance the MEOS commit and regenerate the UDF surface
           body: |
-            The committed `src/generated/` drifted from a fresh derivation against
-            MobilityDB/MobilityDB master; this regenerates it and moves
-            `_MEOS_REF` in `vcpkg_ports/meos/portfile.cmake` to the commit it is
-            derived from, so libmeos and the surface stay one commit.
+            The committed `src/generated/` drifted from a fresh derivation against MobilityDB/MobilityDB master; this regenerates it and moves `_MEOS_REF` in `vcpkg_ports/meos/portfile.cmake` to the commit it is derived from, so libmeos and the surface stay one commit.
 
             Opened by the `Refresh generated surface from MobilityDB master` workflow.
