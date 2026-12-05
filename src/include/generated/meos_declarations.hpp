@@ -2087,6 +2087,7 @@ extern SERIALIZED_PATCH * (meos_pc_patch_serialize)(const PCPATCH *, void *);
 extern SERIALIZED_PATCH * (meos_pc_patch_serialize_to_uncompressed)(const PCPATCH *);
 extern size_t (meos_pc_patch_serialized_size)(const PCPATCH *);
 extern PCPOINT * (meos_pc_point_deserialize)(const SERIALIZED_POINT *, const PCSCHEMA *);
+extern bool (meos_pc_point_ensure_finite)(const PCPOINT *);
 extern SERIALIZED_POINT * (meos_pc_point_serialize)(const PCPOINT *);
 extern PCSCHEMA * (meos_pc_schema)(uint32_t);
 extern void (meos_pc_schema_clear)(void);
