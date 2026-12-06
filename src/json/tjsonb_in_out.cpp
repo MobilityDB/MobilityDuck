@@ -46,16 +46,7 @@ extern "C" {
 namespace duckdb {
 
 void TJsonbTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-    // Base jsonb value render cast (mirrors cbuffer()->VARCHAR): renders the
-    // generated startValue/endValue jsonb base value as canonical JSON text.
-    RegisterMeosCastFunction(loader, TJsonbTypes::jsonb(), LogicalType::VARCHAR,
-                             TjsonbFunctions::Jsonb_out_cast);
-    RegisterMeosCastFunction(loader, LogicalType::VARCHAR, TJsonbTypes::jsonb(),
-                             TjsonbFunctions::Jsonb_in_cast);
-    RegisterMeosCastFunction(loader, LogicalType::VARCHAR, TJsonbTypes::jsonpath(),
-                             TjsonbFunctions::Jsonpath_in_cast);
-    RegisterMeosCastFunction(loader, TJsonbTypes::jsonpath(), LogicalType::VARCHAR,
-                             TjsonbFunctions::Jsonpath_out_cast);
+
 }
 
 } // namespace duckdb

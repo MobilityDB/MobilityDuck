@@ -46,22 +46,4 @@ struct TJsonbTypes {
     static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
-struct TjsonbFunctions {
-    // Base jsonb value (BLOB-alias) -> VARCHAR render cast, by hand since the catalog
-    // states no output function of jsonb (RegisterGeneratedOutputCasts casts each type
-    // it states one of): the generated startValue/endValue return the jsonb base value,
-    // which DuckDB renders through this cast (jsonb_out) as canonical JSON text.
-    static bool Jsonb_out_cast(Vector &source, Vector &result, idx_t count,
-                                CastParameters &parameters);
-    // VARCHAR -> base jsonb value, the inverse of Jsonb_out_cast. Without it the
-    // jsonb alias inherits DuckDB's VARCHAR -> BLOB conversion, which stores the
-    // JSON TEXT where the binary jsonb container belongs.
-    static bool Jsonb_in_cast(Vector &source, Vector &result, idx_t count,
-                                CastParameters &parameters);
-    static bool Jsonpath_in_cast(Vector &source, Vector &result, idx_t count,
-                                CastParameters &parameters);
-    static bool Jsonpath_out_cast(Vector &source, Vector &result, idx_t count,
-                                CastParameters &parameters);
-};
-
 } // namespace duckdb

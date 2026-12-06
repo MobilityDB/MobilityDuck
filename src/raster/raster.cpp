@@ -31,10 +31,9 @@
  *
  * RASTER is stored as a BLOB holding the memory image of the raster
  * (raster_copy / raster_mem_size), as the catalog's sqlTypes state it; its text
- * is the hex of its WKB, as in PostgreSQL. Only the type registration and its text casts
- * are hand-written here, as for RAQUET in raquet.cpp; the operation surface
- * is generated from the MEOS-API catalog into src/generated/, whose preamble
- * carries the same BlobToRaster and RasterToBlob as the ones below.
+ * is the hex of its WKB, as in PostgreSQL. The operation surface and the casts
+ * between text and raster are generated from the MEOS-API catalog into
+ * src/generated/.
  */
 
 #include "raster/raster.hpp"
@@ -45,81 +44,10 @@
 
 #include "meos_wrapper_simple.hpp"
 
-#include <cstdlib>
-#include <cstring>
-#include <string>
-
 namespace duckdb {
 
-namespace {
-
-inline Raster *BlobToRaster(string_t blob) {
-    size_t sz = blob.GetSize();
-    void *copy = malloc(sz);
-    memcpy(copy, blob.GetData(), sz);
-    return static_cast<Raster *>(copy);
-}
-
-inline string_t RasterToBlob(Vector &result, Raster *rast) {
-    string_t out = StringVector::AddStringOrBlob(result,
-        (const char *) rast, (size_t) raster_mem_size(rast));
-    free(rast);
-    return out;
-}
-
-} // namespace
-
-/* =====================================================================
- * In / out
- *
- * The text of a raster is its hex-encoded WKB, the text of PostgreSQL's
- * raster, written little-endian (WKB_NDR) whatever the byte order of the
- * machine, so the same raster reads the same text on every platform.
- * ===================================================================== */
-
-bool RasterFunctions::Raster_in_cast(
-    Vector &source, Vector &result, idx_t count, CastParameters &parameters)
-{
-    UnaryExecutor::Execute<string_t, string_t>(
-        source, result, count,
-        [&](string_t s) -> string_t {
-            std::string str(s.GetData(), s.GetSize());
-            Raster *rast = raster_from_hexwkb(str.c_str());
-            if (!rast) throw InvalidInputException("raster: invalid raster text");
-            return RasterToBlob(result, rast);
-        });
-    return true;
-}
-
-bool RasterFunctions::Raster_out_cast(
-    Vector &source, Vector &result, idx_t count, CastParameters &parameters)
-{
-    UnaryExecutor::Execute<string_t, string_t>(
-        source, result, count,
-        [&](string_t blob) -> string_t {
-            Raster *rast = BlobToRaster(blob);
-            size_t sz = 0;
-            char *str = raster_as_hexwkb(rast, WKB_NDR, &sz);
-            free(rast);
-            if (!str) throw InvalidInputException("raster: cannot write the raster as text");
-            /* The size MEOS states counts the terminating null character,
-             * so the text is read up to that character */
-            std::string copy(str);
-            free(str);
-            return StringVector::AddString(result, copy);
-        });
-    return true;
-}
-
-/* =====================================================================
- * Registration
- * ===================================================================== */
-
 void RasterTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-    RegisterMeosCastFunction(loader, LogicalType::VARCHAR, raster(),
-        RasterFunctions::Raster_in_cast);
-    RegisterMeosCastFunction(loader, raster(), LogicalType::VARCHAR,
-        RasterFunctions::Raster_out_cast);
+
 }
 
 } // namespace duckdb
