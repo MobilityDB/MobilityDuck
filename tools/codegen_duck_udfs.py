@@ -7337,8 +7337,9 @@ def static_null_guard(f):
 
 def shape_static_cell(f):
     """[(sqlSignature, [arg tuples], ret tuple)] for a static cell function, else None. One entry per
-    declared signature the marshalling reaches; the set constructor over a registered set type is
-    left to the hand `Value_to_set` loop, which registers `set(<base>)` for every SetTypes type."""
+    declared signature the marshalling reaches. A signature of `set` returning a set type is
+    skipped: #shape_container_make registers that constructor (`set(h3index)` over
+    h3index_to_set), reading the cell id from its UBIGINT-backed vector."""
     if f.get("api") != "public" or not f.get("sqlfn"):
         return None
     if type_support_name(f["sqlfn"]):
