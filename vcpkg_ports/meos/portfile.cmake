@@ -126,6 +126,20 @@ vcpkg_cmake_install()
 # location, for the release and the debug variant alike.
 vcpkg_fixup_pkgconfig()
 
+# The pc_config.h installed beside pc_api.h defines PROJECT_SOURCE_DIR as the
+# pgpointcloud directory of the build tree, an absolute path of the machine
+# that built it and a post-build check problem. Only pgpointcloud's CUnit
+# tester reads it, to locate its test data, and no installed header or library
+# does, so the installed copy leaves it undefined, in the form autoconf writes
+# for an undefined value.
+set(_meos_pc_config "${CURRENT_PACKAGES_DIR}/include/pointcloud/pc_config.h")
+if(EXISTS "${_meos_pc_config}")
+    vcpkg_replace_string("${_meos_pc_config}"
+        "#define PROJECT_SOURCE_DIR \"[^\"]*\""
+        "/* #undef PROJECT_SOURCE_DIR */"
+        REGEX)
+endif()
+
 # vcpkg keeps one copy of the headers and of share/, taken from the release
 # tree; a debug duplicate of either is a post-build check problem. Triplets
 # that build only the release configuration never create these, so the removal
