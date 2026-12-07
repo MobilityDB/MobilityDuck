@@ -919,16 +919,16 @@ inline TBox * union_tbox_tbox_strict(const TBox * p0, const TBox * p1) {
 inline char * temporal_as_mfjson_srs(const Temporal * p0, int p1, int p2, int p3) {
     return ::temporal_as_mfjson(p0, p1, p2, p3, NULL);
 }
-inline char * temporal_as_mfjson_flags_precision_srs(const Temporal * p0, int p1) {
+inline char * temporal_as_mfjson_flags_maxdd_srs(const Temporal * p0, int p1) {
     return ::temporal_as_mfjson(p0, p1, 0, 15, NULL);
 }
-inline char * temporal_as_mfjson_flags_0_option_0_precision_15_srs_null(const Temporal * p0) {
+inline char * temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null(const Temporal * p0) {
     return ::temporal_as_mfjson(p0, 0, 0, 15, NULL);
 }
-inline char * temporal_as_mfjson_precision_srs(const Temporal * p0, int p1, int p2) {
+inline char * temporal_as_mfjson_maxdd_srs(const Temporal * p0, int p1, int p2) {
     return ::temporal_as_mfjson(p0, p1, p2, 15, NULL);
 }
-inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null(const Temporal * p0) {
+inline char * temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null(const Temporal * p0) {
     return ::temporal_as_mfjson(p0, 0, 0, 15, NULL);
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
@@ -1069,10 +1069,10 @@ inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
     return ::geo_as_geojson(p0, p1, p2, NULL);
 }
-inline char * geo_as_geojson_option_9_precision_8_srs_null(const GSERIALIZED * p0) {
+inline char * geo_as_geojson_maxdd_8_option_9_srs_null(const GSERIALIZED * p0) {
     return ::geo_as_geojson(p0, 9, 8, NULL);
 }
-inline char * geo_as_geojson_option_9_precision_0_srs_null(const GSERIALIZED * p0) {
+inline char * geo_as_geojson_maxdd_0_option_9_srs_null(const GSERIALIZED * p0) {
     return ::geo_as_geojson(p0, 9, 0, NULL);
 }
 inline GSERIALIZED * geo_affine_c_f_g_h_i_zoff(const GSERIALIZED * p0, double p1, double p2, double p3, double p4, double p5, double p6) {
@@ -3219,7 +3219,7 @@ static void Gen_tposechain_as_geopose_d(DataChunk &args, ExpressionState &, Vect
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = tposechain_as_geopose(t, -1);
+            SizedString r = tposechain_as_geopose(t, 15);
             free(t);
             return TakeCString(result, r);
         });
@@ -3299,7 +3299,7 @@ static void Gen_tposechainarr_as_geopose_v1(DataChunk &args, ExpressionState &, 
             }
             v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
         }
-        SizedString r = tposechainarr_as_geopose((const Temporal **) v0.data(), (int) v0.size(), -1);
+        SizedString r = tposechainarr_as_geopose((const Temporal **) v0.data(), (int) v0.size(), 15);
         for (auto *e : v0) free(e);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TakeCString(result, r);
