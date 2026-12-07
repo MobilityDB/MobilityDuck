@@ -33,9 +33,8 @@
  * TH3INDEX is the temporal cell index, stored as a Temporal* blob (BLOB).
  * H3 cells are geography-like (inherently WGS84 / EPSG:4326).
  *
- * Only the TYPE registration + text I/O casts are hand-written here (the
- * justified non-generatable layer, as for QUADBIN/TQUADBIN). The H3 function
- * surface is generated from the MEOS-API catalog. */
+ * The H3 function surface, and the casts between text and h3index, are
+ * generated from the MEOS-API catalog. */
 
 #include "h3/th3index.hpp"
 #include "temporal/temporal.hpp"
@@ -57,10 +56,7 @@
 namespace duckdb {
 
 void H3indexTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-    RegisterMeosCastFunction(loader, LogicalType::VARCHAR, h3index(),
-        H3indexFunctions::H3index_in_cast);
-    RegisterMeosCastFunction(loader, h3index(), LogicalType::VARCHAR,
-        H3indexFunctions::H3index_out_cast);
+
 }
 
 namespace {
@@ -82,37 +78,5 @@ inline string_t TempToBlob(Vector &result, Temporal *t) {
 }
 
 } // namespace
-
-/* =====================================================================
- * In / out — static H3INDEX cell (UBIGINT)
- *
- * H3 cells are represented as lowercase hexadecimal cell ids.
- * ===================================================================== */
-
-bool H3indexFunctions::H3index_in_cast(
-    Vector &source, Vector &result, idx_t count, CastParameters &parameters)
-{
-    UnaryExecutor::Execute<string_t, uint64_t>(
-        source, result, count,
-        [&](string_t s) -> uint64_t {
-            std::string str(s.GetData(), s.GetSize());
-            return h3index_in(str.c_str());
-        });
-    return true;
-}
-
-bool H3indexFunctions::H3index_out_cast(
-    Vector &source, Vector &result, idx_t count, CastParameters &parameters)
-{
-    UnaryExecutor::Execute<uint64_t, string_t>(
-        source, result, count,
-        [&](uint64_t v) -> string_t {
-            char *str = h3index_out(v, UnreadSize());
-            std::string copy(str);
-            free(str);
-            return StringVector::AddString(result, copy);
-        });
-    return true;
-}
 
 } // namespace duckdb

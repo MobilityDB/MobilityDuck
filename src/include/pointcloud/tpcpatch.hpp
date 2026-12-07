@@ -46,12 +46,5 @@ struct TPcpatchTypes {
     static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
-struct TpcpatchFunctions {
-    // Base pcpatch value (BLOB-alias) -> VARCHAR render cast (pcpatch_hex_out), so the
-    // generated startValue/endValue base value renders as hex-WKB text (cbuffer sibling).
-    static bool Pcpatch_in_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-    static bool Pcpatch_out_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-};
-
 
 } // namespace duckdb

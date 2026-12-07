@@ -5166,8 +5166,100 @@ def output_casts_unit():
         # The executor reads the session's time zone as a registered scalar does
         regs.append("    RegisterScalarCast(loader, %s, LogicalType::VARCHAR, "
                     "FollowingSessionTimezone(%s));  // %s -> text\n" % (acc, ex, sqlt))
+    hio_bodies, hio_regs = host_text_casts()
+    for ex, body in hio_bodies.items():
+        bodies.setdefault(ex, body)
     return ("".join(bodies.values()),
-            "void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {\n" + "".join(regs) + "}\n")
+            "void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {\n" + "".join(regs)
+            + "".join(hio_regs) + "}\n")
+
+def host_text_io():
+    """[(accessor, SQL type, C type, reader, writer, reader arguments, writer arguments)] of each
+    type the binding registers as its own (#own_types) whose input or output function the
+    catalog does not state (no signature of typeSupport `input` or `output`): a type MobilityDB
+    takes from its host (h3index of h3-pg, jsonb and jsonpath of PostgreSQL, pcpoint and pcpatch
+    of pgPointcloud, raster of PostGIS raster). The catalog's typeEncodings names the text reader
+    and writer of its C type (`in`, `out`) and the value each further argument takes (`in_aux`,
+    `out_aux`), as #_struct_text_io and #_io_args of MEOS.NET's tools/codegen.py read them; a
+    reader or writer with an argument no default answers is left out, as they leave it."""
+    has_in = {t for ts in INPUT_OF.values() for t in ts}
+    has_out = {s for s, *_ in OUTPUT_OF}
+    encodings = CATALOG.get("typeEncodings") or {}
+    fns = {f["name"]: f for f in CATALOG["functions"]}
+
+    def args(fn, aux):
+        """The arguments after the first the catalog's defaults give `fn`, the size it states
+        of its string left to SizedCall, or None when one has no default"""
+        names = [p["name"] for p in (fns.get(fn) or {}).get("params") or []
+                 if " ".join(p["cType"].split()) != "size_t *"][1:]
+        dflt = {a["name"]: a.get("default") for a in aux or []}
+        if not fns.get(fn) or any(dflt.get(n) is None for n in names):
+            return None
+        return tuple(str(MACRO_VALUES.get(dflt[n], dflt[n])) for n in names)
+
+    out = []
+    for t, cls, _ in own_types(CATALOG):
+        if t in has_in and t in has_out:
+            continue
+        c = CATALOG["sqlTypes"][t]["cType"]
+        enc = encodings.get(c) or {}
+        rargs = args(enc["in"], enc.get("in_aux")) if t not in has_in and enc.get("in") else None
+        wargs = args(enc["out"], enc.get("out_aux")) if t not in has_out and enc.get("out") else None
+        out.append(("%s::%s()" % (cls, t), t, c, enc.get("in") if rargs is not None else None,
+                    enc.get("out") if wargs is not None else None, rargs, wargs))
+    return out
+
+def host_text_casts():
+    """({executor: body}, [registration]) of the casts of #host_text_io between text and each
+    type: the cast from text runs the reader, the cast to text the writer, each called with the
+    arguments typeEncodings states, as #output_cast_executor calls an output function. A writer
+    stating the size of its string is called through SizedCall, which reads it."""
+    bodies, regs = {}, []
+    for acc, t, c, reader, writer, rargs, wargs in host_text_io():
+        if reader:
+            ex = "Gen_cast_in_%s" % reader
+            call = ", ".join(("in.GetString().c_str()",) + rargs)
+            if c in CELL_TYPEDEF:
+                body = (f"static void {ex}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
+                        f"    EnsureMeosThreadInitialized();\n"
+                        f"    UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),\n"
+                        f"        [&](string_t in) -> uint64_t {{\n"
+                        f"            return ::{reader}({call});\n"
+                        f"        }});\n}}\n")
+            else:
+                body = (f"static void {ex}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
+                        f"    EnsureMeosThreadInitialized();\n"
+                        f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
+                        f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
+                        f"            {c} *r = ::{reader}({call});\n"
+                        f"            return {HOST[c][1]}ToBlobN(result, r, mask, idx);\n"
+                        f"        }});\n}}\n")
+            bodies[ex] = body
+            regs.append("    RegisterScalarCast(loader, LogicalType::VARCHAR, %s, %s);  // text -> %s\n"
+                        % (acc, ex, t))
+        if writer:
+            if c in CELL_TYPEDEF:
+                cpp, read, owned = "uint64_t", "in", False
+            else:
+                cpp, read, owned = "string_t", PTR_IN[c][1] % "in", True
+            ex = "Gen_cast_out_%s%s" % (writer, "".join("_" + re.sub(r"\W", "_", v) for v in wargs))
+            call = ", ".join(("v",) + wargs)
+            sized = " ".join((C_PARAMS.get(writer) or [""])[-1].split()) == "size_t *"
+            body = (f"static void {ex}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
+                    f"    EnsureMeosThreadInitialized();\n"
+                    f"    UnaryExecutor::ExecuteWithNulls<{cpp}, string_t>(args.data[0], result, args.size(),\n"
+                    f"        [&]({cpp} in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
+                    f"            auto v = {read};\n"
+                    + (f"            SizedString r = SizedCall(::{writer}, {call});\n" if sized else
+                       f"            SizedString r = ::{writer}({call});\n")
+                    + ("            free(v);\n" if owned else "")
+                    + "            if (!r) { mask.SetInvalid(idx); return string_t(); }\n"
+                    "            return TakeCString(result, r);\n"
+                    "        });\n}\n")
+            bodies[ex] = body
+            regs.append("    RegisterScalarCast(loader, %s, LogicalType::VARCHAR, "
+                        "FollowingSessionTimezone(%s));  // %s -> text\n" % (acc, ex, t))
+    return bodies, regs
 
 def array_ret_duck(f, acc, tail=()):
     """The DuckDB LIST return type for this array-return on input accessor `acc`, from the catalog

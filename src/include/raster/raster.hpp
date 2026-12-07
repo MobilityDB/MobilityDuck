@@ -48,9 +48,4 @@ struct RasterTypes {
     static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
-struct RasterFunctions {
-    static bool Raster_in_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-    static bool Raster_out_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-};
-
 } // namespace duckdb

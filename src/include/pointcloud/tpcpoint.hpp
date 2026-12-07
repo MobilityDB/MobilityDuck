@@ -46,12 +46,5 @@ struct TPcpointTypes {
     static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
-struct TpcpointFunctions {
-    // Base pcpoint value (BLOB-alias) -> VARCHAR render cast (pcpoint_hex_out), so the
-    // generated startValue/endValue base value renders as hex-WKB text (cbuffer sibling).
-    static bool Pcpoint_in_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-    static bool Pcpoint_out_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
-};
-
 
 } // namespace duckdb

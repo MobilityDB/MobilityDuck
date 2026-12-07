@@ -3480,6 +3480,118 @@ static void Gen_cast_out_s2cell_out(DataChunk &args, ExpressionState &, Vector &
             return TakeCString(result, r);
         });
 }
+static void Gen_cast_in_h3index_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),
+        [&](string_t in) -> uint64_t {
+            return ::h3index_in(in.GetString().c_str());
+        });
+}
+static void Gen_cast_out_h3index_out(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<uint64_t, string_t>(args.data[0], result, args.size(),
+        [&](uint64_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = in;
+            SizedString r = SizedCall(::h3index_out, v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
+static void Gen_cast_in_jsonb_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Jsonb *r = ::jsonb_in(in.GetString().c_str());
+            return JsonbToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_out_jsonb_out(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = BlobToJsonb(in);
+            SizedString r = SizedCall(::jsonb_out, v);
+            free(v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
+static void Gen_cast_in_jsonpath_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            JsonPath *r = ::jsonpath_in(in.GetString().c_str());
+            return JsonpathToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_out_jsonpath_out(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = BlobToJsonpath(in);
+            SizedString r = SizedCall(::jsonpath_out, v);
+            free(v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
+static void Gen_cast_in_pcpatch_hex_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Pcpatch *r = ::pcpatch_hex_in(in.GetString().c_str());
+            return PcpatchToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_out_pcpatch_hex_out_15(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = BlobToPcpatch(in);
+            SizedString r = SizedCall(::pcpatch_hex_out, v, 15);
+            free(v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
+static void Gen_cast_in_pcpoint_hex_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Pcpoint *r = ::pcpoint_hex_in(in.GetString().c_str());
+            return PcpointToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_out_pcpoint_hex_out_15(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = BlobToPcpoint(in);
+            SizedString r = SizedCall(::pcpoint_hex_out, v, 15);
+            free(v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
+static void Gen_cast_in_raster_from_hexwkb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Raster *r = ::raster_from_hexwkb(in.GetString().c_str());
+            return RasterToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_out_raster_as_hexwkb_0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            auto v = BlobToRaster(in);
+            SizedString r = SizedCall(::raster_as_hexwkb, v, 0);
+            free(v);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return TakeCString(result, r);
+        });
+}
 
 } // anonymous
 
@@ -3918,6 +4030,18 @@ void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {
     RegisterScalarCast(loader, RaquetTypes::raquet(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_raquet_out));  // raquet -> text
     RegisterScalarCast(loader, TrgeometryTypes::trgeometry(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_trgeometry_out_15));  // trgeometry -> text
     RegisterScalarCast(loader, S2cellTypes::s2cell(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_s2cell_out));  // s2cell -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, H3indexTypes::h3index(), Gen_cast_in_h3index_in);  // text -> h3index
+    RegisterScalarCast(loader, H3indexTypes::h3index(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_h3index_out));  // h3index -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, TJsonbTypes::jsonb(), Gen_cast_in_jsonb_in);  // text -> jsonb
+    RegisterScalarCast(loader, TJsonbTypes::jsonb(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_jsonb_out));  // jsonb -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, TJsonbTypes::jsonpath(), Gen_cast_in_jsonpath_in);  // text -> jsonpath
+    RegisterScalarCast(loader, TJsonbTypes::jsonpath(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_jsonpath_out));  // jsonpath -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, TPcpatchTypes::pcpatch(), Gen_cast_in_pcpatch_hex_in);  // text -> pcpatch
+    RegisterScalarCast(loader, TPcpatchTypes::pcpatch(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_pcpatch_hex_out_15));  // pcpatch -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, TPcpointTypes::pcpoint(), Gen_cast_in_pcpoint_hex_in);  // text -> pcpoint
+    RegisterScalarCast(loader, TPcpointTypes::pcpoint(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_pcpoint_hex_out_15));  // pcpoint -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, RasterTypes::raster(), Gen_cast_in_raster_from_hexwkb);  // text -> raster
+    RegisterScalarCast(loader, RasterTypes::raster(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_raster_as_hexwkb_0));  // raster -> text
 }
 
 } // namespace duckdb
