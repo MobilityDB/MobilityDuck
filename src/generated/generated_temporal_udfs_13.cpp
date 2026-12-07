@@ -919,16 +919,16 @@ inline TBox * union_tbox_tbox_strict(const TBox * p0, const TBox * p1) {
 inline char * temporal_as_mfjson_srs(const Temporal * p0, int p1, int p2, int p3) {
     return ::temporal_as_mfjson(p0, p1, p2, p3, NULL);
 }
-inline char * temporal_as_mfjson_flags_precision_srs(const Temporal * p0, int p1) {
+inline char * temporal_as_mfjson_flags_maxdd_srs(const Temporal * p0, int p1) {
     return ::temporal_as_mfjson(p0, p1, 0, 15, NULL);
 }
-inline char * temporal_as_mfjson_flags_0_option_0_precision_15_srs_null(const Temporal * p0) {
+inline char * temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null(const Temporal * p0) {
     return ::temporal_as_mfjson(p0, 0, 0, 15, NULL);
 }
-inline char * temporal_as_mfjson_precision_srs(const Temporal * p0, int p1, int p2) {
+inline char * temporal_as_mfjson_maxdd_srs(const Temporal * p0, int p1, int p2) {
     return ::temporal_as_mfjson(p0, p1, p2, 15, NULL);
 }
-inline char * temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null(const Temporal * p0) {
+inline char * temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null(const Temporal * p0) {
     return ::temporal_as_mfjson(p0, 0, 0, 15, NULL);
 }
 inline char * temporal_out_maxdd(const Temporal * p0) {
@@ -1069,10 +1069,10 @@ inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
     return ::geo_as_geojson(p0, p1, p2, NULL);
 }
-inline char * geo_as_geojson_option_9_precision_8_srs_null(const GSERIALIZED * p0) {
+inline char * geo_as_geojson_maxdd_8_option_9_srs_null(const GSERIALIZED * p0) {
     return ::geo_as_geojson(p0, 9, 8, NULL);
 }
-inline char * geo_as_geojson_option_9_precision_0_srs_null(const GSERIALIZED * p0) {
+inline char * geo_as_geojson_maxdd_0_option_9_srs_null(const GSERIALIZED * p0) {
     return ::geo_as_geojson(p0, 9, 0, NULL);
 }
 inline GSERIALIZED * geo_affine_c_f_g_h_i_zoff(const GSERIALIZED * p0, double p1, double p2, double p3, double p4, double p5, double p6) {
@@ -4649,56 +4649,56 @@ static void Gen_temporal_as_mfjson_srs_d(DataChunk &args, ExpressionState &state
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_temporal_as_mfjson_flags_precision_srs(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_as_mfjson_flags_maxdd_srs(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, int32_t a2) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = temporal_as_mfjson_flags_precision_srs(t, a2);
+            SizedString r = temporal_as_mfjson_flags_maxdd_srs(t, a2);
             free(t);
             return TakeCString(result, r);
         });
 }
 
-static void Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = temporal_as_mfjson_flags_0_option_0_precision_15_srs_null(t);
+            SizedString r = temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null(t);
             free(t);
             return TakeCString(result, r);
         });
 }
 
-static void Gen_temporal_as_mfjson_precision_srs(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_as_mfjson_maxdd_srs(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::Execute<string_t, int32_t, int32_t, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in, int32_t a2, int32_t a3) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = temporal_as_mfjson_precision_srs(t, a2, a3);
+            SizedString r = temporal_as_mfjson_maxdd_srs(t, a2, a3);
             free(t);
             return TakeCString(result, r);
         });
 }
 
-static void Gen_temporal_as_mfjson_precision_srs_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_as_mfjson_maxdd_srs_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, int32_t a2) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = temporal_as_mfjson_precision_srs(t, a2, 0);
+            SizedString r = temporal_as_mfjson_maxdd_srs(t, a2, 0);
             free(t);
             return TakeCString(result, r);
         });
 }
 
-static void Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
-            SizedString r = temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null(t);
+            SizedString r = temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null(t);
             free(t);
             return TakeCString(result, r);
         });
@@ -5662,51 +5662,51 @@ void RegisterGenerated_meos_temporal_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TrgeometryTypes::trgeometry(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_srs_d));
     RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain(), LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_srs));
     RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tfloat(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeometryTypes::tgeometry(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeographyTypes::tgeography(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {CbufferTypes::tcbuffer(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {H3indexTypes::th3index(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {QuadbinTypes::tquadbin(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {S2cellTypes::ts2cell(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {NpointTypes::tnpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PoseTypes::tpose(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TrgeometryTypes::trgeometry(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tfloat()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeompointType::tgeompoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeogpointType::tgeogpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeometryTypes::tgeometry()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeographyTypes::tgeography()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {CbufferTypes::tcbuffer()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {H3indexTypes::th3index()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {QuadbinTypes::tquadbin()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {S2cellTypes::ts2cell()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpointTypes::tpcpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpatchTypes::tpcpatch()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {NpointTypes::tnpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PoseTypes::tpose()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TrgeometryTypes::trgeometry()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_15_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_precision_srs_d));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null));
-    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_option_0_precision_out_default_decimal_digits_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tfloat(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeometryTypes::tgeometry(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeographyTypes::tgeography(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {CbufferTypes::tcbuffer(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {H3indexTypes::th3index(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {QuadbinTypes::tquadbin(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {S2cellTypes::ts2cell(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {NpointTypes::tnpoint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PoseTypes::tpose(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TrgeometryTypes::trgeometry(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tfloat()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeompointType::tgeompoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TgeogpointType::tgeogpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeometryTypes::tgeometry()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TGeographyTypes::tgeography()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {CbufferTypes::tcbuffer()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {H3indexTypes::th3index()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {QuadbinTypes::tquadbin()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {S2cellTypes::ts2cell()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpointTypes::tpcpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TPcpatchTypes::tpcpatch()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {NpointTypes::tnpoint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PoseTypes::tpose()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TrgeometryTypes::trgeometry()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {PosechainTypes::tposechain()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_15_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs_d));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs_d));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs_d));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs_d));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_maxdd_srs_d));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbigint()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::tbool()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TemporalTypes::ttext()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null));
+    RegisterMeosFunction(loader, ScalarFunction("asMFJSON", {TJsonbTypes::tjsonb()}, LogicalType::VARCHAR, Gen_temporal_as_mfjson_flags_0_maxdd_out_default_decimal_digits_option_0_srs_null));
     RegisterMeosFunction(loader, ScalarFunction("asBinary", {CbufferTypes::tcbuffer()}, LogicalType::BLOB, Gen_temporal_as_wkb));
     RegisterMeosFunction(loader, ScalarFunction("asBinary", {CbufferTypes::tcbuffer(), LogicalType::VARCHAR}, LogicalType::BLOB, Gen_temporal_as_wkb));
     RegisterMeosFunction(loader, ScalarFunction("asBinary", {TGeometryTypes::tgeometry()}, LogicalType::BLOB, Gen_temporal_as_wkb));
