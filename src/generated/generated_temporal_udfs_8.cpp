@@ -289,6 +289,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 
 namespace duckdb {
 namespace {
@@ -2030,6 +2031,7 @@ static void Gen_line_locate_point(DataChunk &args, ExpressionState &state, Vecto
         double r = line_locate_point(x0, p1);
         free(p1);
         free(x0);
+        if (r < 0.0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3885,11 +3887,12 @@ static void Gen_trgeometry_roll(DataChunk &args, ExpressionState &, Vector &resu
 
 static void Gen_trgeometry_space_time_volume(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in) {
+    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_space_time_volume(t);
             free(t);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4004,11 +4007,12 @@ static void Gen_trgeometry_convex_hull(DataChunk &args, ExpressionState &state, 
 
 static void Gen_trgeometry_length(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in) {
+    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_length(t);
             free(t);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

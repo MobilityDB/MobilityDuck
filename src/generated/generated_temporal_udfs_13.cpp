@@ -289,6 +289,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 
 namespace duckdb {
 namespace {
@@ -1332,11 +1333,12 @@ static void Gen_tcbuffer_minus_stbox_d(DataChunk &args, ExpressionState &, Vecto
 // ===== @ingroup meos_cbuffer_spatial_accessor =====
 static void Gen_tcbuffer_space_time_volume(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in) {
+    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t = BlobToTemporal(in);
             double r = tcbuffer_space_time_volume(t);
             free(t);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

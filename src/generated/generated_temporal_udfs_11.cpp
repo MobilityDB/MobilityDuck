@@ -289,6 +289,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 
 namespace duckdb {
 namespace {
@@ -1224,11 +1225,12 @@ inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
 // ===== @ingroup meos_cbuffer_base_accessor =====
 static void Gen_cbuffer_radius(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in) {
+    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
             Cbuffer *v = BlobToCbuffer(in);
             double r = cbuffer_radius(v);
             free(v);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1256,6 +1258,7 @@ static void Gen_geo_distance(DataChunk &args, ExpressionState &state, Vector &re
         double r = geo_distance(x0, p1);
         free(p1);
         free(x0);
+        if (r < 0.0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -1310,6 +1313,7 @@ static void Gen_geom_max_distance(DataChunk &args, ExpressionState &state, Vecto
         double r = geom_max_distance(x0, p1);
         free(p1);
         free(x0);
+        if (r < 0.0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2750,6 +2754,7 @@ static void Gen_nad_trgeometry_geo(DataChunk &args, ExpressionState &, Vector &r
             }
             double r = nad_trgeometry_geo(t, gs);
             free(t); free(gs);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2767,42 +2772,46 @@ static void Gen_nad_trgeometry_geo_rev(DataChunk &args, ExpressionState &, Vecto
             }
             double r = nad_trgeometry_geo(t, gs);
             free(t); free(gs);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_trgeometry_tpoint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2) {
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_tpoint(t1, t2);
             free(t1); free(t2);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_trgeometry_tpoint_rev(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2) {
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_tpoint(t2, t1);
             free(t1); free(t2);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_trgeometry_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2) {
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_trgeometry(t1, t2);
             free(t1); free(t2);
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2970,7 +2979,7 @@ static void Gen_nad_trgeometry_stbox(DataChunk &args, ExpressionState &, Vector 
             STBox *bx = BlobToStbox(b);
             double r = nad_trgeometry_stbox(t, bx);
             free(t); free(bx);
-            if (r == std::numeric_limits<double>::max()) { mask.SetInvalid(idx); return double(); }
+            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2983,7 +2992,7 @@ static void Gen_nad_trgeometry_stbox_rev(DataChunk &args, ExpressionState &, Vec
             Temporal *t = BlobToTemporal(b);
             double r = nad_trgeometry_stbox(t, bx);
             free(bx); free(t);
-            if (r == std::numeric_limits<double>::max()) { mask.SetInvalid(idx); return double(); }
+            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
