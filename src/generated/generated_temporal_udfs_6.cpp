@@ -1390,6 +1390,426 @@ static void Gen_numspan_timestamptz_to_tbox(DataChunk &args, ExpressionState &st
 
 
 // ===== @ingroup meos_geo_box_topo =====
+static void Gen_adjacent_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = adjacent_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_adjacent_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = adjacent_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contained_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = contained_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contained_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = contained_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = contains_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = contains_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overlaps_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = overlaps_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overlaps_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overlaps_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_same_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = same_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_same_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = same_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_adjacent_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = adjacent_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_adjacent_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = adjacent_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contained_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = contained_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contained_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = contained_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = contains_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = contains_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overlaps_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = overlaps_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overlaps_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overlaps_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_same_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = same_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_same_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = same_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_adjacent_stbox_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -4847,6 +5267,46 @@ void RegisterGenerated_meos_box_constructor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_geo_box_topo(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("stboxAdjacent", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("-|-", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAdjacent", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("-|-", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContained", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_contained_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_contained_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContained", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contained_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contained_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContains", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_contains_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_contains_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContains", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contains_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contains_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverlaps", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overlaps_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("&&", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overlaps_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverlaps", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overlaps_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("&&", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overlaps_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxSame", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_same_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("~=", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_same_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxSame", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_same_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("~=", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_same_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAdjacent", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("-|-", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAdjacent", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("-|-", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContained", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_contained_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_contained_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContained", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contained_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contained_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContains", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_contains_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_contains_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxContains", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contains_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contains_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverlaps", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overlaps_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("&&", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overlaps_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverlaps", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overlaps_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("&&", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overlaps_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxSame", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_same_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("~=", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_same_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxSame", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_same_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("~=", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_same_tstzspanset_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stboxAdjacent", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("-|-", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_adjacent_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stboxContained", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_contained_stbox_stbox));
@@ -4955,6 +5415,7 @@ void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("aContains", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_acontains_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("aContains", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_acontains_tgeo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aCovers", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_acovers_geo_tgeo));
+    RegisterMeosFunction(loader, ScalarFunction("aCovers", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_acovers_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aCovers", {MobilityDuckGeometryType(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_acovers_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aCovers", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_acovers_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("aCovers", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_acovers_tgeo_tgeo));
@@ -5003,6 +5464,7 @@ void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("eContains", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_econtains_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("eContains", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_econtains_tgeo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eCovers", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_ecovers_geo_tgeo));
+    RegisterMeosFunction(loader, ScalarFunction("eCovers", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_ecovers_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eCovers", {MobilityDuckGeometryType(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_ecovers_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eCovers", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_ecovers_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("eCovers", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_ecovers_tgeo_tgeo));
