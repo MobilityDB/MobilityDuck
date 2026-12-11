@@ -1397,6 +1397,342 @@ static void Gen_tgeometry_to_tcbuffer(DataChunk &args, ExpressionState &, Vector
 
 
 // ===== @ingroup meos_geo_box_pos =====
+static void Gen_after_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = after_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_after_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = after_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_before_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = before_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_before_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = before_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overafter_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = overafter_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overafter_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overafter_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overbefore_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        bool r = overbefore_stbox_tstzspan(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overbefore_tstzspan_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overbefore_tstzspan_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_after_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = after_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_after_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = after_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_before_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = before_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_before_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = before_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overafter_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = overafter_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overafter_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overafter_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overbefore_stbox_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        bool r = overbefore_stbox_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_overbefore_tstzspanset_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        STBox *p1 = BlobToStbox(in1[i]);
+        bool r = overbefore_tstzspanset_stbox(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_above_stbox_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5829,6 +6165,18 @@ static void Gen_after_temporal_tstzspan(DataChunk &args, ExpressionState &, Vect
         });
 }
 
+static void Gen_after_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            Temporal *t = BlobToTemporal(a);
+            SpanSet *cc = BlobToSpanSet(b);
+            bool r = after_temporal_tstzspanset(t, cc);
+            free(t); free(cc);
+            return r;
+        });
+}
+
 static void Gen_after_tstzspan_temporal(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5836,6 +6184,18 @@ static void Gen_after_tstzspan_temporal(DataChunk &args, ExpressionState &, Vect
             Span *cc = BlobToSpan(a);
             Temporal *t = BlobToTemporal(b);
             bool r = after_tstzspan_temporal(cc, t);
+            free(cc); free(t);
+            return r;
+        });
+}
+
+static void Gen_after_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            SpanSet *cc = BlobToSpanSet(a);
+            Temporal *t = BlobToTemporal(b);
+            bool r = after_tstzspanset_temporal(cc, t);
             free(cc); free(t);
             return r;
         });
@@ -5853,6 +6213,18 @@ static void Gen_before_temporal_tstzspan(DataChunk &args, ExpressionState &, Vec
         });
 }
 
+static void Gen_before_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            Temporal *t = BlobToTemporal(a);
+            SpanSet *cc = BlobToSpanSet(b);
+            bool r = before_temporal_tstzspanset(t, cc);
+            free(t); free(cc);
+            return r;
+        });
+}
+
 static void Gen_before_tstzspan_temporal(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5860,6 +6232,18 @@ static void Gen_before_tstzspan_temporal(DataChunk &args, ExpressionState &, Vec
             Span *cc = BlobToSpan(a);
             Temporal *t = BlobToTemporal(b);
             bool r = before_tstzspan_temporal(cc, t);
+            free(cc); free(t);
+            return r;
+        });
+}
+
+static void Gen_before_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            SpanSet *cc = BlobToSpanSet(a);
+            Temporal *t = BlobToTemporal(b);
+            bool r = before_tstzspanset_temporal(cc, t);
             free(cc); free(t);
             return r;
         });
@@ -5901,6 +6285,18 @@ static void Gen_overafter_temporal_tstzspan(DataChunk &args, ExpressionState &, 
         });
 }
 
+static void Gen_overafter_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            Temporal *t = BlobToTemporal(a);
+            SpanSet *cc = BlobToSpanSet(b);
+            bool r = overafter_temporal_tstzspanset(t, cc);
+            free(t); free(cc);
+            return r;
+        });
+}
+
 static void Gen_overafter_tstzspan_temporal(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5908,6 +6304,18 @@ static void Gen_overafter_tstzspan_temporal(DataChunk &args, ExpressionState &, 
             Span *cc = BlobToSpan(a);
             Temporal *t = BlobToTemporal(b);
             bool r = overafter_tstzspan_temporal(cc, t);
+            free(cc); free(t);
+            return r;
+        });
+}
+
+static void Gen_overafter_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            SpanSet *cc = BlobToSpanSet(a);
+            Temporal *t = BlobToTemporal(b);
+            bool r = overafter_tstzspanset_temporal(cc, t);
             free(cc); free(t);
             return r;
         });
@@ -5925,6 +6333,18 @@ static void Gen_overbefore_temporal_tstzspan(DataChunk &args, ExpressionState &,
         });
 }
 
+static void Gen_overbefore_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            Temporal *t = BlobToTemporal(a);
+            SpanSet *cc = BlobToSpanSet(b);
+            bool r = overbefore_temporal_tstzspanset(t, cc);
+            free(t); free(cc);
+            return r;
+        });
+}
+
 static void Gen_overbefore_tstzspan_temporal(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -5932,6 +6352,18 @@ static void Gen_overbefore_tstzspan_temporal(DataChunk &args, ExpressionState &,
             Span *cc = BlobToSpan(a);
             Temporal *t = BlobToTemporal(b);
             bool r = overbefore_tstzspan_temporal(cc, t);
+            free(cc); free(t);
+            return r;
+        });
+}
+
+static void Gen_overbefore_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b) {
+            SpanSet *cc = BlobToSpanSet(a);
+            Temporal *t = BlobToTemporal(b);
+            bool r = overbefore_tstzspanset_temporal(cc, t);
             free(cc); free(t);
             return r;
         });
@@ -6656,6 +7088,22 @@ void RegisterGenerated_meos_cbuffer_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_geo_box_pos(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_after_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_after_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_before_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overafter_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {StboxType::stbox(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_stbox_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpanTypes::tstzspan(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {StboxType::stbox(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_stbox_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stboxAbove", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_above_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("|>>", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_above_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {StboxType::stbox(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_after_stbox_stbox));
@@ -7147,6 +7595,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tbigint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tfloat(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {CbufferTypes::tcbuffer(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {TGeometryTypes::tgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {TGeographyTypes::tgeography(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {TgeompointType::tgeompoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {TgeogpointType::tgeogpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {H3indexTypes::th3index(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {TJsonbTypes::tjsonb(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {NpointTypes::tnpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxAfter", {TPcpointTypes::tpcpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxAfter", {TPcpatchTypes::tpcpatch(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {PoseTypes::tpose(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {PosechainTypes::tposechain(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {QuadbinTypes::tquadbin(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {TrgeometryTypes::trgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {S2cellTypes::ts2cell(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tbigint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {TemporalTypes::tfloat(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_after_temporal_tstzspanset));
     RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpanTypes::tstzspan(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpanTypes::tstzspan(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpanTypes::tstzspan(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
@@ -7167,6 +7635,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpanTypes::tstzspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpanTypes::tstzspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpanTypes::tstzspan(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_after_tstzspan_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {SpansetTypes::tstzspanset(), TJsonbTypes::tjsonb()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), NpointTypes::tnpoint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxAfter", {SpansetTypes::tstzspanset(), TPcpointTypes::tpcpoint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxAfter", {SpansetTypes::tstzspanset(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), PoseTypes::tpose()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), PosechainTypes::tposechain()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), TrgeometryTypes::trgeometry()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxAfter", {SpansetTypes::tstzspanset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanAfter", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpansetTypes::tstzspanset(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpansetTypes::tstzspanset(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxAfter", {SpansetTypes::tstzspanset(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_after_tstzspanset_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {CbufferTypes::tcbuffer(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TGeometryTypes::tgeometry(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TGeographyTypes::tgeography(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
@@ -7187,6 +7675,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tbigint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tfloat(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {CbufferTypes::tcbuffer(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TGeometryTypes::tgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TGeographyTypes::tgeography(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TgeompointType::tgeompoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TgeogpointType::tgeogpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {H3indexTypes::th3index(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {TJsonbTypes::tjsonb(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {NpointTypes::tnpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxBefore", {TPcpointTypes::tpcpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxBefore", {TPcpatchTypes::tpcpatch(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {PoseTypes::tpose(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {PosechainTypes::tposechain(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {QuadbinTypes::tquadbin(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {TrgeometryTypes::trgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {S2cellTypes::ts2cell(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tbigint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {TemporalTypes::tfloat(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_before_temporal_tstzspanset));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpanTypes::tstzspan(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpanTypes::tstzspan(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpanTypes::tstzspan(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
@@ -7207,6 +7715,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpanTypes::tstzspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpanTypes::tstzspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpanTypes::tstzspan(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_before_tstzspan_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {SpansetTypes::tstzspanset(), TJsonbTypes::tjsonb()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), NpointTypes::tnpoint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxBefore", {SpansetTypes::tstzspanset(), TPcpointTypes::tpcpoint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxBefore", {SpansetTypes::tstzspanset(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), PoseTypes::tpose()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), PosechainTypes::tposechain()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), TrgeometryTypes::trgeometry()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxBefore", {SpansetTypes::tstzspanset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanBefore", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpansetTypes::tstzspanset(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpansetTypes::tstzspanset(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxBefore", {SpansetTypes::tstzspanset(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_before_tstzspanset_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxLeft", {SpanTypes::intspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_left_numspan_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("<<", {SpanTypes::intspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_left_numspan_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("tboxLeft", {SpanTypes::bigintspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_left_numspan_tnumber));
@@ -7239,6 +7767,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tbigint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tfloat(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {CbufferTypes::tcbuffer(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {TGeometryTypes::tgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {TGeographyTypes::tgeography(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {TgeompointType::tgeompoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {TgeogpointType::tgeogpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {H3indexTypes::th3index(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {TJsonbTypes::tjsonb(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {NpointTypes::tnpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverafter", {TPcpointTypes::tpcpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverafter", {TPcpatchTypes::tpcpatch(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {PoseTypes::tpose(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {PosechainTypes::tposechain(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {QuadbinTypes::tquadbin(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {TrgeometryTypes::trgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {S2cellTypes::ts2cell(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tbigint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {TemporalTypes::tfloat(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overafter_temporal_tstzspanset));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpanTypes::tstzspan(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpanTypes::tstzspan(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpanTypes::tstzspan(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
@@ -7259,6 +7807,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpanTypes::tstzspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpanTypes::tstzspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpanTypes::tstzspan(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_overafter_tstzspan_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {SpansetTypes::tstzspanset(), TJsonbTypes::tjsonb()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), NpointTypes::tnpoint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverafter", {SpansetTypes::tstzspanset(), TPcpointTypes::tpcpoint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverafter", {SpansetTypes::tstzspanset(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), PoseTypes::tpose()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), PosechainTypes::tposechain()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), TrgeometryTypes::trgeometry()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverafter", {SpansetTypes::tstzspanset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverafter", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpansetTypes::tstzspanset(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpansetTypes::tstzspanset(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverafter", {SpansetTypes::tstzspanset(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_overafter_tstzspanset_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {CbufferTypes::tcbuffer(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TGeometryTypes::tgeometry(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TGeographyTypes::tgeography(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
@@ -7279,6 +7847,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tbigint(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tfloat(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {CbufferTypes::tcbuffer(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TGeometryTypes::tgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TGeographyTypes::tgeography(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TgeompointType::tgeompoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TgeogpointType::tgeogpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {H3indexTypes::th3index(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {TJsonbTypes::tjsonb(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {NpointTypes::tnpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverbefore", {TPcpointTypes::tpcpoint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverbefore", {TPcpatchTypes::tpcpatch(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {PoseTypes::tpose(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {PosechainTypes::tposechain(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {QuadbinTypes::tquadbin(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {TrgeometryTypes::trgeometry(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {S2cellTypes::ts2cell(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tbigint(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {TemporalTypes::tfloat(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_overbefore_temporal_tstzspanset));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpanTypes::tstzspan(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpanTypes::tstzspan(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpanTypes::tstzspan(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
@@ -7299,6 +7887,26 @@ void RegisterGenerated_meos_temporal_bbox_pos(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpanTypes::tstzspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpanTypes::tstzspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpanTypes::tstzspan(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspan_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), CbufferTypes::tcbuffer()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), TGeographyTypes::tgeography()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {SpansetTypes::tstzspanset(), TJsonbTypes::tjsonb()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), NpointTypes::tnpoint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverbefore", {SpansetTypes::tstzspanset(), TPcpointTypes::tpcpoint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxOverbefore", {SpansetTypes::tstzspanset(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), PoseTypes::tpose()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), PosechainTypes::tposechain()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), TrgeometryTypes::trgeometry()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("stboxOverbefore", {SpansetTypes::tstzspanset(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("spanOverbefore", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpansetTypes::tstzspanset(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpansetTypes::tstzspanset(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("tboxOverbefore", {SpansetTypes::tstzspanset(), TemporalTypes::tfloat()}, LogicalType::BOOLEAN, Gen_overbefore_tstzspanset_temporal));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverleft", {SpanTypes::intspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overleft_numspan_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("&<", {SpanTypes::intspan(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_overleft_numspan_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("tboxOverleft", {SpanTypes::bigintspan(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_overleft_numspan_tnumber));

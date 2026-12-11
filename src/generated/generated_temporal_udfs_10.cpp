@@ -8061,6 +8061,50 @@ static void Gen_always_overlaps_temporal_tstzspan_v1(DataChunk &args, Expression
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_always_overlaps_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        int r = always_overlaps_temporal_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_temporal_tstzspanset_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        int r = always_overlaps_temporal_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_always_overlaps_tnumber_tbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -8163,6 +8207,50 @@ static void Gen_always_overlaps_tstzspan_temporal_v1(DataChunk &args, Expression
         Span *p0 = BlobToSpan(in0[i]);
         Temporal *p1 = BlobToTemporal(in1[i]);
         int r = always_overlaps_tstzspan_temporal(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        int r = always_overlaps_tstzspanset_temporal(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_tstzspanset_temporal_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        int r = always_overlaps_tstzspanset_temporal(p0, p1);
         free(p0);
         free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
@@ -8281,6 +8369,50 @@ static void Gen_ever_overlaps_temporal_tstzspan_v1(DataChunk &args, ExpressionSt
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_ever_overlaps_temporal_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        int r = ever_overlaps_temporal_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_temporal_tstzspanset_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        int r = ever_overlaps_temporal_tstzspanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_ever_overlaps_tnumber_tbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -8383,6 +8515,50 @@ static void Gen_ever_overlaps_tstzspan_temporal_v1(DataChunk &args, ExpressionSt
         Span *p0 = BlobToSpan(in0[i]);
         Temporal *p1 = BlobToTemporal(in1[i]);
         int r = ever_overlaps_tstzspan_temporal(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_tstzspanset_temporal(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        int r = ever_overlaps_tstzspanset_temporal(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_tstzspanset_temporal_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        int r = ever_overlaps_tstzspanset_temporal(p0, p1);
         free(p0);
         free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
@@ -9767,6 +9943,10 @@ void RegisterGenerated_meos_temporal_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("%&&", {TemporalTypes::tbool(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TemporalTypes::ttext(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspan_v1));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {TemporalTypes::ttext(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspan_v1));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_always_overlaps_temporal_tstzspanset_v1));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TemporalTypes::tint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tnumber_tbox));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {TemporalTypes::tint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tnumber_tbox));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TemporalTypes::tbigint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tnumber_tbox_v1));
@@ -9777,6 +9957,10 @@ void RegisterGenerated_meos_temporal_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("%&&", {SpanTypes::tstzspan(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {SpanTypes::tstzspan(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspan_temporal_v1));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {SpanTypes::tstzspan(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspan_temporal_v1));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspanset_temporal_v1));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_always_overlaps_tstzspanset_temporal_v1));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TboxType::tbox(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tbox_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TboxType::tbox(), TemporalTypes::tint()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tbox_tnumber));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TboxType::tbox(), TemporalTypes::tbigint()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tbox_tnumber_v1));
@@ -9787,6 +9971,10 @@ void RegisterGenerated_meos_temporal_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TemporalTypes::tbool(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TemporalTypes::ttext(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspan_v1));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TemporalTypes::ttext(), SpanTypes::tstzspan()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspan_v1));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {TemporalTypes::tbool(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {TemporalTypes::ttext(), SpansetTypes::tstzspanset()}, LogicalType::BOOLEAN, Gen_ever_overlaps_temporal_tstzspanset_v1));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TemporalTypes::tint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tnumber_tbox));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TemporalTypes::tint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tnumber_tbox));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {TemporalTypes::tbigint(), TboxType::tbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tnumber_tbox_v1));
@@ -9797,6 +9985,10 @@ void RegisterGenerated_meos_temporal_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("?&&", {SpanTypes::tstzspan(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspan_temporal));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {SpanTypes::tstzspan(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspan_temporal_v1));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {SpanTypes::tstzspan(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspan_temporal_v1));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {SpansetTypes::tstzspanset(), TemporalTypes::tbool()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspanset_temporal));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspanset_temporal_v1));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {SpansetTypes::tstzspanset(), TemporalTypes::ttext()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tstzspanset_temporal_v1));
 }
 
 } // namespace duckdb

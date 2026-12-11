@@ -3549,6 +3549,54 @@ static void Gen_distance_bigintset_bigintset(DataChunk &args, ExpressionState &,
         });
 }
 
+static void Gen_distance_bigintset_bigintspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            Span *x1 = BlobToSpan(a1);
+            int64_t r = distance_bigintset_bigintspan(x0, x1);
+            free(x0); free(x1);
+            return (int64_t) r;
+        });
+}
+
+static void Gen_distance_bigintset_bigintspan_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            Span *x1 = BlobToSpan(a0);
+            int64_t r = distance_bigintset_bigintspan(x0, x1);
+            free(x0); free(x1);
+            return (int64_t) r;
+        });
+}
+
+static void Gen_distance_bigintset_bigintspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            SpanSet *x1 = BlobToSpanSet(a1);
+            int64_t r = distance_bigintset_bigintspanset(x0, x1);
+            free(x0); free(x1);
+            return (int64_t) r;
+        });
+}
+
+static void Gen_distance_bigintset_bigintspanset_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            SpanSet *x1 = BlobToSpanSet(a0);
+            int64_t r = distance_bigintset_bigintspanset(x0, x1);
+            free(x0); free(x1);
+            return (int64_t) r;
+        });
+}
+
 static void Gen_distance_bigintspan_bigintspan(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
@@ -3604,6 +3652,54 @@ static void Gen_distance_dateset_dateset(DataChunk &args, ExpressionState &, Vec
             Set *x0 = BlobToSet(a0);
             Set *x1 = BlobToSet(a1);
             int32_t r = distance_dateset_dateset(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_dateset_datespan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            Span *x1 = BlobToSpan(a1);
+            int32_t r = distance_dateset_datespan(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_dateset_datespan_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            Span *x1 = BlobToSpan(a0);
+            int32_t r = distance_dateset_datespan(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_dateset_datespanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            SpanSet *x1 = BlobToSpanSet(a1);
+            int32_t r = distance_dateset_datespanset(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_dateset_datespanset_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            SpanSet *x1 = BlobToSpanSet(a0);
+            int32_t r = distance_dateset_datespanset(x0, x1);
             free(x0); free(x1);
             return (int32_t) r;
         });
@@ -3669,6 +3765,54 @@ static void Gen_distance_floatset_floatset(DataChunk &args, ExpressionState &, V
         });
 }
 
+static void Gen_distance_floatset_floatspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            Span *x1 = BlobToSpan(a1);
+            double r = distance_floatset_floatspan(x0, x1);
+            free(x0); free(x1);
+            return (double) r;
+        });
+}
+
+static void Gen_distance_floatset_floatspan_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            Span *x1 = BlobToSpan(a0);
+            double r = distance_floatset_floatspan(x0, x1);
+            free(x0); free(x1);
+            return (double) r;
+        });
+}
+
+static void Gen_distance_floatset_floatspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            SpanSet *x1 = BlobToSpanSet(a1);
+            double r = distance_floatset_floatspanset(x0, x1);
+            free(x0); free(x1);
+            return (double) r;
+        });
+}
+
+static void Gen_distance_floatset_floatspanset_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            SpanSet *x1 = BlobToSpanSet(a0);
+            double r = distance_floatset_floatspanset(x0, x1);
+            free(x0); free(x1);
+            return (double) r;
+        });
+}
+
 static void Gen_distance_floatspan_floatspan(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
@@ -3724,6 +3868,54 @@ static void Gen_distance_intset_intset(DataChunk &args, ExpressionState &, Vecto
             Set *x0 = BlobToSet(a0);
             Set *x1 = BlobToSet(a1);
             int32_t r = distance_intset_intset(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_intset_intspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            Span *x1 = BlobToSpan(a1);
+            int32_t r = distance_intset_intspan(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_intset_intspan_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            Span *x1 = BlobToSpan(a0);
+            int32_t r = distance_intset_intspan(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_intset_intspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            SpanSet *x1 = BlobToSpanSet(a1);
+            int32_t r = distance_intset_intspanset(x0, x1);
+            free(x0); free(x1);
+            return (int32_t) r;
+        });
+}
+
+static void Gen_distance_intset_intspanset_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            SpanSet *x1 = BlobToSpanSet(a0);
+            int32_t r = distance_intset_intspanset(x0, x1);
             free(x0); free(x1);
             return (int32_t) r;
         });
@@ -4114,6 +4306,54 @@ static void Gen_distance_tstzset_tstzset(DataChunk &args, ExpressionState &, Vec
             Set *x0 = BlobToSet(a0);
             Set *x1 = BlobToSet(a1);
             MeosInterval * r = distance_tstzset_tstzset(x0, x1);
+            free(x0); free(x1);
+            return TakeInterval(r);
+        });
+}
+
+static void Gen_distance_tstzset_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            Span *x1 = BlobToSpan(a1);
+            MeosInterval * r = distance_tstzset_tstzspan(x0, x1);
+            free(x0); free(x1);
+            return TakeInterval(r);
+        });
+}
+
+static void Gen_distance_tstzset_tstzspan_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            Span *x1 = BlobToSpan(a0);
+            MeosInterval * r = distance_tstzset_tstzspan(x0, x1);
+            free(x0); free(x1);
+            return TakeInterval(r);
+        });
+}
+
+static void Gen_distance_tstzset_tstzspanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a0);
+            SpanSet *x1 = BlobToSpanSet(a1);
+            MeosInterval * r = distance_tstzset_tstzspanset(x0, x1);
+            free(x0); free(x1);
+            return TakeInterval(r);
+        });
+}
+
+static void Gen_distance_tstzset_tstzspanset_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) {
+            Set *x0 = BlobToSet(a1);
+            SpanSet *x1 = BlobToSpanSet(a0);
+            MeosInterval * r = distance_tstzset_tstzspanset(x0, x1);
             free(x0); free(x1);
             return TakeInterval(r);
         });
@@ -6031,6 +6271,14 @@ void RegisterGenerated_meos_s2cell_set_inout(ExtensionLoader &loader) {
 void RegisterGenerated_meos_setspan_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::bigintset(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::bigintset(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintset));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::bigintset(), SpanTypes::bigintspan()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspan));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::bigintset(), SpanTypes::bigintspan()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspan));
+    RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::bigintspan(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::bigintspan(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspanset));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspanset_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, LogicalType::BIGINT, Gen_distance_bigintset_bigintspanset_rev));
     RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::bigintspan(), SpanTypes::bigintspan()}, LogicalType::BIGINT, Gen_distance_bigintspan_bigintspan));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::bigintspan(), SpanTypes::bigintspan()}, LogicalType::BIGINT, Gen_distance_bigintspan_bigintspan));
     RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::bigintspanset(), SpanTypes::bigintspan()}, LogicalType::BIGINT, Gen_distance_bigintspanset_bigintspan));
@@ -6041,6 +6289,14 @@ void RegisterGenerated_meos_setspan_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::bigintspanset(), SpansetTypes::bigintspanset()}, LogicalType::BIGINT, Gen_distance_bigintspanset_bigintspanset));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::dateset(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_dateset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::dateset(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_dateset));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::dateset(), SpanTypes::datespan()}, LogicalType::INTEGER, Gen_distance_dateset_datespan));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::dateset(), SpanTypes::datespan()}, LogicalType::INTEGER, Gen_distance_dateset_datespan));
+    RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::datespan(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_datespan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::datespan(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_datespan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::dateset(), SpansetTypes::datespanset()}, LogicalType::INTEGER, Gen_distance_dateset_datespanset));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::dateset(), SpansetTypes::datespanset()}, LogicalType::INTEGER, Gen_distance_dateset_datespanset));
+    RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::datespanset(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_datespanset_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::datespanset(), SetTypes::dateset()}, LogicalType::INTEGER, Gen_distance_dateset_datespanset_rev));
     RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::datespan(), SpanTypes::datespan()}, LogicalType::INTEGER, Gen_distance_datespan_datespan));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::datespan(), SpanTypes::datespan()}, LogicalType::INTEGER, Gen_distance_datespan_datespan));
     RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::datespanset(), SpanTypes::datespan()}, LogicalType::INTEGER, Gen_distance_datespanset_datespan));
@@ -6051,6 +6307,14 @@ void RegisterGenerated_meos_setspan_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::datespanset(), SpansetTypes::datespanset()}, LogicalType::INTEGER, Gen_distance_datespanset_datespanset));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::floatset(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::floatset(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatset));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::floatset(), SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspan));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::floatset(), SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspan));
+    RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::floatspan(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::floatspan(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::floatset(), SpansetTypes::floatspanset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspanset));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::floatset(), SpansetTypes::floatspanset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::floatspanset(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspanset_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::floatspanset(), SetTypes::floatset()}, LogicalType::DOUBLE, Gen_distance_floatset_floatspanset_rev));
     RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::floatspan(), SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_distance_floatspan_floatspan));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::floatspan(), SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_distance_floatspan_floatspan));
     RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::floatspanset(), SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_distance_floatspanset_floatspan));
@@ -6061,6 +6325,14 @@ void RegisterGenerated_meos_setspan_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::floatspanset(), SpansetTypes::floatspanset()}, LogicalType::DOUBLE, Gen_distance_floatspanset_floatspanset));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::intset(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::intset(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intset));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::intset(), SpanTypes::intspan()}, LogicalType::INTEGER, Gen_distance_intset_intspan));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::intset(), SpanTypes::intspan()}, LogicalType::INTEGER, Gen_distance_intset_intspan));
+    RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::intspan(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::intspan(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::intset(), SpansetTypes::intspanset()}, LogicalType::INTEGER, Gen_distance_intset_intspanset));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::intset(), SpansetTypes::intspanset()}, LogicalType::INTEGER, Gen_distance_intset_intspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::intspanset(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intspanset_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::intspanset(), SetTypes::intset()}, LogicalType::INTEGER, Gen_distance_intset_intspanset_rev));
     RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::intspan(), SpanTypes::intspan()}, LogicalType::INTEGER, Gen_distance_intspan_intspan));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::intspan(), SpanTypes::intspan()}, LogicalType::INTEGER, Gen_distance_intspan_intspan));
     RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::intspanset(), SpanTypes::intspan()}, LogicalType::INTEGER, Gen_distance_intspanset_intspan));
@@ -6131,6 +6403,14 @@ void RegisterGenerated_meos_setspan_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {LogicalType::TIMESTAMP_TZ, SpansetTypes::tstzspanset()}, LogicalType::INTERVAL, Gen_distance_spanset_timestamptz_rev));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::tstzset(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::tstzset(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzset));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::tstzset(), SpanTypes::tstzspan()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::tstzset(), SpanTypes::tstzspan()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspan));
+    RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::tstzspan(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::tstzspan(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspan_rev));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspanset));
+    RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspanset_rev));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, LogicalType::INTERVAL, Gen_distance_tstzset_tstzspanset_rev));
     RegisterMeosFunction(loader, ScalarFunction("spanDistance", {SpanTypes::tstzspan(), SpanTypes::tstzspan()}, LogicalType::INTERVAL, Gen_distance_tstzspan_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpanTypes::tstzspan(), SpanTypes::tstzspan()}, LogicalType::INTERVAL, Gen_distance_tstzspan_tstzspan));
     RegisterMeosFunction(loader, ScalarFunction("spansetDistance", {SpansetTypes::tstzspanset(), SpanTypes::tstzspan()}, LogicalType::INTERVAL, Gen_distance_tstzspanset_tstzspan));

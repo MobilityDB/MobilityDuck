@@ -21,7 +21,7 @@ clusterIntersecting	ret:GSERIALIZED **: geo_cluster_intersecting
 clusterKMeans	ret:int *: geo_cluster_kmeans
 clusterWithin	ret:GSERIALIZED **: geo_cluster_within
 contains	arg:GSERIALIZED *: geom_contains
-covers	arg:GSERIALIZED *: geom_covers
+covers	arg:GSERIALIZED *: geog_covers, geom_covers
 disjoint	arg:GSERIALIZED *: geog_disjoint, geom_disjoint
 dwithin	arg:GSERIALIZED *: geog_dwithin, geom_dwithin
 endPose	not emitted: posechain_end_pose
