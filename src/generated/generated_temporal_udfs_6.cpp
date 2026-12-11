@@ -289,6 +289,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 
 namespace duckdb {
 namespace {
@@ -890,10 +891,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64_t 
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -1931,7 +1932,7 @@ static void Gen_nad_tgeo_geo(DataChunk &args, ExpressionState &, Vector &result)
             }
             double r = nad_tgeo_geo(t, gs);
             free(t); free(gs);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1949,7 +1950,7 @@ static void Gen_nad_tgeo_geo_rev(DataChunk &args, ExpressionState &, Vector &res
             }
             double r = nad_tgeo_geo(t, gs);
             free(t); free(gs);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1962,7 +1963,7 @@ static void Gen_nad_tgeo_tgeo(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tgeo_tgeo(t1, t2);
             free(t1); free(t2);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2081,7 +2082,7 @@ static void Gen_mindistance_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             const Temporal **a2 = ListToTemporalArr(child2, le2, &n2);
             double r = mindistance_tgeoarr_tgeoarr(a1, n1, a2, n2);
             FreeTemporalArr(a1, n1); FreeTemporalArr(a2, n2);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -2104,7 +2105,7 @@ static void Gen_nad_stbox_stbox(DataChunk &args, ExpressionState &, Vector &resu
         double r = nad_stbox_stbox(p0, p1, in2[i]);
         free(p0);
         free(p1);
-        if (r == DBL_MAX) { outv.SetInvalid(i); continue; }
+        if (r < 0.0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2126,7 +2127,7 @@ static void Gen_nad_stbox_stbox_v1(DataChunk &args, ExpressionState &, Vector &r
         double r = nad_stbox_stbox(p0, p1, true);
         free(p0);
         free(p1);
-        if (r == DBL_MAX) { outv.SetInvalid(i); continue; }
+        if (r < 0.0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2140,7 +2141,7 @@ static void Gen_nad_tgeo_stbox(DataChunk &args, ExpressionState &, Vector &resul
             STBox *bx = BlobToStbox(b);
             double r = nad_tgeo_stbox(t, bx);
             free(t); free(bx);
-            if (r == std::numeric_limits<double>::max()) { mask.SetInvalid(idx); return double(); }
+            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2449,30 +2450,22 @@ static void Gen_atouches_tgeo_tgeo(DataChunk &args, ExpressionState &, Vector &r
         });
 }
 
-static void Gen_atouches_geo_tpoint(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_atouches_geo_tpoint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    const idx_t rows = args.size();
-    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
-    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
-    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
-    const int32_t crs_any = crs0 ? crs0 : 0;
-    auto out = FlatVector::GetData<bool>(result);
-    auto &outv = FlatVector::Validity(result);
-    for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 2; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        Temporal *p1 = BlobToTemporal(in1[i]);
-        int32_t r = atouches_geo_tpoint(x0, p1);
-        free(p1);
-        free(x0);
-        if (r < 0) { outv.SetInvalid(i); continue; }
-        out[i] = (r != 0);
-    }
-    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+    const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> bool {
+            Temporal *t = BlobToTemporal(in_t);
+            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                GSERIALIZED *gs_geog = geom_to_geog(gs);
+                free(gs); gs = gs_geog;
+            }
+            int r = atouches_geo_tpoint(gs, t);
+            free(t); free(gs);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
 }
 
 static void Gen_econtains_geo_tgeo(DataChunk &args, ExpressionState &, Vector &result) {
@@ -2777,30 +2770,22 @@ static void Gen_etouches_tgeo_tgeo(DataChunk &args, ExpressionState &, Vector &r
         });
 }
 
-static void Gen_etouches_geo_tpoint(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_etouches_geo_tpoint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    const idx_t rows = args.size();
-    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
-    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
-    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
-    const int32_t crs_any = crs0 ? crs0 : 0;
-    auto out = FlatVector::GetData<bool>(result);
-    auto &outv = FlatVector::Validity(result);
-    for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 2; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        Temporal *p1 = BlobToTemporal(in1[i]);
-        int32_t r = etouches_geo_tpoint(x0, p1);
-        free(p1);
-        free(x0);
-        if (r < 0) { outv.SetInvalid(i); continue; }
-        out[i] = (r != 0);
-    }
-    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+    const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> bool {
+            Temporal *t = BlobToTemporal(in_t);
+            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                GSERIALIZED *gs_geog = geom_to_geog(gs);
+                free(gs); gs = gs_geog;
+            }
+            int r = etouches_geo_tpoint(gs, t);
+            free(t); free(gs);
+            if (r < 0) { mask.SetInvalid(idx); return false; }
+            return r != 0;
+        });
 }
 
 static void Gen_edwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vector &result) {
@@ -4019,7 +4004,7 @@ static void Gen_nad_tnpoint_geo(DataChunk &args, ExpressionState &, Vector &resu
             }
             double r = nad_tnpoint_geo(t, gs);
             free(t); free(gs);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4037,7 +4022,7 @@ static void Gen_nad_tnpoint_geo_rev(DataChunk &args, ExpressionState &, Vector &
             }
             double r = nad_tnpoint_geo(t, gs);
             free(t); free(gs);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4050,7 +4035,7 @@ static void Gen_nad_tnpoint_npoint(DataChunk &args, ExpressionState &, Vector &r
             Npoint *a2p = BlobToNpoint(a2);
             double r = nad_tnpoint_npoint(t, a2p);
             free(a2p); free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4063,7 +4048,7 @@ static void Gen_nad_tnpoint_npoint_rev(DataChunk &args, ExpressionState &, Vecto
             Npoint *a2p = BlobToNpoint(a2);
             double r = nad_tnpoint_npoint(t, a2p);
             free(a2p); free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4076,7 +4061,7 @@ static void Gen_nad_tnpoint_tnpoint(DataChunk &args, ExpressionState &, Vector &
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tnpoint_tnpoint(t1, t2);
             free(t1); free(t2);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4244,7 +4229,7 @@ static void Gen_nad_tnpoint_stbox(DataChunk &args, ExpressionState &, Vector &re
             STBox *bx = BlobToStbox(b);
             double r = nad_tnpoint_stbox(t, bx);
             free(t); free(bx);
-            if (r == std::numeric_limits<double>::max()) { mask.SetInvalid(idx); return double(); }
+            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4257,7 +4242,7 @@ static void Gen_nad_tnpoint_stbox_rev(DataChunk &args, ExpressionState &, Vector
             Temporal *t = BlobToTemporal(b);
             double r = nad_tnpoint_stbox(t, bx);
             free(bx); free(t);
-            if (r == std::numeric_limits<double>::max()) { mask.SetInvalid(idx); return double(); }
+            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -5411,6 +5396,7 @@ void RegisterGenerated_meos_geo_dist(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("aContains", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_acontains_geo_tgeo));
+    RegisterMeosFunction(loader, ScalarFunction("aContains", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_acontains_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aContains", {MobilityDuckGeometryType(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_acontains_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aContains", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_acontains_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("aContains", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_acontains_tgeo_tgeo));
@@ -5459,7 +5445,9 @@ void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("aTouches", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_atouches_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("aTouches", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_atouches_tgeo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("aTouches", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_atouches_geo_tpoint));
+    RegisterMeosFunction(loader, ScalarFunction("aTouches", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_atouches_geo_tpoint));
     RegisterMeosFunction(loader, ScalarFunction("eContains", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_econtains_geo_tgeo));
+    RegisterMeosFunction(loader, ScalarFunction("eContains", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_econtains_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eContains", {MobilityDuckGeometryType(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_econtains_geo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eContains", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_econtains_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("eContains", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_econtains_tgeo_tgeo));
@@ -5514,6 +5502,7 @@ void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("eTouches", {TGeometryTypes::tgeometry(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_etouches_tgeo_geo));
     RegisterMeosFunction(loader, ScalarFunction("eTouches", {TGeometryTypes::tgeometry(), TGeometryTypes::tgeometry()}, LogicalType::BOOLEAN, Gen_etouches_tgeo_tgeo));
     RegisterMeosFunction(loader, ScalarFunction("eTouches", {MobilityDuckGeometryType(), TgeompointType::tgeompoint()}, LogicalType::BOOLEAN, Gen_etouches_geo_tpoint));
+    RegisterMeosFunction(loader, ScalarFunction("eTouches", {MobilityDuckGeometryType(), TgeogpointType::tgeogpoint()}, LogicalType::BOOLEAN, Gen_etouches_geo_tpoint));
     RegisterMeosFunction(loader, ScalarFunction("eDwithinPairs", {LogicalType::LIST(TgeompointType::tgeompoint()), LogicalType::LIST(TgeompointType::tgeompoint()), LogicalType::DOUBLE}, LogicalType::LIST(LogicalType::STRUCT({{"i", LogicalType::INTEGER}, {"j", LogicalType::INTEGER}})), Gen_edwithin_tgeoarr_tgeoarr));
     RegisterMeosFunction(loader, ScalarFunction("eDwithinPairs", {LogicalType::LIST(TgeogpointType::tgeogpoint()), LogicalType::LIST(TgeogpointType::tgeogpoint()), LogicalType::DOUBLE}, LogicalType::LIST(LogicalType::STRUCT({{"i", LogicalType::INTEGER}, {"j", LogicalType::INTEGER}})), Gen_edwithin_tgeoarr_tgeoarr));
     RegisterMeosFunction(loader, ScalarFunction("eDwithinPairs", {LogicalType::LIST(TGeometryTypes::tgeometry()), LogicalType::LIST(TGeometryTypes::tgeometry()), LogicalType::DOUBLE}, LogicalType::LIST(LogicalType::STRUCT({{"i", LogicalType::INTEGER}, {"j", LogicalType::INTEGER}})), Gen_edwithin_tgeoarr_tgeoarr));
@@ -5781,7 +5770,9 @@ void RegisterGenerated_meos_temporal_bool(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_temporal_spatial_rel_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("aTouches", {TgeompointType::tgeompoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_atouches_tpoint_geo));
+    RegisterMeosFunction(loader, ScalarFunction("aTouches", {TgeogpointType::tgeogpoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_atouches_tpoint_geo));
     RegisterMeosFunction(loader, ScalarFunction("eTouches", {TgeompointType::tgeompoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_etouches_tpoint_geo));
+    RegisterMeosFunction(loader, ScalarFunction("eTouches", {TgeogpointType::tgeogpoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_etouches_tpoint_geo));
 }
 
 } // namespace duckdb

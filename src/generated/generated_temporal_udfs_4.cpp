@@ -289,6 +289,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <cstring>
 #include <cstdlib>
 #include <limits>
+#include <type_traits>
 
 namespace duckdb {
 namespace {
@@ -890,10 +891,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64_t 
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -1422,7 +1423,7 @@ static void Gen_tgeo_space_time_volume(DataChunk &args, ExpressionState &, Vecto
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume(t);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1624,7 +1625,7 @@ static void Gen_tpoint_length(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length(t);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1700,7 +1701,7 @@ static void Gen_tgeo_space_time_volume_full(DataChunk &args, ExpressionState &, 
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume_full(t, a2);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1723,7 +1724,7 @@ static void Gen_tpoint_length_full(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length_full(t, a2);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
+            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

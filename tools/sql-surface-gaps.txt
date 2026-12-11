@@ -20,7 +20,7 @@ clusterDBSCAN	ret:uint32_t *: geo_cluster_dbscan
 clusterIntersecting	ret:GSERIALIZED **: geo_cluster_intersecting
 clusterKMeans	ret:int *: geo_cluster_kmeans
 clusterWithin	ret:GSERIALIZED **: geo_cluster_within
-contains	arg:GSERIALIZED *: geom_contains
+contains	arg:GSERIALIZED *: geog_contains, geom_contains
 covers	arg:GSERIALIZED *: geog_covers, geom_covers
 disjoint	arg:GSERIALIZED *: geog_disjoint, geom_disjoint
 dwithin	arg:GSERIALIZED *: geog_dwithin, geom_dwithin
@@ -88,7 +88,7 @@ s2cellFromBinary	arg:uint8_t *: s2cell_from_wkb
 splitEachNTpcboxes	arg:int *: tpointcloud_split_each_n_tpcboxes
 splitNTpcboxes	arg:int *: tpointcloud_split_n_tpcboxes
 startPose	not emitted: posechain_start_pose
-touches	arg:GSERIALIZED *: geom_touches
+touches	arg:GSERIALIZED *: geog_touches, geom_touches
 tpcboxFromHexWKB	not emitted: tpcbox_from_hexwkb
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX	not emitted: tpcbox_make

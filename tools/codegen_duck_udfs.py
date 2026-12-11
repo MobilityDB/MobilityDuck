@@ -699,13 +699,22 @@ def scalar_emit3(f):
 # (`shape.nullableResult`, read from the wrapper's `if (<guard>) PG_RETURN_NULL();`): a
 # three-valued predicate answering unknown, and the distance sentinel. They name the result
 # `result`; the generated body names it `r`. A pointer result's guard (`! result`,
-# `result == NULL`) is the NULL pointer the pointer paths already map. The distance sentinel of
+# `result == NULL`) is the NULL pointer the pointer paths already map. A measure or distance
+# with no answer is -1.0, out of the values it answers (`result < 0.0`). The distance sentinel of
 # distance_sentinel is the maximum of the type MEOS returns, tested on `r` in that type before
-# its conversion to the declared one, as #emit_temporal_box tests it.
+# its conversion to the declared one. A MEOS distance with no answer is -1.0 where it answers a
+# double (nad_tfloat_tfloat, nad_tgeo_stbox) and the maximum of its type where it answers an
+# integer (nad_tint_tint), so NO_DISTANCE picks the test from the type of `r` at compile time;
+# #emit_temporal_box tests it too. The PostgreSQL wrapper of the temporal numbers names that test
+# `none`, adding a check of their time that keeps an integer distance reaching the maximum; the
+# row reads the maximum alone.
+NO_DISTANCE = ("(std::is_floating_point<decltype(r)>::value ? r < 0 "
+               ": r == std::numeric_limits<decltype(r)>::max())")
 SCALAR_NULL_GUARD = {"if (result < 0)": "r < 0",
+                     "if (result < 0.0)": "r < 0.0",
                      "if (result == DBL_MAX)": "r == DBL_MAX",
-                     "if (datum_eq(result, distance_sentinel(basetype), basetype))":
-                         "r == std::numeric_limits<decltype(r)>::max()"}
+                     "if (datum_eq(result, distance_sentinel(basetype), basetype))": NO_DISTANCE,
+                     "if (none)": NO_DISTANCE}
 
 def scalar_exec(f, rett, rexpr):
     """(executor method, extra lambda parameters, lambda return annotation, return statement) for
@@ -5549,10 +5558,10 @@ def emit_temporal_box(f, kind, rev=False):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, string_t, {ecpp}>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b) {{\n{body}\n        }});\n}}\n")
-    # The maximum of the type MEOS RETURNS says there is no distance, which is NULL here; the
+    # NO_DISTANCE on the type MEOS RETURNS says there is no distance, which is NULL here; the
     # conversion to the declared type happens after that test, never before it.
     body = (f"{marshal}            {cpp} r = {call};\n            {frees}\n"
-            f"            if (r == std::numeric_limits<{cpp}>::max()) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
+            f"            if ({NO_DISTANCE}) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
             f"            return ({ecpp}) r;")
     return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
@@ -9924,7 +9933,7 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "duckdb/common/vector_operations/unary_executor.hpp"\n'
            '#include "duckdb/common/vector_operations/binary_executor.hpp"\n'
            '#include "duckdb/common/vector_operations/ternary_executor.hpp"\n'
-           '#include <cfloat>\n#include <cstring>\n#include <cstdlib>\n#include <limits>\n\n'
+           '#include <cfloat>\n#include <cstring>\n#include <cstdlib>\n#include <limits>\n#include <type_traits>\n\n'
            "namespace duckdb {\nnamespace {\n"
            ) + image_marshallers() + (
            "// Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions\n"
