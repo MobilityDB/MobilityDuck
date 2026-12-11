@@ -251,6 +251,96 @@ find_package(GDAL CONFIG REQUIRED)
 find_package(LibXml2 REQUIRED)
 find_package(ZLIB REQUIRED)
 
+# The vcpkg packages each spell a library the way their own build writes it: PROJ
+# links -lm and -ldl, json-c, libpng and libxml2 link m, GDAL and libxml2 link dl,
+# geotiff names zlib by the path of its libz.a where GDAL, curl and libpng name
+# ZLIB::ZLIB, and h3 names libm by its path in the system's library directory.
+# CMake merges the items a link line repeats only when they are spelled alike, so a
+# linker that needs no repeat (Apple's ld, LLD: policy CMP0156) is handed one
+# library under two names and reports it twice. Every imported target the
+# extension reaches is written in one spelling: a library by its name, a file by
+# the imported target whose file it is, and a file of the platform's own library
+# directories, which no imported target owns, by its name.
+function(mobilityduck_one_link_spelling)
+  set(_queue ${ARGN})
+  set(_seen "")
+  set(_imported_targets "")
+  while(_queue)
+    list(POP_FRONT _queue _t)
+    if(NOT TARGET "${_t}" OR "${_t}" IN_LIST _seen)
+      continue()
+    endif()
+    list(APPEND _seen "${_t}")
+    get_target_property(_is_imported "${_t}" IMPORTED)
+    if(_is_imported)
+      list(APPEND _imported_targets "${_t}")
+    endif()
+    get_target_property(_libs "${_t}" INTERFACE_LINK_LIBRARIES)
+    if(_libs)
+      foreach(_l IN LISTS _libs)
+        string(REGEX REPLACE "^\\$<LINK_ONLY:(.*)>$" "\\1" _l "${_l}")
+        list(APPEND _queue "${_l}")
+      endforeach()
+    endif()
+  endwhile()
+  # The file of each imported target, read as the path it resolves to
+  set(_files "")
+  set(_owners "")
+  foreach(_t IN LISTS _imported_targets)
+    foreach(_p IMPORTED_LOCATION IMPORTED_LOCATION_RELEASE IMPORTED_LOCATION_DEBUG)
+      get_target_property(_f "${_t}" ${_p})
+      if(_f)
+        get_filename_component(_f "${_f}" REALPATH)
+        list(APPEND _files "${_f}")
+        list(APPEND _owners "${_t}")
+      endif()
+    endforeach()
+  endforeach()
+  # The platform's own library directories, where the linker finds a library by name
+  set(_system_dirs "")
+  foreach(_d IN LISTS CMAKE_C_IMPLICIT_LINK_DIRECTORIES CMAKE_CXX_IMPLICIT_LINK_DIRECTORIES)
+    get_filename_component(_d "${_d}" REALPATH)
+    list(APPEND _system_dirs "${_d}")
+  endforeach()
+  if(CMAKE_OSX_SYSROOT)
+    get_filename_component(_d "${CMAKE_OSX_SYSROOT}/usr/lib" REALPATH)
+    list(APPEND _system_dirs "${_d}")
+  endif()
+  foreach(_t IN LISTS _imported_targets)
+    get_target_property(_libs "${_t}" INTERFACE_LINK_LIBRARIES)
+    if(NOT _libs)
+      continue()
+    endif()
+    set(_spelled "")
+    foreach(_l IN LISTS _libs)
+      string(REGEX REPLACE "(^|:)-l([A-Za-z0-9_.+-]+)(>|$)" "\\1\\2\\3" _l "${_l}")
+      # A path starts the item or follows the ':' or '>' of a generator
+      # expression, and may start with the drive of a Windows path
+      string(REGEX MATCHALL "(^|[:>])([A-Za-z]:)?[^:<>]+\\.(a|lib|so|dylib|tbd)" _paths "${_l}")
+      foreach(_path IN LISTS _paths)
+        string(REGEX REPLACE "^[:>]" "" _path "${_path}")
+        get_filename_component(_real "${_path}" REALPATH)
+        list(FIND _files "${_real}" _i)
+        if(_i GREATER -1)
+          list(GET _owners ${_i} _owner)
+          if(NOT _owner STREQUAL _t)
+            string(REPLACE "${_path}" "${_owner}" _l "${_l}")
+          endif()
+          continue()
+        endif()
+        get_filename_component(_dir "${_path}" DIRECTORY)
+        get_filename_component(_dir "${_dir}" REALPATH)
+        get_filename_component(_file "${_path}" NAME)
+        if(_dir IN_LIST _system_dirs AND _file MATCHES "^lib(.+)\\.(so|dylib|tbd)$")
+          string(REPLACE "${_path}" "${CMAKE_MATCH_1}" _l "${_l}")
+        endif()
+      endforeach()
+      list(APPEND _spelled "${_l}")
+    endforeach()
+    set_property(TARGET "${_t}" PROPERTY INTERFACE_LINK_LIBRARIES "${_spelled}")
+  endforeach()
+endfunction()
+
 # -----------------------------
 # Link libraries
 # -----------------------------
@@ -265,6 +355,7 @@ set(MOBILITYDUCK_LINK_LIBS
   LibXml2::LibXml2
   ZLIB::ZLIB
 )
+mobilityduck_one_link_spelling(${MOBILITYDUCK_LINK_LIBS})
 
 # src/include/duckdb_version_compat.hpp selects the DuckDB entry points of the line
 # being built and refuses a line older than v1.5, where GEOMETRY is not yet a core
