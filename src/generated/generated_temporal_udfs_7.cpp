@@ -2419,7 +2419,7 @@ static void Gen_tnpoint_length(DataChunk &args, ExpressionState &, Vector &resul
             Temporal *t = BlobToTemporal(in);
             double r = tnpoint_length(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

@@ -1418,7 +1418,7 @@ static void Gen_nad_tcbuffer_cbuffer(DataChunk &args, ExpressionState &, Vector 
             Cbuffer *a2p = BlobToCbuffer(a2);
             double r = nad_tcbuffer_cbuffer(t, a2p);
             free(a2p); free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1431,7 +1431,7 @@ static void Gen_nad_tcbuffer_cbuffer_rev(DataChunk &args, ExpressionState &, Vec
             Cbuffer *a2p = BlobToCbuffer(a2);
             double r = nad_tcbuffer_cbuffer(t, a2p);
             free(a2p); free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1449,7 +1449,7 @@ static void Gen_nad_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector &res
             }
             double r = nad_tcbuffer_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1467,7 +1467,7 @@ static void Gen_nad_tcbuffer_geo_rev(DataChunk &args, ExpressionState &, Vector 
             }
             double r = nad_tcbuffer_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1480,7 +1480,7 @@ static void Gen_nad_tcbuffer_tcbuffer(DataChunk &args, ExpressionState &, Vector
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tcbuffer_tcbuffer(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1498,7 +1498,7 @@ static void Gen_mindistance_tcbufferarr_tcbufferarr(DataChunk &args, ExpressionS
             const Temporal **a2 = ListToTemporalArr(child2, le2, &n2);
             double r = mindistance_tcbufferarr_tcbufferarr(a1, n1, a2, n2);
             FreeTemporalArr(a1, n1); FreeTemporalArr(a2, n2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1666,7 +1666,7 @@ static void Gen_nad_tcbuffer_stbox(DataChunk &args, ExpressionState &, Vector &r
             STBox *bx = BlobToStbox(b);
             double r = nad_tcbuffer_stbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1679,7 +1679,7 @@ static void Gen_nad_tcbuffer_stbox_rev(DataChunk &args, ExpressionState &, Vecto
             Temporal *t = BlobToTemporal(b);
             double r = nad_tcbuffer_stbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4911,7 +4911,7 @@ static void Gen_temporal_dyn_time_warp_distance(DataChunk &args, ExpressionState
             Temporal *t2 = BlobToTemporal(in2);
             double r = temporal_dyn_time_warp_distance(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4975,7 +4975,7 @@ static void Gen_temporal_frechet_distance(DataChunk &args, ExpressionState &, Ve
             Temporal *t2 = BlobToTemporal(in2);
             double r = temporal_frechet_distance(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -5039,7 +5039,7 @@ static void Gen_temporal_hausdorff_distance(DataChunk &args, ExpressionState &, 
             Temporal *t2 = BlobToTemporal(in2);
             double r = temporal_hausdorff_distance(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -5052,7 +5052,7 @@ static void Gen_temporal_average_hausdorff_distance(DataChunk &args, ExpressionS
             Temporal *t2 = BlobToTemporal(in2);
             double r = temporal_average_hausdorff_distance(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -5065,7 +5065,7 @@ static void Gen_temporal_lcss_distance(DataChunk &args, ExpressionState &, Vecto
             Temporal *t2 = BlobToTemporal(in2);
             double r = temporal_lcss_distance(t1, t2, a2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

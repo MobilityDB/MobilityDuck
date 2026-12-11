@@ -695,33 +695,23 @@ def scalar_emit3(f):
     """(call_var_ctype, executor_RET, return_expr), paired with scalar_ret_duck by construction."""
     return scalar_ret4(f)[1:]
 
-# The by-value guards a PG wrapper returns NULL on, as the catalog states them
-# (`shape.nullableResult`, read from the wrapper's `if (<guard>) PG_RETURN_NULL();`): a
-# three-valued predicate answering unknown, and the distance sentinel. They name the result
-# `result`; the generated body names it `r`. A pointer result's guard (`! result`,
-# `result == NULL`) is the NULL pointer the pointer paths already map. A measure or distance
-# with no answer is -1.0, out of the values it answers (`result < 0.0`). The distance sentinel of
-# distance_sentinel is the maximum of the type MEOS returns, tested on `r` in that type before
-# its conversion to the declared one. A MEOS distance with no answer is -1.0 where it answers a
-# double (nad_tfloat_tfloat, nad_tgeo_stbox) and the maximum of its type where it answers an
-# integer (nad_tint_tint), so NO_DISTANCE picks the test from the type of `r` at compile time;
-# #emit_temporal_box tests it too. The PostgreSQL wrapper of the temporal numbers names that test
-# `none`, adding a check of their time that keeps an integer distance reaching the maximum; the
-# row reads the maximum alone.
-NO_DISTANCE = ("(std::is_floating_point<decltype(r)>::value ? r < 0 "
-               ": r == std::numeric_limits<decltype(r)>::max())")
-SCALAR_NULL_GUARD = {"if (result < 0)": "r < 0",
-                     "if (result < 0.0)": "r < 0.0",
-                     "if (result == DBL_MAX)": "r == DBL_MAX",
-                     "if (datum_eq(result, distance_sentinel(basetype), basetype))": NO_DISTANCE,
-                     "if (none)": NO_DISTANCE}
+# The test on the by-value result `r` under which a MEOS function has no answer, by the encoding
+# the catalog states for it (`shape.noAnswer`): a signed number answering -1 (the three-valued
+# predicates, the measures and distances), a cell identifier answering 0, an SRID answering
+# SRID_INVALID. A pointer result (`null`) and a bool writing its value through an out-parameter
+# (`false`) are tested where those paths read the pointer and the flag.
+NO_ANSWER_TEST = {"negative": "r < 0", "zero": "r == 0", "invalid": "r == SRID_INVALID"}
+
+def no_answer_test(f):
+    """The test on `r` under which `f` has no answer to give, else None (#NO_ANSWER_TEST)."""
+    return NO_ANSWER_TEST.get((f.get("shape") or {}).get("noAnswer"))
 
 def scalar_exec(f, rett, rexpr):
     """(executor method, extra lambda parameters, lambda return annotation, return statement) for
     a by-value scalar return. Where the catalog states the result can be absent, the executor is
     ExecuteWithNulls and the row is NULL on the guard, as #emit_geo_temporal states `r < 0` for
     its three-valued predicates; everywhere else the plain executor returns the value."""
-    guard = SCALAR_NULL_GUARD.get((f.get("shape") or {}).get("nullableResult"))
+    guard = no_answer_test(f)
     if guard is None:
         return ("Execute", "", "", f"return {rexpr};")
     return ("ExecuteWithNulls", ", ValidityMask &mask, idx_t idx", f" -> {rett}",
@@ -3088,7 +3078,7 @@ def emit_geo_temporal(f, kind, geo_first, has_dbl, suffix=""):
     elif kind == "double":    # -> double, NULL on the guard the catalog states (#scalar_exec)
         ctype, rett, rexpr = scalar_emit3(f)
         head = exec_head.format(ret=rett)
-        guard = SCALAR_NULL_GUARD.get((f.get("shape") or {}).get("nullableResult"))
+        guard = no_answer_test(f)
         test = (f"            if ({guard}) {{ mask.SetInvalid(idx); return {rett}(); }}\n"
                 if guard else "")
         body = f"            {ctype} r = {call};\n{freeing}{test}            return {rexpr};\n"
@@ -4826,7 +4816,7 @@ def emit_nary_scalars(f, first, tail, ret, dval=None):
               "        out[i] = StringVector::AddString(result, r);",
               "        free(r);"]
     elif ret == "scalar":
-        guard = SCALAR_NULL_GUARD.get((f.get("shape") or {}).get("nullableResult"))
+        guard = no_answer_test(f)
         L += [f"        {sct} r = {name}({call});"] + free_ + free_x0
         if guard:
             L.append(f"        if ({guard}) {{ outv.SetInvalid(i); continue; }}")
@@ -5501,14 +5491,9 @@ def shape_temporal_box(f):
         ret = rb
     else:
         return None
-    # A distance answers the maximum of its own return type when there is no
-    # nearest approach, and the SQL surface reports that as NULL, as the
-    # PostgreSQL wrappers do. The guard is a pure function of the return type,
-    # so it needs no per-function knowledge. The index path is a different
-    # surface and keeps the maximum, which is what sorts an unreachable entry
-    # last under an ORDER BY. Distance groups are named `_dist`; `_distance` is
-    # the same family under the older spelling.
-    if re.search(r"_dist(ance)?$", f.get("group") or ""):
+    # A function the catalog states can have no answer (`shape.noAnswer`), a distance with no
+    # nearest approach, answers NULL on its #no_answer_test, as the PostgreSQL wrapper does.
+    if no_answer_test(f):
         ret = "sentinel:" + ret
     b0 = base(ins[0]["canonical"]); n0 = norm(ins[0]["canonical"])
     b1 = base(ins[1]["canonical"]); n1 = norm(ins[1]["canonical"])
@@ -5558,10 +5543,10 @@ def emit_temporal_box(f, kind, rev=False):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, string_t, {ecpp}>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b) {{\n{body}\n        }});\n}}\n")
-    # NO_DISTANCE on the type MEOS RETURNS says there is no distance, which is NULL here; the
-    # conversion to the declared type happens after that test, never before it.
+    # The test of #no_answer_test reads the type MEOS RETURNS; the conversion to the declared type
+    # happens after it, never before it.
     body = (f"{marshal}            {cpp} r = {call};\n            {frees}\n"
-            f"            if ({NO_DISTANCE}) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
+            f"            if ({no_answer_test(f)}) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
             f"            return ({ecpp}) r;")
     return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
@@ -7406,35 +7391,12 @@ def static_cell_ret(f, sqlr):
                 "            return %s;" % rexpr, True)
     if b in BYVAL_RET and "*" not in n:
         dt, cct, rett, rexpr = scalar_ret4(f)
-        guard = static_null_guard(f)
+        guard = no_answer_test(f)
         if guard is not None:
             return (dt, rett, cct, "if (%s) { mask.SetInvalid(idx); return %s(); }\n"
                     "            return %s;" % (guard, rett, rexpr), True)
         return (dt, rett, cct, "return %s;" % rexpr, False)
     return None
-
-def static_null_guard(f):
-    """The test on `r` under which the wrapper of `f` answers NULL for its by-value result, as the
-    catalog states it (`shape.nullableResult`), else None. A guard SCALAR_NULL_GUARD names maps as
-    it does there. Any other guard over the result, the parameters of `f` and public MEOS functions
-    reads `r` for the result and @A<i>@ for the i-th parameter, which #emit_static_cell replaces
-    with the operand it passes: pointCloudSchemaSRID answers NULL where meos_pc_schema_ndims(pcid)
-    < 0, as MobilityDB's Pointcloud_schema_srid does."""
-    nr = (f.get("shape") or {}).get("nullableResult")
-    if nr in SCALAR_NULL_GUARD:
-        return SCALAR_NULL_GUARD[nr]
-    m = re.fullmatch(r'if \((.+)\)', nr or "")
-    if not m:
-        return None
-    params = [p["name"] for p in classify(f)[0]]
-    for tok in re.findall(r'[A-Za-z_]\w*', m.group(1)):
-        if tok != "result" and tok not in params \
-                and (FN_BY_NAME.get(tok) or {}).get("api") != "public":
-            return None
-    expr = re.sub(r'\bresult\b', 'r', m.group(1))
-    for i, nm in enumerate(params):
-        expr = re.sub(r'\b%s\b' % re.escape(nm), '@A%d@' % i, expr)
-    return expr
 
 def shape_static_cell(f):
     """[(sqlSignature, [arg tuples], ret tuple)] for a static cell function, else None. One entry per
@@ -7523,8 +7485,6 @@ def emit_static_cell(f, args, ret, sfx="", dval=None):
     name, n = f["name"], len(args)
     ex = {1: "UnaryExecutor", 2: "BinaryExecutor", 3: "TernaryExecutor"}[n]
     _dt, rett, cct, rlines, nulls = ret
-    for i, a in enumerate(args):        # the operands a guard of #static_null_guard reads
-        rlines = rlines.replace("@A%d@" % i, a[2])
     tps = ", ".join(a[1] for a in args)
     vecs = ", ".join("args.data[%d]" % i for i in range(n))
     params = ", ".join("%s a%d" % (a[1], i) for i, a in enumerate(args))
@@ -8215,7 +8175,7 @@ def sig_call_ret(f, s, outs, cexpr=None):
                 ["if (r < 0) { %s }" % null, "out[i] = (r != 0);"], {})
     if rb in BYVAL_RET:
         dt, cct, rett, rexpr = scalar_ret4(f)
-        guard = SCALAR_NULL_GUARD.get((f.get("shape") or {}).get("nullableResult"))
+        guard = no_answer_test(f)
         return (dt, rett, ["%s r = CALL;" % cct],
                 (["if (%s) { %s }" % (guard, null)] if guard else []) + ["out[i] = %s;" % rexpr], {})
     return None

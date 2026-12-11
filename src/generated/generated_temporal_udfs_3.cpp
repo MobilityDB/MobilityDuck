@@ -1498,7 +1498,7 @@ static void Gen_stbox_area(DataChunk &args, ExpressionState &, Vector &result) {
             STBox *s = BlobToStbox(in);
             double r = stbox_area(s, a2);
             free(s);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1510,7 +1510,7 @@ static void Gen_stbox_area_d(DataChunk &args, ExpressionState &, Vector &result)
             STBox *s = BlobToStbox(in);
             double r = stbox_area(s, true);
             free(s);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1566,7 +1566,7 @@ static void Gen_stbox_perimeter(DataChunk &args, ExpressionState &, Vector &resu
             STBox *s = BlobToStbox(in);
             double r = stbox_perimeter(s, a2);
             free(s);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1578,7 +1578,7 @@ static void Gen_stbox_perimeter_d(DataChunk &args, ExpressionState &, Vector &re
             STBox *s = BlobToStbox(in);
             double r = stbox_perimeter(s, true);
             free(s);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1590,7 +1590,7 @@ static void Gen_stbox_volume(DataChunk &args, ExpressionState &, Vector &result)
             STBox *s = BlobToStbox(in);
             double r = stbox_volume(s);
             free(s);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -2026,7 +2026,7 @@ static void Gen_nad_tposechain_posechain(DataChunk &args, ExpressionState &, Vec
             PoseChain *a2p = BlobToPosechain(a2);
             double r = nad_tposechain_posechain(t, a2p);
             free(a2p); free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2039,7 +2039,7 @@ static void Gen_nad_tposechain_tposechain(DataChunk &args, ExpressionState &, Ve
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tposechain_tposechain(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2064,7 +2064,7 @@ static void Gen_nad_tposechain_stbox(DataChunk &args, ExpressionState &, Vector 
             STBox *bx = BlobToStbox(b);
             double r = nad_tposechain_stbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2804,7 +2804,7 @@ static void Gen_nad_tfloat_tfloat(DataChunk &args, ExpressionState &, Vector &re
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tfloat_tfloat(t1, t2);
             free(t1); free(t2);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2839,7 +2839,7 @@ static void Gen_nad_tbigint_tbigint(DataChunk &args, ExpressionState &, Vector &
             Temporal *t2 = BlobToTemporal(in2);
             int64_t r = nad_tbigint_tbigint(t1, t2);
             free(t1); free(t2);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2874,7 +2874,7 @@ static void Gen_nad_tint_tint(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t2 = BlobToTemporal(in2);
             int32_t r = nad_tint_tint(t1, t2);
             free(t1); free(t2);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2937,7 +2937,7 @@ static void Gen_nad_tbox_tbox(DataChunk &args, ExpressionState &, Vector &result
         double r = nad_tbox_tbox(p0, p1);
         free(p0);
         free(p1);
-        if (r < 0.0) { outv.SetInvalid(i); continue; }
+        if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3161,7 +3161,7 @@ static void Gen_nad_tfloat_tbox(DataChunk &args, ExpressionState &, Vector &resu
             TBox *bx = BlobToTbox(b);
             double r = nad_tfloat_tbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3174,7 +3174,7 @@ static void Gen_nad_tfloat_tbox_rev(DataChunk &args, ExpressionState &, Vector &
             Temporal *t = BlobToTemporal(b);
             double r = nad_tfloat_tbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3187,7 +3187,7 @@ static void Gen_nad_tbigint_tbox(DataChunk &args, ExpressionState &, Vector &res
             TBox *bx = BlobToTbox(b);
             int64_t r = nad_tbigint_tbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3200,7 +3200,7 @@ static void Gen_nad_tbigint_tbox_rev(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(b);
             int64_t r = nad_tbigint_tbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3213,7 +3213,7 @@ static void Gen_nad_tint_tbox(DataChunk &args, ExpressionState &, Vector &result
             TBox *bx = BlobToTbox(b);
             int32_t r = nad_tint_tbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3226,7 +3226,7 @@ static void Gen_nad_tint_tbox_rev(DataChunk &args, ExpressionState &, Vector &re
             Temporal *t = BlobToTemporal(b);
             int32_t r = nad_tint_tbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

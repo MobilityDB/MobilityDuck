@@ -2040,7 +2040,7 @@ static void Gen_line_locate_point(DataChunk &args, ExpressionState &state, Vecto
         double r = line_locate_point(x0, p1);
         free(p1);
         free(x0);
-        if (r < 0.0) { outv.SetInvalid(i); continue; }
+        if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3898,7 +3898,7 @@ static void Gen_trgeometry_space_time_volume(DataChunk &args, ExpressionState &,
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_space_time_volume(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4018,7 +4018,7 @@ static void Gen_trgeometry_length(DataChunk &args, ExpressionState &, Vector &re
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_length(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

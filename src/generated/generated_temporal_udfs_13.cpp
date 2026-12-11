@@ -1347,7 +1347,7 @@ static void Gen_tcbuffer_space_time_volume(DataChunk &args, ExpressionState &, V
             Temporal *t = BlobToTemporal(in);
             double r = tcbuffer_space_time_volume(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3510,9 +3510,10 @@ static void Gen_tpcpatch_swath_d(DataChunk &args, ExpressionState &state, Vector
 // ===== @ingroup meos_pointcloud_schema_cache =====
 static void Gen_meos_pc_schema_srid(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::Execute<int32_t, int32_t>(args.data[0], result, args.size(),
-        [&](int32_t a0) -> int32_t {
+    UnaryExecutor::ExecuteWithNulls<int32_t, int32_t>(args.data[0], result, args.size(),
+        [&](int32_t a0, ValidityMask &mask, idx_t idx) -> int32_t {
             int32_t r = meos_pc_schema_srid(static_cast<uint32_t>(a0));
+            if (r == SRID_INVALID) { mask.SetInvalid(idx); return int32_t(); }
             return (int32_t) r;
         });
 }

@@ -1432,7 +1432,7 @@ static void Gen_tgeo_space_time_volume(DataChunk &args, ExpressionState &, Vecto
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1634,7 +1634,7 @@ static void Gen_tpoint_length(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1710,7 +1710,7 @@ static void Gen_tgeo_space_time_volume_full(DataChunk &args, ExpressionState &, 
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume_full(t, a2);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1733,7 +1733,7 @@ static void Gen_tpoint_length_full(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length_full(t, a2);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
