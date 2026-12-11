@@ -890,10 +890,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64_t 
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -1483,24 +1483,22 @@ static void Gen_stbox_zmin(DataChunk &args, ExpressionState &, Vector &result) {
 
 static void Gen_stbox_area(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, bool, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, bool a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, bool, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, bool a2) {
             STBox *s = BlobToStbox(in);
             double r = stbox_area(s, a2);
             free(s);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
 
 static void Gen_stbox_area_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             STBox *s = BlobToStbox(in);
             double r = stbox_area(s, true);
             free(s);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1551,36 +1549,33 @@ static void Gen_stbox_isgeodetic(DataChunk &args, ExpressionState &, Vector &res
 
 static void Gen_stbox_perimeter(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, bool, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, bool a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, bool, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, bool a2) {
             STBox *s = BlobToStbox(in);
             double r = stbox_perimeter(s, a2);
             free(s);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
 
 static void Gen_stbox_perimeter_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             STBox *s = BlobToStbox(in);
             double r = stbox_perimeter(s, true);
             free(s);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
 
 static void Gen_stbox_volume(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             STBox *s = BlobToStbox(in);
             double r = stbox_volume(s);
             free(s);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -2010,26 +2005,24 @@ static void Gen_tdistance_tposechain_tposechain(DataChunk &args, ExpressionState
 
 static void Gen_nad_tposechain_posechain(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, string_t a2) {
             Temporal *t = BlobToTemporal(in);
             PoseChain *a2p = BlobToPosechain(a2);
             double r = nad_tposechain_posechain(t, a2p);
             free(a2p); free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tposechain_tposechain(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2) {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tposechain_tposechain(t1, t2);
             free(t1); free(t2);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2766,111 +2759,102 @@ static void Gen_tdistance_tnumber_tnumber(DataChunk &args, ExpressionState &, Ve
 
 static void Gen_nad_tfloat_float(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, double, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, double a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, double, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, double a2) {
             Temporal *t = BlobToTemporal(in);
             double r = nad_tfloat_float(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tfloat_float_rev(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<double, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](double a2, string_t in, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<double, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](double a2, string_t in) {
             Temporal *t = BlobToTemporal(in);
             double r = nad_tfloat_float(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tfloat_tfloat(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2) {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tfloat_tfloat(t1, t2);
             free(t1); free(t2);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tbigint_bigint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, int64_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, int64_t a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, int64_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, int64_t a2) {
             Temporal *t = BlobToTemporal(in);
             int64_t r = nad_tbigint_bigint(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tbigint_bigint_rev(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<int64_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](int64_t a2, string_t in, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<int64_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](int64_t a2, string_t in) {
             Temporal *t = BlobToTemporal(in);
             int64_t r = nad_tbigint_bigint(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tbigint_tbigint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2) {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             int64_t r = nad_tbigint_tbigint(t1, t2);
             free(t1); free(t2);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tint_int(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, int32_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, int32_t a2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, int32_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, int32_t a2) {
             Temporal *t = BlobToTemporal(in);
             int32_t r = nad_tint_int(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tint_int_rev(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<int32_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](int32_t a2, string_t in, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<int32_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](int32_t a2, string_t in) {
             Temporal *t = BlobToTemporal(in);
             int32_t r = nad_tint_int(t, a2);
             free(t);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
 
 static void Gen_nad_tint_tint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
+    BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2) {
             Temporal *t1 = BlobToTemporal(in1);
             Temporal *t2 = BlobToTemporal(in2);
             int32_t r = nad_tint_tint(t1, t2);
             free(t1); free(t2);
-            if (r == std::numeric_limits<decltype(r)>::max()) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2933,7 +2917,6 @@ static void Gen_nad_tbox_tbox(DataChunk &args, ExpressionState &, Vector &result
         double r = nad_tbox_tbox(p0, p1);
         free(p0);
         free(p1);
-        if (r == DBL_MAX) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3039,7 +3022,6 @@ static void Gen_nad_tfloat_floatspan(DataChunk &args, ExpressionState &, Vector 
         double r = nad_tfloat_floatspan(p0, p1);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3061,7 +3043,6 @@ static void Gen_nad_tfloat_floatspan_v1(DataChunk &args, ExpressionState &, Vect
         double r = nad_tfloat_floatspan(p1, p0);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3083,7 +3064,6 @@ static void Gen_nad_tbigint_bigintspan(DataChunk &args, ExpressionState &, Vecto
         int64_t r = nad_tbigint_bigintspan(p0, p1);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3105,7 +3085,6 @@ static void Gen_nad_tbigint_bigintspan_v1(DataChunk &args, ExpressionState &, Ve
         int64_t r = nad_tbigint_bigintspan(p1, p0);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3127,7 +3106,6 @@ static void Gen_nad_tint_intspan(DataChunk &args, ExpressionState &, Vector &res
         int32_t r = nad_tint_intspan(p0, p1);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3149,7 +3127,6 @@ static void Gen_nad_tint_intspan_v1(DataChunk &args, ExpressionState &, Vector &
         int32_t r = nad_tint_intspan(p1, p0);
         free(p0);
         free(p1);
-        if (r == std::numeric_limits<decltype(r)>::max()) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);

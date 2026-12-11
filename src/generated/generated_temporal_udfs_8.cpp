@@ -890,10 +890,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64_t 
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-01"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -3885,12 +3885,11 @@ static void Gen_trgeometry_roll(DataChunk &args, ExpressionState &, Vector &resu
 
 static void Gen_trgeometry_space_time_volume(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_space_time_volume(t);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -4005,12 +4004,11 @@ static void Gen_trgeometry_convex_hull(DataChunk &args, ExpressionState &state, 
 
 static void Gen_trgeometry_length(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             Temporal *t = BlobToTemporal(in);
             double r = trgeometry_length(t);
             free(t);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
