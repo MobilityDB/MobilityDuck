@@ -3513,7 +3513,7 @@ static void Gen_meos_pc_schema_srid(DataChunk &args, ExpressionState &, Vector &
     UnaryExecutor::ExecuteWithNulls<int32_t, int32_t>(args.data[0], result, args.size(),
         [&](int32_t a0, ValidityMask &mask, idx_t idx) -> int32_t {
             int32_t r = meos_pc_schema_srid(static_cast<uint32_t>(a0));
-            if (r == SRID_INVALID) { mask.SetInvalid(idx); return int32_t(); }
+            if (r == 1000001) { mask.SetInvalid(idx); return int32_t(); }
             return (int32_t) r;
         });
 }
