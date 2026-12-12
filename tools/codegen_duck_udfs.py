@@ -700,11 +700,11 @@ def scalar_emit3(f):
 # predicates, the measures and distances), a cell identifier answering 0, an SRID answering
 # SRID_INVALID. A pointer result (`null`) and a bool writing its value through an out-parameter
 # (`false`) are tested where those paths read the pointer and the flag.
-NO_ANSWER_TEST = {"negative": "r < 0", "zero": "r == 0", "invalid": "r == SRID_INVALID"}
-
 def no_answer_test(f):
-    """The test on `r` under which `f` has no answer to give, else None (#NO_ANSWER_TEST)."""
-    return NO_ANSWER_TEST.get((f.get("shape") or {}).get("noAnswer"))
+    """The test on `r` under which `f` has no answer to give, else None: the comparison and
+    evaluated value the catalog states in shape.noAnswerTest."""
+    test = (f.get("shape") or {}).get("noAnswerTest")
+    return f"r {test['op']} {test['value']}" if test else None
 
 def scalar_exec(f, rett, rexpr):
     """(executor method, extra lambda parameters, lambda return annotation, return statement) for
