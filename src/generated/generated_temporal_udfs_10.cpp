@@ -62,9 +62,9 @@ inline SizedString geo_as_text(const GSERIALIZED * p0, int p1) {
     char *s = ::geo_as_text(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geom_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+inline SizedString geo_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     size_t size = 0;
-    char *s = ::geom_relate(p0, p1, &size);
+    char *s = ::geo_relate(p0, p1, &size);
     return SizedString(s, size);
 }
 inline SizedString spatialset_as_text(const Set * p0, int p1) {
@@ -737,6 +737,9 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
+    return ::geo_dwithin(p0, p1, p2, true);
+}
 inline double geo_distance(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     return ::geo_distance(p0, p1, true);
 }
@@ -841,6 +844,12 @@ inline TSequenceSet * tpointseqset_cumulative_length(const TSequenceSet * p0) {
 }
 inline double tpointseqset_length(const TSequenceSet * p0) {
     return ::tpointseqset_length(p0, true);
+}
+inline bool geo_disjoint(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_disjoint(p0, p1, true);
+}
+inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_intersects(p0, p1, true);
 }
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
@@ -3485,7 +3494,7 @@ static void Gen_nad_tpose_geo(DataChunk &args, ExpressionState &, Vector &result
             }
             double r = nad_tpose_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3503,7 +3512,7 @@ static void Gen_nad_tpose_geo_rev(DataChunk &args, ExpressionState &, Vector &re
             }
             double r = nad_tpose_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3516,7 +3525,7 @@ static void Gen_nad_tpose_pose(DataChunk &args, ExpressionState &, Vector &resul
             Pose *a2p = BlobToPose(a2);
             double r = nad_tpose_pose(t, a2p);
             free(a2p); free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3529,7 +3538,7 @@ static void Gen_nad_tpose_pose_rev(DataChunk &args, ExpressionState &, Vector &r
             Pose *a2p = BlobToPose(a2);
             double r = nad_tpose_pose(t, a2p);
             free(a2p); free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3542,7 +3551,7 @@ static void Gen_nad_tpose_tpose(DataChunk &args, ExpressionState &, Vector &resu
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_tpose_tpose(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3710,7 +3719,7 @@ static void Gen_nad_tpose_stbox(DataChunk &args, ExpressionState &, Vector &resu
             STBox *bx = BlobToStbox(b);
             double r = nad_tpose_stbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3723,7 +3732,7 @@ static void Gen_nad_tpose_stbox_rev(DataChunk &args, ExpressionState &, Vector &
             Temporal *t = BlobToTemporal(b);
             double r = nad_tpose_stbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }

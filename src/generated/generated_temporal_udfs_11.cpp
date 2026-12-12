@@ -62,9 +62,9 @@ inline SizedString geo_as_text(const GSERIALIZED * p0, int p1) {
     char *s = ::geo_as_text(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geom_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+inline SizedString geo_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     size_t size = 0;
-    char *s = ::geom_relate(p0, p1, &size);
+    char *s = ::geo_relate(p0, p1, &size);
     return SizedString(s, size);
 }
 inline SizedString spatialset_as_text(const Set * p0, int p1) {
@@ -737,6 +737,9 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
+    return ::geo_dwithin(p0, p1, p2, true);
+}
 inline double geo_distance(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     return ::geo_distance(p0, p1, true);
 }
@@ -841,6 +844,12 @@ inline TSequenceSet * tpointseqset_cumulative_length(const TSequenceSet * p0) {
 }
 inline double tpointseqset_length(const TSequenceSet * p0) {
     return ::tpointseqset_length(p0, true);
+}
+inline bool geo_disjoint(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_disjoint(p0, p1, true);
+}
+inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_intersects(p0, p1, true);
 }
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
@@ -1230,7 +1239,7 @@ static void Gen_cbuffer_radius(DataChunk &args, ExpressionState &, Vector &resul
             Cbuffer *v = BlobToCbuffer(in);
             double r = cbuffer_radius(v);
             free(v);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -1258,7 +1267,34 @@ static void Gen_geo_distance(DataChunk &args, ExpressionState &state, Vector &re
         double r = geo_distance(x0, p1);
         free(p1);
         free(x0);
-        if (r < 0.0) { outv.SetInvalid(i); continue; }
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_max_distance(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    const int32_t crs_any = crs0 ? crs0 : crs1 ? crs1 : 0;
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs_any);
+        double r = geo_max_distance(x0, p1);
+        free(p1);
+        free(x0);
+        if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -1288,33 +1324,6 @@ static void Gen_geo_shortestline(DataChunk &args, ExpressionState &state, Vector
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(r, state, result);
         free(r);
-    }
-    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
-}
-
-static void Gen_geom_max_distance(DataChunk &args, ExpressionState &state, Vector &result) {
-    EnsureMeosThreadInitialized();
-    const idx_t rows = args.size();
-    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
-    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
-    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
-    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
-    const int32_t crs_any = crs0 ? crs0 : crs1 ? crs1 : 0;
-    auto out = FlatVector::GetData<double>(result);
-    auto &outv = FlatVector::Validity(result);
-    for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 2; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs_any);
-        double r = geom_max_distance(x0, p1);
-        free(p1);
-        free(x0);
-        if (r < 0.0) { outv.SetInvalid(i); continue; }
-        out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -2754,7 +2763,7 @@ static void Gen_nad_trgeometry_geo(DataChunk &args, ExpressionState &, Vector &r
             }
             double r = nad_trgeometry_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2772,7 +2781,7 @@ static void Gen_nad_trgeometry_geo_rev(DataChunk &args, ExpressionState &, Vecto
             }
             double r = nad_trgeometry_geo(t, gs);
             free(t); free(gs);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2785,7 +2794,7 @@ static void Gen_nad_trgeometry_tpoint(DataChunk &args, ExpressionState &, Vector
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_tpoint(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2798,7 +2807,7 @@ static void Gen_nad_trgeometry_tpoint_rev(DataChunk &args, ExpressionState &, Ve
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_tpoint(t2, t1);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2811,7 +2820,7 @@ static void Gen_nad_trgeometry_trgeometry(DataChunk &args, ExpressionState &, Ve
             Temporal *t2 = BlobToTemporal(in2);
             double r = nad_trgeometry_trgeometry(t1, t2);
             free(t1); free(t2);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2979,7 +2988,7 @@ static void Gen_nad_trgeometry_stbox(DataChunk &args, ExpressionState &, Vector 
             STBox *bx = BlobToStbox(b);
             double r = nad_trgeometry_stbox(t, bx);
             free(t); free(bx);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -2992,7 +3001,7 @@ static void Gen_nad_trgeometry_stbox_rev(DataChunk &args, ExpressionState &, Vec
             Temporal *t = BlobToTemporal(b);
             double r = nad_trgeometry_stbox(t, bx);
             free(bx); free(t);
-            if ((std::is_floating_point<decltype(r)>::value ? r < 0 : r == std::numeric_limits<decltype(r)>::max())) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -3917,8 +3926,8 @@ void RegisterGenerated_meos_cbuffer_base_accessor(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_geo_base_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("distance", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geo_distance));
+    RegisterMeosFunction(loader, ScalarFunction("maxDistance", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geo_max_distance));
     RegisterMeosFunction(loader, ScalarFunction("shortestLine", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geo_shortestline));
-    RegisterMeosFunction(loader, ScalarFunction("maxDistance", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geom_max_distance));
 }
 
 void RegisterGenerated_meos_geo_base_transf(ExtensionLoader &loader) {

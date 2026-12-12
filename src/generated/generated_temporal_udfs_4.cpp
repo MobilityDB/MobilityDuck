@@ -62,9 +62,9 @@ inline SizedString geo_as_text(const GSERIALIZED * p0, int p1) {
     char *s = ::geo_as_text(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geom_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+inline SizedString geo_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     size_t size = 0;
-    char *s = ::geom_relate(p0, p1, &size);
+    char *s = ::geo_relate(p0, p1, &size);
     return SizedString(s, size);
 }
 inline SizedString spatialset_as_text(const Set * p0, int p1) {
@@ -737,6 +737,9 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
+    return ::geo_dwithin(p0, p1, p2, true);
+}
 inline double geo_distance(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     return ::geo_distance(p0, p1, true);
 }
@@ -841,6 +844,12 @@ inline TSequenceSet * tpointseqset_cumulative_length(const TSequenceSet * p0) {
 }
 inline double tpointseqset_length(const TSequenceSet * p0) {
     return ::tpointseqset_length(p0, true);
+}
+inline bool geo_disjoint(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_disjoint(p0, p1, true);
+}
+inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_intersects(p0, p1, true);
 }
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
@@ -1423,7 +1432,7 @@ static void Gen_tgeo_space_time_volume(DataChunk &args, ExpressionState &, Vecto
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1625,7 +1634,7 @@ static void Gen_tpoint_length(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length(t);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1701,7 +1710,7 @@ static void Gen_tgeo_space_time_volume_full(DataChunk &args, ExpressionState &, 
             Temporal *t = BlobToTemporal(in);
             double r = tgeo_space_time_volume_full(t, a2);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
@@ -1724,7 +1733,7 @@ static void Gen_tpoint_length_full(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             double r = tpoint_length_full(t, a2);
             free(t);
-            if (r < 0.0) { mask.SetInvalid(idx); return double(); }
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
 }
