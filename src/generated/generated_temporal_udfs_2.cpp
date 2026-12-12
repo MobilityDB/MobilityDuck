@@ -62,9 +62,9 @@ inline SizedString geo_as_text(const GSERIALIZED * p0, int p1) {
     char *s = ::geo_as_text(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geom_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+inline SizedString geo_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     size_t size = 0;
-    char *s = ::geom_relate(p0, p1, &size);
+    char *s = ::geo_relate(p0, p1, &size);
     return SizedString(s, size);
 }
 inline SizedString spatialset_as_text(const Set * p0, int p1) {
@@ -737,6 +737,9 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
+    return ::geo_dwithin(p0, p1, p2, true);
+}
 inline double geo_distance(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     return ::geo_distance(p0, p1, true);
 }
@@ -841,6 +844,12 @@ inline TSequenceSet * tpointseqset_cumulative_length(const TSequenceSet * p0) {
 }
 inline double tpointseqset_length(const TSequenceSet * p0) {
     return ::tpointseqset_length(p0, true);
+}
+inline bool geo_disjoint(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_disjoint(p0, p1, true);
+}
+inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::geo_intersects(p0, p1, true);
 }
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
@@ -2549,12 +2558,11 @@ static TableFunction Unnest_tjsonb_unnestTable(const LogicalType &type) {
 // ===== @ingroup meos_npoint_base_accessor =====
 static void Gen_npoint_position(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             Npoint *v = BlobToNpoint(in);
             double r = npoint_position(v);
             free(v);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -2572,12 +2580,11 @@ static void Gen_npoint_route(DataChunk &args, ExpressionState &, Vector &result)
 
 static void Gen_nsegment_end_position(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             Nsegment *v = BlobToNsegment(in);
             double r = nsegment_end_position(v);
             free(v);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }
@@ -2595,12 +2602,11 @@ static void Gen_nsegment_route(DataChunk &args, ExpressionState &, Vector &resul
 
 static void Gen_nsegment_start_position(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    UnaryExecutor::ExecuteWithNulls<string_t, double>(args.data[0], result, args.size(),
-        [&](string_t in, ValidityMask &mask, idx_t idx) -> double {
+    UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
+        [&](string_t in) {
             Nsegment *v = BlobToNsegment(in);
             double r = nsegment_start_position(v);
             free(v);
-            if (r == DBL_MAX) { mask.SetInvalid(idx); return double(); }
             return r;
         });
 }

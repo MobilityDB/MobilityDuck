@@ -62,9 +62,9 @@ inline SizedString geo_as_text(const GSERIALIZED * p0, int p1) {
     char *s = ::geo_as_text(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geom_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+inline SizedString geo_relate(const GSERIALIZED * p0, const GSERIALIZED * p1) {
     size_t size = 0;
-    char *s = ::geom_relate(p0, p1, &size);
+    char *s = ::geo_relate(p0, p1, &size);
     return SizedString(s, size);
 }
 inline SizedString spatialset_as_text(const Set * p0, int p1) {
