@@ -177,11 +177,19 @@ MDB_LICENSE = LICENSE_BANNER + "\n"
 # of the header, as it is a declaration and not a mapping.
 TYPEDEFS = {t["name"]: t["canonical"] for t in CATALOG.get("typedefs") or []}
 
-def norm(c):
-    # Strip the `const` and `struct` keywords (the 14l catalog renders canonical
-    # types as e.g. `const struct Temporal *`); word-boundary so type names that
-    # merely contain the substring are untouched. #base reads the same spelling.
+def spelt(c):
+    # The canonical `c` without its `const` and `struct` keywords (the 14l catalog renders
+    # canonical types as e.g. `const struct Temporal *`); word-boundary so type names that
+    # merely contain the substring are untouched. It is the C type a generated declaration
+    # writes for a value of the slot, as the catalog spells it.
     return re.sub(r'\s+', ' ', re.sub(r'\b(const|struct)\b', '', c or '')).strip()
+
+def norm(c):
+    # The key the type maps read for canonical `c`: #spelt with a C `int` read as the width
+    # it is, int32_t, the canonical of a slot a header spells by PostgreSQL's int32, so one
+    # key serves a slot whichever of the two the header writes; `unsigned int` stays as it
+    # is. #base reads the same key.
+    return re.sub(r'(?<!unsigned )\bint\b', 'int32_t', spelt(c))
 
 def base(canon):
     t = norm(canon)
@@ -304,7 +312,6 @@ _CONTAINER_PTR_IN = {"Temporal", "TInstant", "TSequence", "TSequenceSet",
 BASEVAL_PTR_IN = set(PTR_IN) - _CONTAINER_PTR_IN
 # Scalar (by-value) args/returns -> (DuckDB LogicalType, C++ scalar type)
 SCALAR = {
-    "int":          ("LogicalType::INTEGER",  "int32_t"),
     "int32_t":      ("LogicalType::INTEGER",  "int32_t"),
     # uint32 (the PG hash width) registers as the unsigned UINTEGER — see the
     # SCALAR_RET_CPP note below. The uint64 cell ids keep the CELL_UINT path.
@@ -347,21 +354,21 @@ UNSIGNED_C_RET = {"uint32_t", "uint64_t"}
 # branches already answer, and a cast would discard.
 NUMERIC_DUCK_CPP = {"LogicalType::INTEGER": "int32_t", "LogicalType::BIGINT": "int64_t",
                     "LogicalType::DOUBLE": "double", "LogicalType::BOOLEAN": "bool"}
-NUMERIC_C_RET = {"int", "int32_t", "int64_t", "double", "bool"}
+NUMERIC_C_RET = {"int32_t", "int64_t", "double", "bool"}
 SQL_SCALAR_RET = {"integer": "LogicalType::INTEGER", "int": "LogicalType::INTEGER",
                   "bigint": "LogicalType::BIGINT",
                   "float": "LogicalType::DOUBLE", "float8": "LogicalType::DOUBLE",
                   "double precision": "LogicalType::DOUBLE",
                   "boolean": "LogicalType::BOOLEAN", "text": "LogicalType::VARCHAR",
                   "date": "LogicalType::DATE", "timestamptz": "LogicalType::TIMESTAMP_TZ"}
-OUTPRIM = {"int *": "LogicalType::INTEGER", "int64_t *": "LogicalType::BIGINT",
+OUTPRIM = {"int32_t *": "LogicalType::INTEGER", "int64_t *": "LogicalType::BIGINT",
            "uint64_t *": "LogicalType::UBIGINT",
            "double *": "LogicalType::DOUBLE", "bool *": "LogicalType::BOOLEAN",
            "TimestampTz *": "LogicalType::TIMESTAMP_TZ", "DateADT *": "LogicalType::DATE",
            "text **": "LogicalType::VARCHAR"}
 # Out-param C pointer -> (by-value local the folded MEOS call writes into, DuckDB executor cpp).
 # A uint64 cell id is written as the uint64_t its UBIGINT-backed cell type holds.
-OUTPARAM_LOCAL = {"int *": ("int", "int32_t"), "int64_t *": ("int64_t", "int64_t"),
+OUTPARAM_LOCAL = {"int32_t *": ("int", "int32_t"), "int64_t *": ("int64_t", "int64_t"),
                   "uint64_t *": ("uint64_t", "uint64_t"), "double *": ("double", "double"),
                   "bool *": ("bool", "bool"), "TimestampTz *": ("TimestampTz", "timestamp_tz_t"),
                   "DateADT *": ("DateADT", "date_t"), "text **": ("text *", "string_t")}
@@ -577,7 +584,7 @@ def supported(f):
         return "hetero-temporal-args"
     in_params, out = classify(f)
     if ret_type(f, out) is None:
-        return "ret:" + norm(f["returnType"]["canonical"])
+        return "ret:" + spelt(f["returnType"]["canonical"])
     for p in in_params:
         # A by-value uint64 is either a cell id or a hash seed, and the two need opposite
         # answers. `arg_type` resolves the cell id from the function's own scope, which
@@ -591,7 +598,7 @@ def supported(f):
                 and name.endswith("_hash_extended")) and not (
                 retired(f) and base(p["canonical"]) in ENUM_READER
                 and "*" not in norm(p["canonical"])):
-            return "arg:" + norm(p["canonical"])
+            return "arg:" + spelt(p["canonical"])
     return None
 
 def family(f):
@@ -608,8 +615,7 @@ def family(f):
 #   - return is Temporal* (TemporalToBlob) or a by-value scalar (int/int64/double/bool).
 # Registered for EVERY temporal DuckDB type via TemporalTypes::AllTypes() — the same
 # polymorphism the hand binding uses. (Spans/sets/boxes/binary/out-params = next increment.)
-SCALAR_RET_CPP = {"int": ("int32_t", "LogicalType::INTEGER"),
-                  "int32_t": ("int32_t", "LogicalType::INTEGER"),
+SCALAR_RET_CPP = {"int32_t": ("int32_t", "LogicalType::INTEGER"),
                   "int64_t": ("int64_t", "LogicalType::BIGINT"),
                   # The MEOS *_hash functions return uint32 (PG hash width) and
                   # must register as UINTEGER, not a signed INTEGER that flips
@@ -639,7 +645,7 @@ def is_pred_int(f):
     The `*Pairs` array variants return `int *` (a SETOF) and are excluded by the no-`*`
     guard."""
     rc = f["returnType"]["canonical"]
-    if base(rc) not in ("int", "int32_t") or "*" in norm(rc):
+    if base(rc) != "int32_t" or "*" in norm(rc):
         return False
     return (re.match(r'(ever|always)_', f["name"]) is not None
             or re.search(r'_rel_(ever|always)$', f.get("group") or "") is not None)
@@ -1307,7 +1313,7 @@ def trailing_arg_default(f):
 # function-wide `shape.boundArgs`, here stated per signature. The shapes read the projected
 # record and emit their usual call; FORWARDED holds the overloads the generated units define.
 FORWARDED = []
-BOUND_TAIL_SQL = {"bool": "boolean", "int": "integer", "double": "float"}
+BOUND_TAIL_SQL = {"bool": "boolean", "int32_t": "integer", "double": "float"}
 
 def project_bound_tail(f, fixed=()):
     """The record of f without its last SQL-facing parameter, when every sqlSignature fixes that
@@ -1743,7 +1749,7 @@ def emit_defaulted_unary_geo(f, dval):
 # predicates the set type is picked by the element, not the name). Only the
 # already-marshalled scalars (text/date deferred — need new marshalling).
 ELEM_TO_SET = {
-    "int": "SetTypes::intset()", "int32_t": "SetTypes::intset()",
+    "int32_t": "SetTypes::intset()",
     "int64_t": "SetTypes::bigintset()", "double": "SetTypes::floatset()",
     "TimestampTz": "SetTypes::tstzset()", "DateADT": "SetTypes::dateset()",
     "text": "SetTypes::textset()",
@@ -2139,7 +2145,6 @@ def emit_body_unary(f, kind):
 
 # 2nd-arg scalar marshalling for binary Temporal+scalar fns: base -> (duck arg type, cpp type, MEOS-call expr from `a2`)
 SCALAR_ARG = {
-    "int":         ("LogicalType::INTEGER", "int32_t", "a2"),
     "int32_t":     ("LogicalType::INTEGER", "int32_t", "a2"),
     "int64_t":     ("LogicalType::BIGINT",  "int64_t", "a2"),
     "uint64_t":    ("LogicalType::UBIGINT", "uint64_t", "a2"),  # *_hash_extended seed (native unsigned)
@@ -2212,8 +2217,8 @@ def scalar_arg_for(f, p):
     return t
 # The signed integer widths, by C type and by SQL declaration, and the SCALAR_ARG triple each
 # declaration registers.
-SQL_INT_WIDTH = {"int": 32, "int32_t": 32, "int64_t": 64, "integer": 32, "bigint": 64}
-SQL_INT_ARG = {"integer": SCALAR_ARG["int"], "bigint": SCALAR_ARG["int64_t"]}
+SQL_INT_WIDTH = {"int32_t": 32, "int64_t": 64, "integer": 32, "bigint": 64}
+SQL_INT_ARG = {"integer": SCALAR_ARG["int32_t"], "bigint": SCALAR_ARG["int64_t"]}
 
 def shape_binary(f):
     """Binary Temporal + by-value-scalar shape (BinaryExecutor). Same correctness
@@ -2430,13 +2435,13 @@ def emit_body_ternary(f, kind, arg2, arg3):
 # argument is NULL answers NULL, as the STRICT functions MobilityDB declares do.
 VARY_ARG = {   # second column: (duck_type, cpp_local, "expr from the local", "cleanup or ''")
     "text":   ("LogicalType::VARCHAR", "string_t", "MakeText(%s)", "free"),
-    "int":    ("LogicalType::INTEGER", "int32_t",  "%s", ""),
+    "int32_t": ("LogicalType::INTEGER", "int32_t",  "%s", ""),
     "double": ("LogicalType::DOUBLE",  "double",   "%s", ""),
     "bool":   ("LogicalType::BOOLEAN", "bool",     "%s", ""),
 }
 SETTING_ARG = {  # trailing column: (duck_type, cpp_type, vector type, "expr from the vector value")
     "bool":           ("LogicalType::BOOLEAN", "bool",     "bool",     "%s"),
-    "int":            ("LogicalType::INTEGER", "int32_t",  "int32_t",  "%s"),
+    "int32_t":        ("LogicalType::INTEGER", "int32_t",  "int32_t",  "%s"),
     "double":         ("LogicalType::DOUBLE",  "double",   "double",   "%s"),
     "nullHandleType": ("LogicalType::VARCHAR", "nullHandleType", "string_t",
                        "null_handle_type_from_string(%s.GetString().c_str())"),
@@ -2615,7 +2620,7 @@ def shape_text_array(f):
     # spelling: a `text **` is the path/keys array MobilityDB declares as `text[]`.
     if norm(ins[1]["canonical"]).replace(" ", "") != "text**":
         return None
-    if not (base(ins[2]["canonical"]) == "int" and "*" not in norm(ins[2]["canonical"])):
+    if not (base(ins[2]["canonical"]) == "int32_t" and "*" not in norm(ins[2]["canonical"])):
         return None
     sigs = f.get("sqlSignatures") or []
     if not any("text[]" in (sg.get("args") or []) for sg in sigs):
@@ -3015,7 +3020,7 @@ def shape_geo_temporal(f):
     rb = base(f["returnType"]["canonical"]); rn = norm(f["returnType"]["canonical"])
     if rb == "Temporal" and rn.endswith("*"):
         return ("temporal", "MD_TEMPORAL", geo_first, has_dbl)
-    if rb in ("int", "int32_t") and "*" not in rn:      # ea tri-state -> nullable BOOLEAN
+    if rb == "int32_t" and "*" not in rn:      # ea tri-state -> nullable BOOLEAN
         return ("scalar", scalar_ret_duck(f), geo_first, has_dbl)
     # A retired group's geometry pair also answers a distance (nearestApproachDistance), an
     # instant (nearestApproachInstant) and an owned geometry (shortestLine)
@@ -3103,10 +3108,10 @@ def emit_geo_temporal(f, kind, geo_first, has_dbl, suffix=""):
 STRUCTS = {}
 # Keyed on the field's `canonical`, as the slot maps are; a field type neither carries stops the
 # generator (#path_field) rather than being read as an integer.
-PATH_LT  = {"int": "LogicalType::INTEGER", "int32_t": "LogicalType::INTEGER",
+PATH_LT  = {"int32_t": "LogicalType::INTEGER",
             "int64_t": "LogicalType::BIGINT",
             "double": "LogicalType::DOUBLE", "bool": "LogicalType::BOOLEAN"}
-PATH_CPP = {"int": "int32_t", "int32_t": "int32_t", "int64_t": "int64_t", "double": "double",
+PATH_CPP = {"int32_t": "int32_t", "int64_t": "int64_t", "double": "double",
             "bool": "bool"}
 
 def field_canonical(rb, fl):
@@ -3214,7 +3219,6 @@ f"    state.idx += count;\n    output.SetCardinality(count);\n}}\n")
 # (Span/STBox/TBox) to a BLOB child by sizeof (the array is freed once, elements are inline).
 # elem canonical(normalized) -> (LIST child LogicalType, child C++ type, per-element marshal stmt)
 ARRAY_ELEM = {
-    "int":         ("LogicalType::INTEGER",      "int32_t",        "cd[off + j] = arr[j];"),
     "int32_t":     ("LogicalType::INTEGER",      "int32_t",        "cd[off + j] = arr[j];"),
     "int64_t":     ("LogicalType::BIGINT",       "int64_t",        "cd[off + j] = arr[j];"),
     # Tcell<T> cell id (uint64_t) is a uint64_t child, matching the UBIGINT-backed cell alias;
@@ -3274,7 +3278,7 @@ def shape_tgeoarr(f):
         return None
     ps = f["params"]
     def is_temp_arr(p): return norm(p["canonical"]) == "Temporal **"
-    def is_int(p): return base(p["canonical"]) in ("int", "int32_t") and "*" not in norm(p["canonical"])
+    def is_int(p): return base(p["canonical"]) == "int32_t" and "*" not in norm(p["canonical"])
     # both forms begin (const Temporal ** arr1, int count1, const Temporal ** arr2, int count2)
     if len(ps) < 4 or not (is_temp_arr(ps[0]) and is_int(ps[1]) and is_temp_arr(ps[2]) and is_int(ps[3])):
         return None
@@ -3283,7 +3287,7 @@ def shape_tgeoarr(f):
         return ("scalar_double",)
     # *Pairs: int* return with a catalog arrayReturn (flattened index pairs) + int* count out-param
     ar = (f.get("shape") or {}).get("arrayReturn")
-    if ar and rb == "int" and rn.endswith("*"):
+    if ar and rb == "int32_t" and rn.endswith("*"):
         pnames = [p.get("name") for p in ps]
         return ("pairs", "dist" in pnames, "periods" in pnames)
     return None
@@ -3471,7 +3475,7 @@ def shape_container_make(f):
     if b0 in CELL_UINT:
         return ("basearr", b0, ("LogicalType::UBIGINT", "uint64_t", "a2"), rb)
     if b0 in SCALAR_ARG:
-        return ("basearr", b0, SCALAR_ARG[b0], rb)
+        return ("basearr", spelt(ps[0]["canonical"]).replace("*", "").strip(), SCALAR_ARG[b0], rb)
     return None
 
 def emit_value_array_make(f, kind, b0, rb):
@@ -3622,7 +3626,7 @@ def shape_unnest(f):
     ps = f.get("params") or []
     if not sigs or len(ps) != 3 or norm(f["returnType"]["canonical"]) != "SpanSet **":
         return None
-    if base(ps[0]["canonical"]) != "Temporal" or norm(ps[2]["canonical"]) != "int *":
+    if base(ps[0]["canonical"]) != "Temporal" or norm(ps[2]["canonical"]) != "int32_t *":
         return None
     names = {s["altSqlName"] for s in sigs}
     if len(names) != 1:
@@ -3635,7 +3639,7 @@ def shape_unnest(f):
     accs = [SIG_TEMPORAL_ACC[s["args"][0]] for s in sigs if s["args"][0] in SIG_TEMPORAL_ACC]
     if not accs:
         return None
-    byval = {"int *": ("int32_t", "LogicalType::INTEGER"), "int64_t *": ("int64_t", "LogicalType::BIGINT"),
+    byval = {"int32_t *": ("int32_t", "LogicalType::INTEGER"), "int64_t *": ("int64_t", "LogicalType::BIGINT"),
              "double *": ("double", "LogicalType::DOUBLE"), "bool *": ("bool", "LogicalType::BOOLEAN")}
     if elem == "uint64_t *":
         if len(accs) != 1 or accs[0] not in CELL_BASEVAL:
@@ -3654,7 +3658,8 @@ def shape_unnest(f):
         write = "FlatVector::GetData<string_t>(v0)[i] = %s;" % (PTR_RET[eb][1].replace("result", "v0") % "x")
     else:
         return None
-    return (next(iter(names)), accs, dt, write, elem[:-1].strip())
+    return (next(iter(names)), accs, dt, write,
+            re.sub(r"^struct\s+", "", spelt(ps[1]["canonical"]))[:-2].strip())
 
 def emit_unnest(f, name, dt, write, ctype):
     """The bind, local state and in-out function of #shape_unnest's table function, after the
@@ -3759,7 +3764,7 @@ def shape_set_unnest(f):
     if f.get("api") != "public":
         return None
     ps = f.get("params") or []
-    if len(ps) != 2 or base(ps[0]["canonical"]) != "Set" or norm(ps[1]["canonical"]) != "int *":
+    if len(ps) != 2 or base(ps[0]["canonical"]) != "Set" or norm(ps[1]["canonical"]) != "int32_t *":
         return None
     sigs = [s for s in f.get("sqlSignatures") or []
             if s.get("retSet") and s.get("altSqlName") and len(s.get("args") or []) == 1]
@@ -3787,7 +3792,8 @@ def shape_set_unnest(f):
             accs.append((acc, dt))
     if not accs or len({dt for _a, dt in accs}) != 1:
         return None
-    return (next(iter(names)), [a for a, _dt in accs], accs[0][1], ec, write)
+    return (next(iter(names)), [a for a, _dt in accs], accs[0][1],
+            re.sub(r"^struct\s+", "", spelt(f["returnType"]["canonical"]))[:-1].strip(), write)
 
 def emit_set_unnest(f, name, dt, ctype, write):
     """The bind, local state and in-out function of #shape_set_unnest's table function, as
@@ -4034,7 +4040,7 @@ SPLIT_REGISTERED = set()
 SPLIT_BODIES = {}  # split_body_key -> the name of the body emitted for it
 # The C element of a bin array -> (the C++ type of its column's vector, the conversion of `x`, None
 # for a by-value element stored as #shape_unnest stores one)
-SPLIT_BIN = {"TimestampTz": ("timestamp_tz_t", "TakeTimestamp(x)"), "int": ("int32_t", None),
+SPLIT_BIN = {"TimestampTz": ("timestamp_tz_t", "TakeTimestamp(x)"), "int32_t": ("int32_t", None),
              "int64_t": ("int64_t", None), "double": ("double", None)}
 
 
@@ -4069,7 +4075,8 @@ def _split_bin(f, oname, col):
     dt = SQL_BASE_TO_DUCK.get(col["type"])
     if elem in SPLIT_BIN and dt:
         cpp, conv = SPLIT_BIN[elem]
-        return (dt, elem, f"FlatVector::GetData<{cpp}>(v)[i] = {conv or '(%s) x' % cpp};", False)
+        return (dt, re.sub(r"^struct\s+", "", spelt(p["canonical"]))[:-2].strip(),
+                f"FlatVector::GetData<{cpp}>(v)[i] = {conv or '(%s) x' % cpp};", False)
     return None
 
 
@@ -4465,7 +4472,7 @@ def shape_box_scalars(f):
         if base((ar.get("element") or {}).get("canonical") or "") != "STBox" or not lf \
                 or b0 != "Temporal":
             return None
-        if all(norm(p["canonical"]) == "int" for p in ps[1:]) and len(ps) == 2:
+        if all(norm(p["canonical"]) == "int32_t" for p in ps[1:]) and len(ps) == 2:
             return None                          # #shape_array's split-into-N tail
         ret = "list"
     else:
@@ -4653,7 +4660,7 @@ def shape_nary_scalars(f):
     if n0.replace("*", "").strip() == "GSERIALIZED" and n0.endswith("**") and arr and len(ins) >= 2 \
             and arr.get("param") == ins[0]["name"] \
             and (arr.get("lengthFrom") or {}).get("name") == ins[1]["name"] \
-            and base(ins[1]["canonical"]) == "int" and "*" not in norm(ins[1]["canonical"]):
+            and base(ins[1]["canonical"]) == "int32_t" and "*" not in norm(ins[1]["canonical"]):
         first, ins = "geoarr", [ins[0]] + ins[2:]
     elif not n0.endswith("*") or n0.endswith("**") or b0 not in ("Temporal", "GSERIALIZED"):
         return None
@@ -5410,7 +5417,7 @@ def emit_array(f, ec, ib, tail=()):
                    f"        {cbase} *in = {decode};\n")
         free_in = "        free(in);\n"
     _lt, ccpp, marsh = ARRAY_ELEM[ec]
-    retc = norm(f["returnType"]["canonical"])          # e.g. "TimestampTz *", "text **", "Span *"
+    retc = spelt(f["returnType"]["canonical"])         # e.g. "TimestampTz *", "text **", "Span *"
     # One vector per scalar after the container, read per row through its #scalar_arg_for triple
     # and passed in the order the function declares it; a NULL in any of them answers a NULL list.
     # The first keeps the n_vec / n_arg names of the split-into-N count.
@@ -5746,7 +5753,7 @@ def emit_scalar_first(f, kind, arg1):
 # Element scalar -> the Span type it implies (accessors verified lowercase, span.hpp;
 # canonical names from meos_catalog.c: intspan/bigintspan/floatspan/datespan/tstzspan).
 ELEM_TO_SPAN = {
-    "int": "SpanTypes::intspan()", "int32_t": "SpanTypes::intspan()",
+    "int32_t": "SpanTypes::intspan()",
     "int64_t": "SpanTypes::bigintspan()", "double": "SpanTypes::floatspan()",
     "DateADT": "SpanTypes::datespan()", "TimestampTz": "SpanTypes::tstzspan()",
 }
@@ -5763,7 +5770,7 @@ def ret_span_type(name, arg_acc):
 # lowercase spanset.hpp + meos_catalog.c). Same shapes -> handled by the SAME collection
 # machinery (shape_coll/emit_coll) via a descriptor, so SpanSet is added without duplication.
 ELEM_TO_SPANSET = {
-    "int": "SpansetTypes::intspanset()", "int32_t": "SpansetTypes::intspanset()",
+    "int32_t": "SpansetTypes::intspanset()",
     "int64_t": "SpansetTypes::bigintspanset()", "double": "SpansetTypes::floatspanset()",
     "DateADT": "SpansetTypes::datespanset()", "TimestampTz": "SpansetTypes::tstzspanset()",
 }
@@ -5785,7 +5792,7 @@ def ret_spanset_type(name, arg_acc):
 # spanset_span_n takes an INDEX and spanset_make a COUNT, and neither names a type. Without this the
 # element map alone reads any trailing int as an element and registers `spanN(intspanset, INTEGER)`,
 # which is wrong for every other span set.
-ELEM_NAME_TOKEN = {"int": "int", "int32_t": "int", "int64_t": "bigint", "double": "float",
+ELEM_NAME_TOKEN = {"int32_t": "int", "int64_t": "bigint", "double": "float",
                    "DateADT": "date", "TimestampTz": "timestamptz"}
 RET_CONT_TOBLOB = {"Span": "SpanToBlob", "SpanSet": "SpanSetToBlob"}
 RET_CONT_ACC = {"Span": ELEM_TO_SPAN, "SpanSet": ELEM_TO_SPANSET}
@@ -7173,16 +7180,16 @@ def shape_cell_prefilter(f):
     rb, rn = base(f["returnType"]["canonical"]), norm(f["returnType"]["canonical"])
     ptr = lambda p: norm(p["canonical"]).endswith("*")
     # The resolution is a 32-bit integer however MEOS spells it (`int` or the `int32` of the
-    # SQL-exposed integer convention), as the integer return check of this file reads it.
+    # SQL-exposed integer convention), which #norm reads as the one key int32_t.
     kind = None
-    if (b0 == "GSERIALIZED" and ptr(ins[0]) and b1 in ("int", "int32_t")
+    if (b0 == "GSERIALIZED" and ptr(ins[0]) and b1 == "int32_t"
             and "*" not in norm(ins[1]["canonical"])):
         if rb == "Set" and rn.endswith("*"):
             kind = "geo2set"
         elif rb == "uint64_t" and "*" not in rn:
             kind = "geo2scalar"
     elif (ptr(ins[0]) and ptr(ins[1]) and {b0, b1} == {"Set", "Temporal"}
-            and rb in ("int", "int32_t") and "*" not in rn):
+            and rb == "int32_t" and "*" not in rn):
         kind = "settemp_ebool" if b0 == "Set" else "tempset_ebool"
     # The cell-vs-temporal comparisons belong to the GENERIC binary shape, which reaches
     # them now that `arg_type` resolves a by-value cell id from the function's own scope.
@@ -7790,7 +7797,7 @@ ROW_COLUMN = {"double precision": ("LogicalType::DOUBLE", "double"),
 # The DuckDB type and the C++ type of its vector of a field of a structure carried as a row
 # (#struct_row), by the C type of the field; a uint32_t count is a BIGINT, as PostgreSQL keeps it
 STRUCT_FIELD = {"uint32_t": ("LogicalType::BIGINT", "int64_t"),
-                "int": ("LogicalType::INTEGER", "int32_t"),
+                "int32_t": ("LogicalType::INTEGER", "int32_t"),
                 "double": ("LogicalType::DOUBLE", "double"),
                 "bool": ("LogicalType::BOOLEAN", "bool")}
 # The structure each SQL type carried as a row stands for, {SQL type: structure}, filled on first
@@ -8170,7 +8177,7 @@ def sig_call_ret(f, s, outs, cexpr=None):
     if rb in CELL_UINT and sqlr in CELL_SQL:
         return (CELL_SQL[sqlr], "uint64_t", ["uint64_t r = CALL;"], ["out[i] = r;"], {})
     # a fallible predicate, -1 on error, 1 or 0 otherwise (eRasterValue)
-    if rb in ("int", "int32_t") and sqlr == "boolean":
+    if rb == "int32_t" and sqlr == "boolean":
         return ("LogicalType::BOOLEAN", "bool", ["int r = CALL;"],
                 ["if (r < 0) { %s }" % null, "out[i] = (r != 0);"], {})
     if rb in BYVAL_RET:
@@ -10646,7 +10653,7 @@ AGG_SQL_PHYSICAL = {"integer": "int32_t", "bigint": "int64_t", "float": "double"
                     "date": "date_t", "timestamptz": "timestamp_tz_t", "interval": "interval_t",
                     **{c: "uint64_t" for c in CELL_SQL}}
 # The C value of a by-value parameter from the column value `v`: (field type, expression).
-AGG_BYVALUE = {"int": ("int32_t", "v"), "int32_t": ("int32_t", "v"), "int64_t": ("int64_t", "v"),
+AGG_BYVALUE = {"int32_t": ("int32_t", "v"), "int64_t": ("int64_t", "v"),
                "double": ("double", "v"), "bool": ("bool", "v"),
                "uint64_t": ("uint64_t", "(uint64_t) v"),
                "TimestampTz": ("TimestampTz", "(TimestampTz) DuckDBToMeosTimestamp(v).value"),

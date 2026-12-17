@@ -9,7 +9,6 @@ asGeoPoseStreamElement	not emitted: tpose_as_geopose_stream_element
 atTpcbox	not emitted: tpcpatch_at_tpcbox, tpcpoint_at_tpcbox
 atTpcboxFine	not emitted: tpcpatch_at_tpcbox_fine
 box2d	ret:GBOX *: stbox_to_gbox
-box3d	ret:BOX3D *: stbox_to_box3d
 cbufferContains	not emitted: contains_cbuffer_cbuffer
 cbufferCovers	not emitted: covers_cbuffer_cbuffer
 cbufferDisjoint	not emitted: disjoint_cbuffer_cbuffer

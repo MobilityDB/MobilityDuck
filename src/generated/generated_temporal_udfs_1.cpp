@@ -2833,6 +2833,72 @@ static void Gen_tstzspanset_to_stbox(DataChunk &args, ExpressionState &state, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_stbox_to_box3d(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { FlatVector::SetNull(result, i, true); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        BOX3D *r = stbox_to_box3d(p0);
+        free(p0);
+        auto &cols = StructVector::GetEntries(result);
+        if (!r) {
+            for (idx_t j = 0; j < cols.size(); j++) FlatVector::SetNull(*cols[j], i, true);
+            free(r);
+            continue;
+        }
+        FlatVector::GetData<double>(*cols[0])[i] = r->xmin;
+        FlatVector::GetData<double>(*cols[1])[i] = r->ymin;
+        FlatVector::GetData<double>(*cols[2])[i] = r->zmin;
+        FlatVector::GetData<double>(*cols[3])[i] = r->xmax;
+        FlatVector::GetData<double>(*cols[4])[i] = r->ymax;
+        FlatVector::GetData<double>(*cols[5])[i] = r->zmax;
+        FlatVector::GetData<int32_t>(*cols[6])[i] = r->srid;
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_box3d_to_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto &se0 = StructVector::GetEntries(args.data[0]);
+    auto sf0_0 = FlatVector::GetData<double>(*se0[0]);
+    auto &sf0_0v = FlatVector::Validity(*se0[0]);
+    auto sf0_1 = FlatVector::GetData<double>(*se0[1]);
+    auto &sf0_1v = FlatVector::Validity(*se0[1]);
+    auto sf0_2 = FlatVector::GetData<double>(*se0[2]);
+    auto &sf0_2v = FlatVector::Validity(*se0[2]);
+    auto sf0_3 = FlatVector::GetData<double>(*se0[3]);
+    auto &sf0_3v = FlatVector::Validity(*se0[3]);
+    auto sf0_4 = FlatVector::GetData<double>(*se0[4]);
+    auto &sf0_4v = FlatVector::Validity(*se0[4]);
+    auto sf0_5 = FlatVector::GetData<double>(*se0[5]);
+    auto &sf0_5v = FlatVector::Validity(*se0[5]);
+    auto sf0_6 = FlatVector::GetData<int32_t>(*se0[6]);
+    auto &sf0_6v = FlatVector::Validity(*se0[6]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        BOX3D s0{};
+        if (sf0_0v.RowIsValid(i)) s0.xmin = sf0_0[i];
+        if (sf0_1v.RowIsValid(i)) s0.ymin = sf0_1[i];
+        if (sf0_2v.RowIsValid(i)) s0.zmin = sf0_2[i];
+        if (sf0_3v.RowIsValid(i)) s0.xmax = sf0_3[i];
+        if (sf0_4v.RowIsValid(i)) s0.ymax = sf0_4[i];
+        if (sf0_5v.RowIsValid(i)) s0.zmax = sf0_5[i];
+        if (sf0_6v.RowIsValid(i)) s0.srid = sf0_6[i];
+        STBox *r = box3d_to_stbox(&s0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_stbox_to_geom(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
@@ -4246,6 +4312,8 @@ void RegisterGenerated_meos_geo_box_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("stbox", {SetTypes::tstzset()}, StboxType::stbox(), Gen_tstzset_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {SpanTypes::tstzspan()}, StboxType::stbox(), Gen_tstzspan_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {SpansetTypes::tstzspanset()}, StboxType::stbox(), Gen_tstzspanset_to_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("box3d", {StboxType::stbox()}, LogicalType::STRUCT({{"xmin", LogicalType(LogicalType::DOUBLE)}, {"ymin", LogicalType(LogicalType::DOUBLE)}, {"zmin", LogicalType(LogicalType::DOUBLE)}, {"xmax", LogicalType(LogicalType::DOUBLE)}, {"ymax", LogicalType(LogicalType::DOUBLE)}, {"zmax", LogicalType(LogicalType::DOUBLE)}, {"srid", LogicalType(LogicalType::INTEGER)}}), Gen_stbox_to_box3d));
+    RegisterMeosFunction(loader, ScalarFunction("stbox", {LogicalType::STRUCT({{"xmin", LogicalType(LogicalType::DOUBLE)}, {"ymin", LogicalType(LogicalType::DOUBLE)}, {"zmin", LogicalType(LogicalType::DOUBLE)}, {"xmax", LogicalType(LogicalType::DOUBLE)}, {"ymax", LogicalType(LogicalType::DOUBLE)}, {"zmax", LogicalType(LogicalType::DOUBLE)}, {"srid", LogicalType(LogicalType::INTEGER)}})}, StboxType::stbox(), Gen_box3d_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("geometry", {StboxType::stbox()}, MobilityDuckGeometryType(), Gen_stbox_to_geom));
     RegisterMeosFunction(loader, ScalarFunction("geography", {StboxType::stbox()}, MobilityDuckGeometryType(), Gen_stbox_to_geog));
 }
