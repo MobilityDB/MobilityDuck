@@ -3618,7 +3618,7 @@ extern int64_t (tbigint_value)(const Temporal *);
 extern bool (tbigint_value_at_timestamptz)(const Temporal *, TimestampTz, bool, int64_t *);
 extern Span * (tbigint_value_bins)(const Temporal *, int64_t, int64_t, bool, int *);
 extern TBox * (tbigint_value_boxes)(const Temporal *, int64_t, int64_t, bool, int *);
-extern bool (tbigint_value_n)(const Temporal *, int64_t, int64_t *);
+extern bool (tbigint_value_n)(const Temporal *, int, int64_t *);
 extern Temporal ** (tbigint_value_split)(const Temporal *, int64_t, int64_t, bool, int64_t **, int *);
 extern TBox * (tbigint_value_time_boxes)(const Temporal *, int64_t, const Interval *, int64_t, TimestampTz, bool, int *);
 extern Temporal ** (tbigint_value_time_split)(const Temporal *, int64_t, const Interval *, int64_t, TimestampTz, bool, int64_t **, TimestampTz **, int *);
