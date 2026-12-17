@@ -28,4 +28,4 @@ MobilityDuck is part of the [MobilityDB ecosystem](https://libmeos.org/). Signif
 
 ## License
 
-By contributing you agree that your contributions are licensed under the project's [MIT License](LICENSE).
+By contributing you agree that your contributions are licensed under the project's [PostgreSQL License](LICENSE).
