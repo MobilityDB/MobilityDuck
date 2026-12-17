@@ -365,7 +365,10 @@ true
 # family is CLOSED under the operation. centroid is not: MobilityDB declares
 # centroid(tgeometry) RETURNS tgeompoint and centroid(tgeography) RETURNS
 # tgeogpoint. minDistSimplify is: minDistSimplify(tgeography,float) RETURNS
-# tgeography and minDistSimplify(tgeogpoint,float) RETURNS tgeogpoint.
+# tgeography and minDistSimplify(tgeogpoint,float) RETURNS tgeogpoint. The
+# tgeogpoint is step-interpolated, which simplifies to itself: MEOS refuses to
+# simplify a linear temporal geography point, whose distances on the spheroid
+# have no exact answer.
 query I
 SELECT typeof(centroid('SRID=4326;[Point(1 1)@2000-01-01,Point(2 2)@2000-01-02]'::tgeometry));
 ----
@@ -382,6 +385,6 @@ SELECT typeof(minDistSimplify('SRID=4326;[Point(1 1)@2000-01-01,Point(3 3)@2000-
 tgeography
 
 query I
-SELECT typeof(minDistSimplify('SRID=4326;[Point(1 1)@2000-01-01,Point(3 3)@2000-01-03]'::tgeogpoint, 1.0));
+SELECT typeof(minDistSimplify('SRID=4326;Interp=Step;[Point(1 1)@2000-01-01,Point(3 3)@2000-01-03]'::tgeogpoint, 1.0));
 ----
 tgeogpoint
