@@ -879,7 +879,7 @@ inline char * span_out_maxdd(const Span * p0) {
 inline char * spanset_out_maxdd(const SpanSet * p0) {
     return SizedCall(::spanset_out, p0, 15);
 }
-inline Span * bigintspan_make_lower_inc_upper_inc(int64_t p0, int64_t p1) {
+inline Span * bigintspan_make_lower_inc_upper_inc(int64 p0, int64 p1) {
     return ::bigintspan_make(p0, p1, true, false);
 }
 inline Span * datespan_make_lower_inc_upper_inc(DateADT p0, DateADT p1) {
@@ -894,10 +894,10 @@ inline Span * intspan_make_lower_inc_upper_inc(int p0, int p1) {
 inline Span * tstzspan_make_lower_inc_upper_inc(TimestampTz p0, TimestampTz p1) {
     return ::tstzspan_make(p0, p1, true, false);
 }
-inline Span * bigintspan_bins_border_inc_vorigin(const Span * p0, int64_t p1, int * p2) {
+inline Span * bigintspan_bins_border_inc_vorigin(const Span * p0, int64 p1, int * p2) {
     return ::bigintspan_bins(p0, p1, 0, true, p2);
 }
-inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64_t p1, int * p2) {
+inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64 p1, int * p2) {
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
@@ -975,34 +975,34 @@ inline Temporal ** temporal_time_split_border_inc_torigin(const Temporal * p0, c
 inline TBox * tbigint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::tbigint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
 }
-inline Span * tbigint_value_bins_border_inc_vorigin(const Temporal * p0, int64_t p1, int * p2) {
+inline Span * tbigint_value_bins_border_inc_vorigin(const Temporal * p0, int64 p1, int * p2) {
     return ::tbigint_value_bins(p0, p1, 0, true, p2);
 }
-inline TBox * tbigint_value_boxes_border_inc_vorigin(const Temporal * p0, int64_t p1, int * p2) {
+inline TBox * tbigint_value_boxes_border_inc_vorigin(const Temporal * p0, int64 p1, int * p2) {
     return ::tbigint_value_boxes(p0, p1, 0, true, p2);
 }
-inline Temporal ** tbigint_value_split_border_inc_vorigin(const Temporal * p0, int64_t p1, int64_t ** p2, int * p3) {
+inline Temporal ** tbigint_value_split_border_inc_vorigin(const Temporal * p0, int64 p1, int64 ** p2, int * p3) {
     return ::tbigint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin(const Temporal * p0, int64_t p1, const MeosInterval * p2, int64_t p3, int * p4) {
+inline TBox * tbigint_value_time_boxes_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
     return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int64_t p1, const MeosInterval * p2, int * p3) {
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
     return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin(const Temporal * p0, int64_t p1, const MeosInterval * p2, int64_t p3, int64_t ** p4, TimestampTz ** p5, int * p6) {
+inline Temporal ** tbigint_value_time_split_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
     return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int64_t p1, const MeosInterval * p2, int64_t ** p3, TimestampTz ** p4, int * p5) {
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
     return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
 }
-inline TBox * tbigintbox_value_tiles_border_inc_vorigin(const TBox * p0, int64_t p1, int * p2) {
+inline TBox * tbigintbox_value_tiles_border_inc_vorigin(const TBox * p0, int64 p1, int * p2) {
     return ::tbigintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int64_t p1, const MeosInterval * p2, int64_t p3, int * p4) {
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
     return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int64_t p1, const MeosInterval * p2, int * p3) {
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
     return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
 }
 inline TBox * tbox_get_value_time_tile_torigin_vorigin(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
@@ -1134,10 +1134,10 @@ inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
 inline char * tspatial_as_ewkt_maxdd(const Temporal * p0) {
     return ::tspatial_as_ewkt(p0, 15);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32_t p2, int64_t ** p3, int * p4) {
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32_t p2, int64 ** p3, int * p4) {
     return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, p3, p4);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent(const Temporal * p0, const STBox * p1, int64_t ** p2, int * p3) {
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
     return ::tpoint_as_mvtgeom(p0, p1, 4096, 256, true, p2, p3);
 }
 inline bool tgeo_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
