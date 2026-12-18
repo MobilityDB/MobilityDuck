@@ -51,7 +51,6 @@ struct TemporalTypes {
     static const std::vector<LogicalType> &AllTypes();
 
     static void RegisterCastFunctions(ExtensionLoader &loader);
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

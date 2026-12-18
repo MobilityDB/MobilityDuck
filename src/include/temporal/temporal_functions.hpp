@@ -57,12 +57,6 @@ struct TemporalFunctions {
      * Constructor functions
      ****************************************************/
 
-    /***************************************************** 
-     * Special cast 
-     *****************************************************/
-
-    static void Temporal_enforce_typmod(DataChunk &args, ExpressionState &state, Vector &result);
-    
     /* ***************************************************
      * Conversion functions: [TYPE] -> Temporal
      ****************************************************/

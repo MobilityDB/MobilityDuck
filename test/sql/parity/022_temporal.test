@@ -151,6 +151,18 @@ SELECT TTEXT('hello', '2023-01-01'::TIMESTAMPTZ);
 ----
 "hello"@2023-01-01 00:00:00+01
 
+# A temporal type with an integer is no constructor: the integer is the type modifier
+# MobilityDB's casts enforce, and DuckDB has no type modifiers.
+statement error
+SELECT tint(tint '1@2023-01-01', 1);
+----
+No function matches
+
+statement error
+SELECT ttext(ttext '"a"@2023-01-01', 1);
+----
+No function matches
+
 # =============================================================================
 # Conversion functions (tboolSeq, tintSeq, tfloatSeq, ttextSeq with interp)
 # =============================================================================

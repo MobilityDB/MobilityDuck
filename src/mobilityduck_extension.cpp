@@ -339,7 +339,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	// Temporal and related types/functions
 	RegisterGeneratedTypes(loader);
 	TemporalTypes::RegisterCastFunctions(loader);
-	TemporalTypes::RegisterScalarFunctions(loader);
 
 	TboxType::RegisterCastFunctions(loader);
 	TboxType::RegisterScalarFunctions(loader);
