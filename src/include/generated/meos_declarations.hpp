@@ -3479,6 +3479,8 @@ extern int (sptree_search_temporal)(const SPTree *, IndexSearchOp, const Tempora
 extern int (sptree_search_temporal_dedup)(const SPTree *, IndexSearchOp, const Temporal *, int, MeosArray *);
 extern SPTreeKind (sptreekind_from_string)(const char *);
 extern const char * (sptreekind_name)(SPTreeKind);
+extern const char * (srid_srs)(int32, bool);
+extern int32 (srs_srid)(const char *);
 extern bool (stbox_above)(const STBox *, const STBox *);
 extern bool (stbox_adjacent)(const STBox *, const STBox *);
 extern bool (stbox_after)(const STBox *, const STBox *);
