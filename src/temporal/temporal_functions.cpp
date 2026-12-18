@@ -87,22 +87,6 @@ bool TemporalFunctions::Blob_to_tstzspanset(Vector &source, Vector &result, idx_
  * Conversion functions: [TYPE] -> Temporal
  ****************************************************/
 
-/****************************************************
- * Special Cast
-****************************************************/
-
-void TemporalFunctions::Temporal_enforce_typmod(DataChunk &args, ExpressionState &state, Vector &result) {
-    BinaryExecutor::Execute<string_t, int32_t, string_t>(
-        args.data[0], args.data[1], result, args.size(),
-        [&](string_t input, int32_t typmod) -> string_t {
-            return StringVector::AddStringOrBlob(result, input);
-        }
-    );
-    if (args.size() == 1) {
-        result.SetVectorType(VectorType::CONSTANT_VECTOR);
-    }
-}
-
 // Tnumber_at_tbox / Tnumber_minus_tbox retired: atTbox/minusTbox are generated from the
 // catalog (Gen_tnumber_at_tbox / Gen_tnumber_minus_tbox in generated_temporal_udfs.cpp),
 // which call the same MEOS tnumber_at_tbox / tnumber_minus_tbox.
