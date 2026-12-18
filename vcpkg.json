@@ -3,7 +3,6 @@
           { "name": "meos", "version>=": "0" },
 
           "vcpkg-cmake",
-          "openssl",
           "zlib",
           "expat",
           "h3",

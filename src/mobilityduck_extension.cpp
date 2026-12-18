@@ -101,29 +101,12 @@ extern "C" {
     #include <proj.h>
 }
 
-// OpenSSL linked through vcpkg
-#include <openssl/opensslv.h>
-
 #include "mobilityduck/meos_registration.hpp"
 
 namespace duckdb {
 #include "spatial_ref_sys_csv.inc"
 #include "ways_csv.inc"
 
-// =====================================================================
-// 2. Utility: version scalar functions
-// =====================================================================
-
-inline void MobilityduckOpenSSLVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
-	auto &name_vector = args.data[0];
-	UnaryExecutor::Execute<string_t, string_t>(name_vector, result, args.size(), [&](string_t name) {
-		return StringVector::AddString(
-		    result,
-		    "Mobilityduck " + name.GetString() +
-		        ", my linked OpenSSL version is " + OPENSSL_VERSION_TEXT
-		);
-	});
-}
 
 // =====================================================================
 // 3. SRID CSV configuration for MEOS (embedded bytes)
@@ -324,16 +307,6 @@ static void LoadInternal(ExtensionLoader &loader) {
                 "mobilityduck: ICU not available (%s); session timezone left "
                 "at default instead of %s.\n", e.what(), MEOS_DEFAULT_TIMEZONE);
     }
-
-	// Register scalar function: mobilityduckOpenSSLVersion
-	auto mobilityduck_openssl_version_scalar_function =
-	    ScalarFunction(
-	        "mobilityduckOpenSSLVersion",
-	        {LogicalType::VARCHAR},
-	        LogicalType::VARCHAR,
-	        MobilityduckOpenSSLVersionScalarFun
-	    );
-	duckdb::RegisterMeosFunction(loader,  mobilityduck_openssl_version_scalar_function);
 
 
 	// Temporal and related types/functions

@@ -53,8 +53,7 @@ writes it, and how MobilityDuck meets each part of it.
 
 The engine integration the catalog cannot state: the R-tree and SP-tree index modules, the raster
 boundary and data cube, the Parquet footer, the collation binding, and the registrations of
-MobilityDuck's own functions (`mobilityduckOpenSSLVersion`, `temporalFooter`,
-`pointCloudSchemaRegister`). Item D9.16 of MobilityDB's implementation plan states each part.
+MobilityDuck's own functions (`temporalFooter`, `pointCloudSchemaRegister`). Item D9.16 of MobilityDB's implementation plan states each part.
 `mobilityduckVersion` and `mobilityduckFullVersion` are generated (`binding_version` in
 `tools/codegen_duck_udfs.py`): their names come from the binding's name, as every binding of MEOS
 answers its own version beside `meosVersion` and `meosFullVersion`.
