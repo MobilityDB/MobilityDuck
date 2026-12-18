@@ -125,34 +125,6 @@ inline void MobilityduckOpenSSLVersionScalarFun(DataChunk &args, ExpressionState
 	});
 }
 
-inline std::string MobilityduckShortVersion() {
-#ifdef EXT_VERSION_MOBILITYDUCK
-	return std::string("MobilityDuck ") + EXT_VERSION_MOBILITYDUCK;
-#else
-	return std::string("MobilityDuck");
-#endif
-}
-
-// The version of MobilityDuck followed by meosFullVersion's string: the MEOS library it links and
-// the libraries MEOS links, as every binding states its full version.
-inline std::string MobilityduckFullVersion() {
-	UnreadSize size;
-	char *meos = meos_full_version(size);
-	std::string out = MobilityduckShortVersion() + ", " + meos;
-	free(meos);
-	return out;
-}
-
-inline void MobilityduckVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
-	const std::string s = MobilityduckShortVersion();
-	result.Reference(Value(s));
-}
-
-inline void MobilityduckFullVersionScalarFun(DataChunk &args, ExpressionState &state, Vector &result) {
-	const std::string s = MobilityduckFullVersion();
-	result.Reference(Value(s));
-}
-
 // =====================================================================
 // 3. SRID CSV configuration for MEOS (embedded bytes)
 // =====================================================================
@@ -363,14 +335,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	    );
 	duckdb::RegisterMeosFunction(loader,  mobilityduck_openssl_version_scalar_function);
 
-	duckdb::RegisterMeosFunction(loader, ScalarFunction(
-		"mobilityduckVersion", {}, LogicalType::VARCHAR,
-		MobilityduckVersionScalarFun));
-	duckdb::RegisterMeosFunction(loader, ScalarFunction(
-		"mobilityduckFullVersion", {}, LogicalType::VARCHAR,
-		MobilityduckFullVersionScalarFun));
-	// Each binding answers its own version under its own name, and the
-	// version of the MEOS it links; `mobilitydbVersion` is MobilityDB's.
 
 	// Temporal and related types/functions
 	RegisterGeneratedTypes(loader);

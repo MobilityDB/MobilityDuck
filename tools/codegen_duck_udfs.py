@@ -10246,11 +10246,14 @@ def gen_cpp(fns, out_path, aliases=None):
                     % ("RegisterGenerated_" + re.sub(r"[^A-Za-z0-9_]", "_", g))
                     for g in reg_groups)
     master = (src.split("namespace duckdb {")[0]
+              + '#include "%s_extension.hpp"\n\n' % BINDING.lower()
               + "namespace duckdb {\n\n" + decls
+              + "void RegisterGeneratedBindingVersion(ExtensionLoader &loader);\n"
               + "\nvoid RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {\n"
               + "\n".join("    RegisterGenerated_%s(loader);" % re.sub(r"[^A-Za-z0-9_]", "_", g)
                            for g in reg_groups)
-              + "\n}\n\n" + catalog_casts_text() + "\n" + gen_own_types(CATALOG, out_path)
+              + "\n    RegisterGeneratedBindingVersion(loader);"
+              + "\n}\n\n" + binding_version() + "\n" + catalog_casts_text() + "\n" + gen_own_types(CATALOG, out_path)
               + "\n} // namespace duckdb\n")
     open(out_path, "w").write(MDB_LICENSE + sized_calls(master))
     GENERATED_TEXT.append(master + "".join(chunk_texts))
@@ -10382,6 +10385,52 @@ def own_types(catalog):
 def snake(cls):
     """`TJsonbTypes` -> `t_jsonb_types`: the file stem of a class's generated accessors"""
     return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", cls).lower()
+
+# The name of this binding, as it answers its own version. Every other spelling of the version pair
+# derives from it (#binding_version).
+BINDING = "MobilityDuck"
+
+def binding_version():
+    """The C++ of the version of this binding, under its own name, beside the version of the MEOS it
+    links (meosVersion, meosFullVersion, generated from the catalog), as every binding of MEOS
+    answers both (GoMEOS GomeosVersion, PyMEOS pymeos_version, JMEOS jmeos_version). From #BINDING
+    come the SQL names <binding>Version and <binding>FullVersion, in the camelCase of every SQL name,
+    and the class of the extension, <Binding>Extension, whose Version() answers the version DuckDB's
+    build states for it. The version answers "<Binding> <version>", or "<Binding>" alone for a
+    build that states none, and the full version answers it followed by meos_full_version's string,
+    read through the SizedString of the string writers (#fold_string_sizes)."""
+    lower = BINDING.lower()
+    extension = lower.capitalize() + "Extension"
+    return "\n".join([
+        "// The version of %s under its own name, and that version followed by the full" % BINDING,
+        "// version of the MEOS it links.",
+        "static std::string BindingVersion() {",
+        "    const std::string version = %s().Version();" % extension,
+        '    return version.empty() ? std::string("%s") : "%s " + version;' % (BINDING, BINDING),
+        "}",
+        "",
+        "static void Gen_binding_version(DataChunk &args, ExpressionState &, Vector &result) {",
+        "    EnsureMeosThreadInitialized();",
+        "    result.Reference(Value(BindingVersion()));",
+        "}",
+        "",
+        "static void Gen_binding_full_version(DataChunk &args, ExpressionState &, Vector &result) {",
+        "    EnsureMeosThreadInitialized();",
+        "    SizedString meos = meos_full_version();",
+        '    const std::string out = BindingVersion() + ", " + meos.s;',
+        "    free(meos.s);",
+        "    result.Reference(Value(out));",
+        "}",
+        "",
+        "void RegisterGeneratedBindingVersion(ExtensionLoader &loader) {",
+        '    RegisterMeosFunction(loader, ScalarFunction("%sVersion", {}, LogicalType::VARCHAR,'
+        % lower,
+        "        Gen_binding_version));",
+        '    RegisterMeosFunction(loader, ScalarFunction("%sFullVersion", {}, LogicalType::VARCHAR,'
+        % lower,
+        "        Gen_binding_full_version));",
+        "}",
+        ""])
 
 def gen_own_types(catalog, out_path):
     """The accessors of #own_types, each defined in src/include/generated/<class>_accessors.hpp,
