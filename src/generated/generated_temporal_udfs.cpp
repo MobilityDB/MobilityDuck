@@ -291,6 +291,8 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include <limits>
 #include <type_traits>
 
+#include "mobilityduck_extension.hpp"
+
 namespace duckdb {
 
 void RegisterGenerated_meos_base_types(ExtensionLoader &loader);
@@ -569,6 +571,7 @@ void RegisterGenerated_meos_temporal_restrict(ExtensionLoader &loader);
 void RegisterGenerated_meos_temporal_spatial_rel_ever(ExtensionLoader &loader);
 void RegisterGenerated_meos_temporal_text(ExtensionLoader &loader);
 void RegisterGenerated_meos_temporal_transf(ExtensionLoader &loader);
+void RegisterGeneratedBindingVersion(ExtensionLoader &loader);
 
 void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_base_types(loader);
@@ -847,6 +850,34 @@ void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_temporal_spatial_rel_ever(loader);
     RegisterGenerated_meos_temporal_text(loader);
     RegisterGenerated_meos_temporal_transf(loader);
+    RegisterGeneratedBindingVersion(loader);
+}
+
+// The version of MobilityDuck under its own name, and that version followed by the full
+// version of the MEOS it links.
+static std::string BindingVersion() {
+    const std::string version = MobilityduckExtension().Version();
+    return version.empty() ? std::string("MobilityDuck") : "MobilityDuck " + version;
+}
+
+static void Gen_binding_version(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    result.Reference(Value(BindingVersion()));
+}
+
+static void Gen_binding_full_version(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    SizedString meos = meos_full_version();
+    const std::string out = BindingVersion() + ", " + meos.s;
+    free(meos.s);
+    result.Reference(Value(out));
+}
+
+void RegisterGeneratedBindingVersion(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("mobilityduckVersion", {}, LogicalType::VARCHAR,
+        Gen_binding_version));
+    RegisterMeosFunction(loader, ScalarFunction("mobilityduckFullVersion", {}, LogicalType::VARCHAR,
+        Gen_binding_full_version));
 }
 
 void RegisterGeneratedOutputCasts(ExtensionLoader &loader);
