@@ -65,6 +65,20 @@ SELECT asMFJSON(tpcpoint '0107000000000000000000F03F0000000000000040000000000000
 ----
 {"type":"MovingPCPoint","crs":{"type":"Name","properties":{"name":"EPSG:4326"}},"coordinates":[[1,2,3]],"values":[{"pcid":7,"pt":[1,2,3]}],"datetimes":["2024-01-01T00:00:00+01:00"],"interpolation":"None"}
 
+# The schema is read on every thread of the engine, not only on the one that
+# registered it: a table of sixteen row groups is scanned by eight threads, and
+# each row resolves the pcid through the schema MEOS holds for the process.
+statement ok
+SET threads = 8;
+
+statement ok
+CREATE TABLE pcid_rows AS SELECT 7 + (i % 1)::INTEGER AS pcid FROM range(16 * 122880) t(i);
+
+query I
+SELECT count(*) FROM pcid_rows WHERE pointCloudSchemaSRID(pcid) = 4326;
+----
+1966080
+
 # The contrast that gives the answer above its meaning: a pcid no row states
 # resolves to nothing, so the engine reads a coordinate through a schema it was
 # given rather than through one it invented. It is stated of a pcid this file
