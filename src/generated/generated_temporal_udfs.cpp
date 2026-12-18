@@ -172,7 +172,7 @@ inline SizedString tpose_as_geopose_stream(const Temporal * p0, int p1) {
     char *s = ::tpose_as_geopose_stream(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geopose_frame_name(int32_t p0) {
+inline SizedString geopose_frame_name(int32 p0) {
     size_t size = 0;
     char *s = ::geopose_frame_name(p0, &size);
     return SizedString(s, size);
