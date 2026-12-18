@@ -42,8 +42,6 @@ struct TJsonbTypes {
     // The JSON path a temporal JSONB query is written in. PostgreSQL declares `jsonpath`
     // as a built-in, MobilityDB names it in the SQL of the path predicates, and MEOS
     // publishes its text I/O, so the binding carries it as its own value type.
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

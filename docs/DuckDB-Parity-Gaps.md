@@ -72,9 +72,9 @@ for the SRS argument to `temporal_as_mfjson`, so the resulting JSON has no
 the input value and round-trips through `asWKB` / `asHexWKB` correctly.
 
 If an SRS lookup is later exposed by MEOS (or if MobilityDuck adds its own
-PROJ-backed lookup), `Tspatial_as_mfjson` in
-`src/geo/tgeompoint_functions.cpp` is the single place to wire it through;
-the rest of the MFJSON formatting is already MEOS-side.
+PROJ-backed lookup), the call of `temporal_as_mfjson` that
+`tools/codegen_duck_udfs.py` generates for `asMFJSON` is the single place to
+wire it through; the rest of the MFJSON formatting is already MEOS-side.
 
 ## Extension-load model: statically-linked shell
 

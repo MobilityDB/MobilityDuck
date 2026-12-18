@@ -191,7 +191,8 @@ guard for the SRID + geodetic-flag fix.
 
 ### Geodetic fix — what changed
 
-Two bugs in `src/geo/tgeompoint_functions.cpp` (all 12 `(GEOMETRY, temporal)` functions):
+Two bugs in the 12 `(GEOMETRY, temporal)` functions, which `shape_geo_temporal` in
+`tools/codegen_duck_udfs.py` generates:
 
 **Bug 1** — SRID was hardcoded 0 before the temporal value was deserialized.
 `tgeogpoint` has SRID 4326; the geometry had SRID 0 → "Operation on mixed SRID".

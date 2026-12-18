@@ -41,9 +41,6 @@ namespace duckdb {
 
 struct TGeometryTypes {
     #include "generated/tgeometry_types_accessors.hpp"
-    static LogicalType GEOMETRY();
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 

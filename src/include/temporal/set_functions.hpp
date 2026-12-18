@@ -40,7 +40,6 @@
 namespace duckdb {
 
 struct SetFunctions {
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
     static bool Text_to_set(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
 
     // scalar functions

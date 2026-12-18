@@ -7,9 +7,8 @@
 #
 #              tgeography is the geographic-coordinate-system counterpart
 #              to tgeometry. The MEOS C functions that back this surface
-#              are subtype-agnostic, so the implementation mirrors the
-#              tgeometry registrations in src/geo/tgeography.cpp and
-#              src/geo/tgeography_ops.cpp with the type swapped.
+#              are subtype-agnostic, so the generated registrations mirror
+#              the tgeometry ones with the type swapped.
 #
 #              Geometry values are displayed as the WKT asText writes,
 #              without the SRID 4326 (WGS84) tgeography defaults to.

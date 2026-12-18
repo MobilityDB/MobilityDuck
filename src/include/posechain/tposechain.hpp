@@ -55,7 +55,6 @@ namespace duckdb {
 struct PosechainTypes {
     #include "generated/posechain_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

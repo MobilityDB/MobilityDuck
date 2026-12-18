@@ -128,7 +128,4 @@ inline string_t TempToBlob(Vector &result, Temporal *t) {
  * Registration
  * ===================================================================== */
 
-void NpointTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-}
-
 } // namespace duckdb

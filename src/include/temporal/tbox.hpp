@@ -44,8 +44,6 @@ class ExtensionLoader;
 struct TboxType {
     #include "generated/tbox_type_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

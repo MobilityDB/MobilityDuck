@@ -47,7 +47,6 @@ namespace duckdb {
 struct CbufferTypes {
     #include "generated/cbuffer_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

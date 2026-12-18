@@ -56,7 +56,6 @@ namespace duckdb {
 struct TrgeometryTypes {
     #include "generated/trgeometry_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

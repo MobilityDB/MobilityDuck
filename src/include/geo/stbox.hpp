@@ -44,8 +44,6 @@ class ExtensionLoader;
 struct StboxType {
     #include "generated/stbox_type_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

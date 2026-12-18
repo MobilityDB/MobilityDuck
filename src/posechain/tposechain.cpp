@@ -99,7 +99,4 @@ inline string_t TempToBlob(Vector &result, Temporal *t) {
  * Registration
  * ===================================================================== */
 
-void PosechainTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-}
-
 } // namespace duckdb

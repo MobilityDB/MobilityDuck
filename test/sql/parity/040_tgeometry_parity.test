@@ -5,12 +5,9 @@
 #              temporal-spatial-relationships, and the tdistance / <->
 #              distance family).
 #
-#              Most MEOS C functions reached here are subtype-agnostic —
-#              the registrations reuse the generic TemporalFunctions::*
-#              handlers from src/temporal/temporal_functions.cpp where
-#              they exist, and src/geo/tgeometry_ops.cpp adds templated
-#              wrappers around the tspatial_* / tgeo_* MEOS exports for
-#              the cross-type surface.
+#              Most MEOS C functions reached here are subtype-agnostic;
+#              tools/codegen_duck_udfs.py generates the cross-type surface
+#              from the tspatial_* / tgeo_* MEOS exports.
 #
 #              Geometry values are displayed as the WKT asText writes.
 # group: [sql]
