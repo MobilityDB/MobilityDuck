@@ -51,7 +51,6 @@ endif()
 # Dependencies (vcpkg)
 # -----------------------------
 find_package(PROJ CONFIG REQUIRED)
-find_package(OpenSSL REQUIRED)
 find_package(json-c CONFIG REQUIRED)
 
 # MEOS from overlay port
@@ -348,8 +347,6 @@ set(MOBILITYDUCK_LINK_LIBS
   MEOS::meos
   PROJ::proj
   json-c::json-c
-  OpenSSL::SSL
-  OpenSSL::Crypto
   h3::h3
   GDAL::GDAL
   LibXml2::LibXml2
