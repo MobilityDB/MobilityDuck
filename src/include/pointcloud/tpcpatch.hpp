@@ -41,9 +41,6 @@ namespace duckdb {
 
 struct TPcpatchTypes {
     #include "generated/tpcpatch_types_accessors.hpp"
-    static LogicalType GEOMETRY();
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 

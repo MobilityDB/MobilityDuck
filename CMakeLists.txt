@@ -122,41 +122,17 @@ set(EXTENSION_SOURCES
     src/temporal/temporal.cpp
     src/temporal/temporal_functions.cpp
     src/temporal/meos_collation.cpp
-    src/temporal/tbox.cpp
-    src/temporal/tbox_functions.cpp
-    src/geo/stbox.cpp
-    src/geo/stbox_functions.cpp
-    src/geo/tgeompoint.cpp
-    src/geo/tgeompoint_functions.cpp
-    src/geo/tgeogpoint.cpp
-    src/geo/tgeogpoint_functions.cpp
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
     src/temporal/span.cpp
-    src/temporal/spanset.cpp
-    src/geo/tgeometry.cpp
-    src/geo/tgeometry_in_out.cpp
-    src/geo/tgeometry_ops.cpp
-    src/geo/tgeography.cpp
-    src/geo/tgeography_in_out.cpp
-    src/geo/tgeography_ops.cpp
     src/pointcloud/pcschema.cpp
     src/pointcloud/tpcbox.cpp
-    src/pointcloud/tpcpoint.cpp
-    src/pointcloud/tpcpoint_in_out.cpp
-    src/pointcloud/tpcpatch.cpp
-    src/pointcloud/tpcpatch_in_out.cpp
-    src/geo/tgeogpoint.cpp
-    src/geo/tgeogpoint_ops.cpp
     src/quadbin/tquadbin.cpp
     src/s2cell/ts2cell.cpp
     src/raster/raquet.cpp
-    src/raster/raster.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
     src/temporal/temporal_blob.cpp
-    src/json/tjsonb.cpp
-    src/json/tjsonb_in_out.cpp
     src/h3/th3index.cpp
     src/cbuffer/tcbuffer.cpp
     src/npoint/tnpoint.cpp

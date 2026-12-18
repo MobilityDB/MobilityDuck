@@ -49,8 +49,6 @@ class ExtensionLoader;
 struct TgeogpointType {
     #include "generated/tgeogpoint_type_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

@@ -2980,7 +2980,7 @@ def shape_geo_temporal(f):
     """Geometry-argument spatial relationships: one Temporal blob + one GSERIALIZED
     (geometry) blob, optional trailing double. The geometry is marshalled
     GeometryToGSerialized(blob, tspatial_srid(t)) — its SRID comes from the sibling
-    temporal arg (the hand geo executor pattern, tgeompoint_functions.cpp). Covers the
+    temporal arg. Covers the
     geo spatial relationships eContains/eIntersects/eDwithin/... (group *_rel_ever: MEOS
     `int` tri-state, ret<0 -> SQL NULL, else BOOLEAN) and tContains/tIntersects/tDwithin/...
     (group *_rel_temp: Temporal tbool). supported() rejects the GSERIALIZED arg, so the
@@ -6660,7 +6660,6 @@ TEMPORAL_CTOR = {
     "tsequenceset_make":        "make_seqset", # <t>SeqSet(<t>[])
     "tsequenceset_make_gaps":   "make_gaps",   # <t>SeqSetGaps(<t>[][, interval maxt, float maxdist, text])
     "temporal_from_hexwkb":     "from_hexwkb", # <t>FromHexWKB(text)
-    "temporal_from_mfjson":     "from_mfjson", # <t>FromMFJSON(text)
 }
 def shape_temporal_ctor(f):
     """The kind of #TEMPORAL_CTOR a public function is; an internal one (temporal_from_mfjson,
@@ -6776,17 +6775,6 @@ _CTOR_BODY = {
     "    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
     "        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
     "            Temporal *r = temporal_from_hexwkb(in.GetString().c_str());\n"
-    "            return TemporalToBlobN(result, r, mask, idx);\n"
-    "        }});\n"
-    "}}\n",
-  # <t>FromMFJSON(text): parse a MF-JSON string into a temporal of the registered result type.
-  "from_mfjson":
-    "static void Gen_{fn}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
-    "    EnsureMeosThreadInitialized();\n"
-    "    MeosType temptype = TemporalHelpers::GetTemptypeFromAlias(result.GetType().GetAlias().c_str());\n"
-    "    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
-    "        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            Temporal *r = temporal_from_mfjson(in.GetString().c_str(), temptype);\n"
     "            return TemporalToBlobN(result, r, mask, idx);\n"
     "        }});\n"
     "}}\n",
@@ -9868,7 +9856,7 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "duckdb_version_compat.hpp"\n'  # MobilityDuckGeometryType()
            '#include "common.hpp"\n'
            '#include "temporal/temporal.hpp"\n'
-           '#include "temporal/temporal_functions.hpp"\n'   # TemporalHelpers::GetTemptypeFromAlias
+           '#include "temporal/temporal_functions.hpp"\n'
            '#include "temporal/set.hpp"\n'
            '#include "temporal/span.hpp"\n'
            '#include "temporal/spanset.hpp"\n'

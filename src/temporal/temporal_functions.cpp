@@ -48,25 +48,6 @@
 
 namespace duckdb {
 
-static const alias_type_struct DUCKDB_ALIAS_TYPE_CATALOG[] = {
-    {(char*)"tint", T_TINT},
-    {(char*)"tbigint", T_TBIGINT},
-    {(char*)"tfloat", T_TFLOAT},
-    {(char*)"tbool", T_TBOOL},
-    {(char*)"ttext", T_TTEXT},
-    {(char*)"tgeompoint", T_TGEOMPOINT},
-    {(char*)"tgeogpoint", T_TGEOGPOINT},
-    {(char*)"tgeometry", T_TGEOMETRY}
-};
-
-MeosType TemporalHelpers::GetTemptypeFromAlias(const char *alias) {
-    for (size_t i = 0; i < sizeof(DUCKDB_ALIAS_TYPE_CATALOG) / sizeof(DUCKDB_ALIAS_TYPE_CATALOG[0]); i++) {
-        if (strcmp(alias, DUCKDB_ALIAS_TYPE_CATALOG[i].alias) == 0) {
-            return DUCKDB_ALIAS_TYPE_CATALOG[i].temptype;
-        }
-    }
-    throw InternalException("Unknown alias: " + std::string(alias));
-}
 
 bool TemporalFunctions::Blob_to_tstzspanset(Vector &source, Vector &result, idx_t count, CastParameters &parameters) {
     bool success = true;

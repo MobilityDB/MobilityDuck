@@ -32,7 +32,7 @@
 # Unbound surface (per upstream regression file):
 #
 # 051_stbox.test.sql
-#   stbox type. The basic type is registered in src/geo/stbox.cpp but
+#   stbox type. The basic type is registered by the generated entry unit but
 #   the wholesale tests in test/sql/stbox.test are currently skipped
 #   in MobilityDuck for DuckDB-1.4 signature reasons (see the existing
 #   tbox.test wholesale-skip header).

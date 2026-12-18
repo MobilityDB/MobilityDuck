@@ -40,13 +40,10 @@ namespace duckdb {
 
 // Temporal geographies — the geographic-coordinate-system counterpart to
 // `tgeometry`. Mirrors the `tgeometry` registration pattern (see
-// `src/geo/tgeometry.{hpp,cpp}` and `src/geo/tgeometry_ops.cpp`); the
-// MEOS C functions reached here are subtype-agnostic and shared between
-// the two types.
+// `src/include/geo/tgeometry.hpp`); the MEOS C functions reached here are
+// subtype-agnostic and shared between the two types.
 struct TGeographyTypes {
     #include "generated/tgeography_types_accessors.hpp"
-    static void RegisterScalarFunctions(ExtensionLoader &loader);
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

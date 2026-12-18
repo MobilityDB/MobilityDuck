@@ -43,15 +43,12 @@
 #include "geo/tgeogpoint.hpp"
 #include "duckdb.hpp"
 #include "geo/tgeometry.hpp"
-#include "geo/tgeometry_ops.hpp"
 #include "geo/tgeography.hpp"
-#include "geo/tgeography_ops.hpp"
 #include "pointcloud/pcschema.hpp"
 #include "pointcloud/tpcbox.hpp"
 #include "pointcloud/tpcpoint.hpp"
 #include "pointcloud/tpcpatch.hpp"
 #include "geo/tgeogpoint.hpp"
-#include "geo/tgeogpoint_ops.hpp"
 #include "quadbin/tquadbin.hpp"
 #include "s2cell/ts2cell.hpp"
 #include "raster/raquet.hpp"
@@ -313,29 +310,14 @@ static void LoadInternal(ExtensionLoader &loader) {
 	RegisterGeneratedTypes(loader);
 	TemporalTypes::RegisterCastFunctions(loader);
 
-	TboxType::RegisterCastFunctions(loader);
-	TboxType::RegisterScalarFunctions(loader);
 
-	StboxType::RegisterCastFunctions(loader);
-	StboxType::RegisterScalarFunctions(loader);
 
 	SpanTypes::RegisterTypes(loader);
 
-	TgeompointType::RegisterCastFunctions(loader);
-	TgeompointType::RegisterScalarFunctions(loader);
 
-	TgeogpointType::RegisterCastFunctions(loader);
-	TgeogpointType::RegisterScalarFunctions(loader);
 
-	TGeometryTypes::RegisterScalarFunctions(loader);
-	TGeometryTypes::RegisterCastFunctions(loader);
-	TGeometryOps::RegisterScalarFunctions(loader);
 
-	TGeographyTypes::RegisterScalarFunctions(loader);
-	TGeographyTypes::RegisterCastFunctions(loader);
-	TGeographyOps::RegisterScalarFunctions(loader);
 
-	TGeogpointOps::RegisterScalarFunctions(loader);
 
 	// What a point cloud value's pcid names, stated as rows of two tables a
 	// database holds, reaches the engine here (requires the MEOS POINTCLOUD
@@ -346,12 +328,8 @@ static void LoadInternal(ExtensionLoader &loader) {
 	TpcboxType::RegisterCastFunctions(loader);
 
 	// Extended temporal type tpcpoint (requires the MEOS POINTCLOUD module).
-	TPcpointTypes::RegisterCastFunctions(loader);
-	TPcpointTypes::RegisterScalarFunctions(loader);
 
 	// Extended temporal type tpcpatch (requires the MEOS POINTCLOUD module).
-	TPcpatchTypes::RegisterCastFunctions(loader);
-	TPcpatchTypes::RegisterScalarFunctions(loader);
 
 	SetTypes::RegisterTypes(loader);
 	SetTypes::RegisterCastFunctions(loader);
@@ -366,27 +344,19 @@ static void LoadInternal(ExtensionLoader &loader) {
 
 	// MEOS's raster: type registration and text casts are the hand layer, its
 	// function surface is generated.
-	RasterTypes::RegisterCastFunctions(loader);
 	// The boundary to DuckDB's raster extension (duckdb-raster): a raster from
 	// a tile, the datacube and the metadata of a raster, the statistics.
 	RasterBoundary::Register(loader);
 
 	// H3 cell index types (h3index/th3index). Type registration + casts are the
 	// hand layer; the H3 function surface is generated (no RegisterScalarFunctions).
-	H3indexTypes::RegisterCastFunctions(loader);
 
-	CbufferTypes::RegisterCastFunctions(loader);
-	NpointTypes::RegisterCastFunctions(loader);
 	PoseTypes::RegisterCastFunctions(loader);
 	// The temporal rigid geometry, after the pose type its base value is.
-	TrgeometryTypes::RegisterCastFunctions(loader);
 	// The pose chain, after the pose type its links are.
-	PosechainTypes::RegisterCastFunctions(loader);
 
 	SpansetTypes::RegisterTypes(loader);
 
-	TJsonbTypes::RegisterCastFunctions(loader);
-	TJsonbTypes::RegisterScalarFunctions(loader);
 
 	TRTreeModule::RegisterRTreeIndex(loader);
 	TRTreeModule::RegisterIndexScan(loader);

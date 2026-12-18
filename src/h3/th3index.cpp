@@ -55,10 +55,6 @@
 
 namespace duckdb {
 
-void H3indexTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-
-}
-
 namespace {
 
 inline Temporal *BlobToTemp(string_t blob) {

@@ -82,7 +82,4 @@ inline string_t TempToBlob(Vector &result, Temporal *t) {
  * Registration
  * ===================================================================== */
 
-void TrgeometryTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-}
-
 } // namespace duckdb

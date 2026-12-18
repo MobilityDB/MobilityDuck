@@ -45,7 +45,6 @@ namespace duckdb {
 struct RasterTypes {
     #include "generated/raster_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

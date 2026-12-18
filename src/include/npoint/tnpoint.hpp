@@ -52,7 +52,6 @@ namespace duckdb {
 struct NpointTypes {
     #include "generated/npoint_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

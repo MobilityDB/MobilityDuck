@@ -48,7 +48,6 @@ namespace duckdb {
 struct H3indexTypes {
     #include "generated/h3index_types_accessors.hpp"
 
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 } // namespace duckdb

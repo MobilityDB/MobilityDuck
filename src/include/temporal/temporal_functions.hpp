@@ -41,14 +41,6 @@ namespace duckdb {
 
 class ExtensionLoader;
 
-typedef struct {
-    char *alias;
-    MeosType temptype;
-} alias_type_struct;
-
-struct TemporalHelpers {
-    static MeosType GetTemptypeFromAlias(const char *alias);
-};
 
 struct TemporalFunctions {
     static bool Blob_to_tstzspanset(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
