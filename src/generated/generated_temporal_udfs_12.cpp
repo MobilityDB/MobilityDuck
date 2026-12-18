@@ -172,7 +172,7 @@ inline SizedString tpose_as_geopose_stream(const Temporal * p0, int p1) {
     char *s = ::tpose_as_geopose_stream(p0, p1, &size);
     return SizedString(s, size);
 }
-inline SizedString geopose_frame_name(int32_t p0) {
+inline SizedString geopose_frame_name(int32 p0) {
     size_t size = 0;
     char *s = ::geopose_frame_name(p0, &size);
     return SizedString(s, size);
@@ -887,7 +887,7 @@ inline Span * datespan_make_lower_inc_upper_inc(DateADT p0, DateADT p1) {
 inline Span * floatspan_make_lower_inc_upper_inc(double p0, double p1) {
     return ::floatspan_make(p0, p1, true, false);
 }
-inline Span * intspan_make_lower_inc_upper_inc(int p0, int p1) {
+inline Span * intspan_make_lower_inc_upper_inc(int32 p0, int32 p1) {
     return ::intspan_make(p0, p1, true, false);
 }
 inline Span * tstzspan_make_lower_inc_upper_inc(TimestampTz p0, TimestampTz p1) {
@@ -911,10 +911,10 @@ inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int 
 inline Span * floatspanset_bins_border_inc_vorigin(const SpanSet * p0, double p1, int * p2) {
     return ::floatspanset_bins(p0, p1, 0.0, true, p2);
 }
-inline Span * intspan_bins_border_inc_vorigin(const Span * p0, int p1, int * p2) {
+inline Span * intspan_bins_border_inc_vorigin(const Span * p0, int32 p1, int * p2) {
     return ::intspan_bins(p0, p1, 0, true, p2);
 }
-inline Span * intspanset_bins_border_inc_vorigin(const SpanSet * p0, int p1, int * p2) {
+inline Span * intspanset_bins_border_inc_vorigin(const SpanSet * p0, int32 p1, int * p2) {
     return ::intspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * tstzspan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
@@ -1046,25 +1046,25 @@ inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin(const TBox *
 inline TBox * tint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
     return ::tint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
 }
-inline Span * tint_value_bins_border_inc_vorigin(const Temporal * p0, int p1, int * p2) {
+inline Span * tint_value_bins_border_inc_vorigin(const Temporal * p0, int32 p1, int * p2) {
     return ::tint_value_bins(p0, p1, 0, true, p2);
 }
-inline TBox * tint_value_boxes_border_inc_vorigin(const Temporal * p0, int p1, int * p2) {
+inline TBox * tint_value_boxes_border_inc_vorigin(const Temporal * p0, int32 p1, int * p2) {
     return ::tint_value_boxes(p0, p1, 0, true, p2);
 }
-inline Temporal ** tint_value_split_border_inc_vorigin(const Temporal * p0, int p1, int ** p2, int * p3) {
+inline Temporal ** tint_value_split_border_inc_vorigin(const Temporal * p0, int32 p1, int32 ** p2, int * p3) {
     return ::tint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin(const Temporal * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
+inline TBox * tint_value_time_boxes_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
     return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int p1, const MeosInterval * p2, int * p3) {
+inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
     return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin(const Temporal * p0, int p1, const MeosInterval * p2, int p3, int ** p4, TimestampTz ** p5, int * p6) {
+inline Temporal ** tint_value_time_split_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
     return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int p1, const MeosInterval * p2, int ** p3, TimestampTz ** p4, int * p5) {
+inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
     return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
 }
 inline TBox * tintbox_value_tiles_border_inc_vorigin(const TBox * p0, int p1, int * p2) {
@@ -1106,25 +1106,25 @@ inline char * spatialset_as_ewkt_maxdd(const Set * p0) {
 inline Set * spatialset_transform_pipeline_is_forward_srid(const Set * p0, const char * p1) {
     return ::spatialset_transform_pipeline(p0, p1, 0, true);
 }
-inline STBox * stbox_make_geodetic_hasx_hasz_s_zmax_zmin(int32_t p0, double p1, double p2, double p3, double p4) {
+inline STBox * stbox_make_geodetic_hasx_hasz_s_zmax_zmin(int32 p0, double p1, double p2, double p3, double p4) {
     return ::stbox_make(true, false, false, p0, p1, p2, p3, p4, 0, 0, NULL);
 }
-inline STBox * stbox_make_geodetic_false_hasx_true_hasz_true_s_null(int32_t p0, double p1, double p2, double p3, double p4, double p5, double p6) {
+inline STBox * stbox_make_geodetic_false_hasx_true_hasz_true_s_null(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6) {
     return ::stbox_make(true, true, false, p0, p1, p2, p3, p4, p5, p6, NULL);
 }
 inline STBox * stbox_make_geodetic_hasx_hasz_srid_xmax_xmin_ymax_ymin_zmax_zmin(const Span * p0) {
     return ::stbox_make(false, false, false, 0, 0, 0, 0, 0, 0, 0, p0);
 }
-inline STBox * stbox_make_geodetic_hasx_hasz_zmax_zmin(int32_t p0, double p1, double p2, double p3, double p4, const Span * p5) {
+inline STBox * stbox_make_geodetic_hasx_hasz_zmax_zmin(int32 p0, double p1, double p2, double p3, double p4, const Span * p5) {
     return ::stbox_make(true, false, false, p0, p1, p2, p3, p4, 0, 0, p5);
 }
-inline STBox * stbox_make_geodetic_false_hasx_true_hasz_true(int32_t p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
+inline STBox * stbox_make_geodetic_false_hasx_true_hasz_true(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
     return ::stbox_make(true, true, false, p0, p1, p2, p3, p4, p5, p6, p7);
 }
-inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true_s_null(int32_t p0, double p1, double p2, double p3, double p4, double p5, double p6) {
+inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true_s_null(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6) {
     return ::stbox_make(true, true, true, p0, p1, p2, p3, p4, p5, p6, NULL);
 }
-inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true(int32_t p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
+inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
     return ::stbox_make(true, true, true, p0, p1, p2, p3, p4, p5, p6, p7);
 }
 inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
@@ -1133,7 +1133,7 @@ inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
 inline char * tspatial_as_ewkt_maxdd(const Temporal * p0) {
     return ::tspatial_as_ewkt(p0, 15);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32_t p2, int64 ** p3, int * p4) {
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32 p2, int64 ** p3, int * p4) {
     return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, p3, p4);
 }
 inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
@@ -5613,7 +5613,7 @@ static void Gen_intset_make(DataChunk &args, ExpressionState &, Vector &result) 
     UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(lv, result, args.size(),
         [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {
             int n = (int) le.length, got = 0;
-            int *arr = (int *) malloc(sizeof(int) * (n > 0 ? n : 1));
+            int32_t *arr = (int32_t *) malloc(sizeof(int32_t) * (n > 0 ? n : 1));
             for (int j = 0; j < n; j++, got++) {
                 if (!cv.RowIsValid(le.offset + j)) {
                     free(arr);
