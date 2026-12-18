@@ -99,3 +99,113 @@ statement error
 SELECT latLngToCell(CAST('POINT(4.35 50.85)' AS GEOMETRY('EPSG:3857')), 5);
 ----
 Only lon/lat coordinate systems are supported
+
+# ── the name of a coordinate reference system and its SRID ───────────────────
+
+# The SRID of a system is read from its authority and its code, in each form
+# the GeoJSON and MF-JSON representations and the published OGC standards write.
+query II
+SELECT name, srsSRID(name) FROM (VALUES ('EPSG:3857'),
+  ('urn:ogc:def:crs:EPSG::3857'), ('urn:ogc:def:crs:EPSG:9.9.1:3857'),
+  ('http://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('https://www.opengis.net/def/crs/EPSG/0/3857'),
+  ('http://www.opengis.net/def/crs/EPSG/9.9.1/3857'), ('[EPSG:3857]'),
+  ('ESRI:102001'), ('[ESRI:102001]'),
+  ('http://www.opengis.net/def/crs/ESRI/0/102001'),
+  ('OGC:CRS84'), ('[OGC:CRS84]'), ('urn:ogc:def:crs:OGC::CRS84'),
+  ('urn:ogc:def:crs:OGC:1.3:CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('https://www.opengis.net/def/crs/OGC/1.3/CRS84'),
+  ('http://www.opengis.net/def/crs/OGC/0/CRS84')) AS t(name);
+----
+EPSG:3857	3857
+urn:ogc:def:crs:EPSG::3857	3857
+urn:ogc:def:crs:EPSG:9.9.1:3857	3857
+http://www.opengis.net/def/crs/EPSG/0/3857	3857
+https://www.opengis.net/def/crs/EPSG/0/3857	3857
+http://www.opengis.net/def/crs/EPSG/9.9.1/3857	3857
+[EPSG:3857]	3857
+ESRI:102001	102001
+[ESRI:102001]	102001
+http://www.opengis.net/def/crs/ESRI/0/102001	102001
+OGC:CRS84	4326
+[OGC:CRS84]	4326
+urn:ogc:def:crs:OGC::CRS84	4326
+urn:ogc:def:crs:OGC:1.3:CRS84	4326
+http://www.opengis.net/def/crs/OGC/1.3/CRS84	4326
+https://www.opengis.net/def/crs/OGC/1.3/CRS84	4326
+http://www.opengis.net/def/crs/OGC/0/CRS84	4326
+
+# Any other name is refused: another dimension, case or authority, a code
+# absent from spatial_ref_sys, a URN without its version, and a bare code.
+statement error
+SELECT srsSRID('[OGC:CRS84h]');
+----
+Unknown coordinate reference system: [OGC:CRS84h]
+
+statement error
+SELECT srsSRID('epsg:3857');
+----
+Unknown coordinate reference system: epsg:3857
+
+statement error
+SELECT srsSRID('EPSG:999999');
+----
+Unknown coordinate reference system: EPSG:999999
+
+statement error
+SELECT srsSRID('urn:ogc:def:crs:EPSG:3857');
+----
+Unknown coordinate reference system: urn:ogc:def:crs:EPSG:3857
+
+statement error
+SELECT srsSRID('3857');
+----
+Unknown coordinate reference system: 3857
+
+# The names of the system of an SRID, the short one and the OGC URN, read
+# back as the SRID.
+query II
+SELECT sridSRS(3857, true), sridSRS(3857, false);
+----
+EPSG:3857	urn:ogc:def:crs:EPSG::3857
+
+query III
+SELECT srid, srsSRID(sridSRS(srid, true)) = srid,
+  srsSRID(sridSRS(srid, false)) = srid
+FROM (VALUES (4326), (3857), (3812), (2154), (4258), (4979), (25831),
+  (32631), (102001), (102003), (900913)) AS t(srid) ORDER BY srid;
+----
+2154	true	true
+3812	true	true
+3857	true	true
+4258	true	true
+4326	true	true
+4979	true	true
+25831	true	true
+32631	true	true
+102001	true	true
+102003	true	true
+900913	true	true
+
+statement error
+SELECT sridSRS(123456, true);
+----
+Cannot find SRID (123456) in spatial_ref_sys
+
+# The SRID of a geometry is the one its type states, 0 when it states none,
+# and a geometry is projected from that SRID; one stating none is refused.
+query II
+SELECT SRID('POINT(1 1)'::GEOMETRY), SRID(CAST('POINT(1 1)' AS GEOMETRY('EPSG:3857')));
+----
+0	3857
+
+query I
+SELECT asText([transform(CAST('POINT(4.35 50.85)' AS GEOMETRY('EPSG:4326')), 3857)], 3);
+----
+['POINT(484239.785 6594803.227)']
+
+statement error
+SELECT transform('POINT(4.35 50.85)'::GEOMETRY, 3857);
+----
+Input geometry has unknown (0) SRID

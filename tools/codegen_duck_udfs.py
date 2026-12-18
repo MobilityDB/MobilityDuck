@@ -6283,6 +6283,8 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   "meos_rgeo_accessor", "meos_quadbin_accessor",
                   # the boxes of a geometry: a geometry first operand reaches #shape_array
                   "meos_geo_base_bbox",
+                  # the coordinate reference systems of the SRIDs (srs_srid, srid_srs)
+                  "meos_geo_base_srid",
                   # the text of an array of geometries (geoarr_as_text, geoarr_as_ewkt)
                   "meos_geo_base_inout",
                   # the version of the MEOS the binding links (meos_version, meos_full_version)

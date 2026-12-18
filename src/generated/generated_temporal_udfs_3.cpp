@@ -1094,6 +1094,9 @@ inline GSERIALIZED * geo_scale_zfactor(const GSERIALIZED * p0, double p1, double
 inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, double p2) {
     return ::geo_translate(p0, p1, p2, 0);
 }
+inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
+    return ::geo_transform_pipeline(p0, p1, 0, true);
+}
 inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
     return ::line_interpolate_point(p0, p1, false);
 }
@@ -1267,6 +1270,184 @@ static void Gen_cbufferset_in(DataChunk &args, ExpressionState &, Vector &result
             Set *r = cbufferset_in(in.GetString().c_str());
             return SetToBlobN(result, r, mask, idx);
         });
+}
+
+
+// ===== @ingroup meos_geo_base_srid =====
+static void Gen_geo_set_srid(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = geo_set_srid(x0, in1[i]);
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_srid(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<int32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 1; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        int32_t r = geo_srid(x0);
+        free(x0);
+        out[i] = (int32_t) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_transform(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = geo_transform(x0, in1[i]);
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_transform_pipeline(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 4; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = geo_transform_pipeline(x0, in1[i].GetString().c_str(), in2[i], in3[i]);
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_transform_pipeline_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = geo_transform_pipeline(x0, in1[i].GetString().c_str(), in2[i], true);
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_transform_pipeline_is_forward_srid(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = geo_transform_pipeline_is_forward_srid(x0, in1[i].GetString().c_str());
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_srid_srs(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<int32_t, bool, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](int32_t a0, bool a1, ValidityMask &mask, idx_t idx) -> string_t {
+            const char * r = srid_srs(a0, a1);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return StringVector::AddString(result, r);
+        });
+}
+
+static void Gen_srs_srid(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<int32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        int32_t r = srs_srid(s0.c_str());
+        out[i] = (int32_t) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -3604,6 +3785,17 @@ void RegisterGenerated_meos_cbuffer_set_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("cbuffersetFromText", {LogicalType::VARCHAR}, SetTypes::cbufferset(), Gen_cbufferset_in));
     RegisterMeosFunction(loader, ScalarFunction("cbuffersetFromEWKT", {LogicalType::VARCHAR}, SetTypes::cbufferset(), Gen_cbufferset_in));
     RegisterMeosFunction(loader, ScalarFunction("cbufferset", {LogicalType::VARCHAR}, SetTypes::cbufferset(), Gen_cbufferset_in));
+}
+
+void RegisterGenerated_meos_geo_base_srid(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setSRID", {MobilityDuckGeometryType(), LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geo_set_srid));
+    RegisterMeosFunction(loader, ScalarFunction("SRID", {MobilityDuckGeometryType()}, LogicalType::INTEGER, Gen_geo_srid));
+    RegisterMeosFunction(loader, ScalarFunction("transform", {MobilityDuckGeometryType(), LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geo_transform));
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {MobilityDuckGeometryType(), LogicalType::VARCHAR, LogicalType::INTEGER, LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_geo_transform_pipeline));
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {MobilityDuckGeometryType(), LogicalType::VARCHAR, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geo_transform_pipeline_d));
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {MobilityDuckGeometryType(), LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geo_transform_pipeline_is_forward_srid));
+    RegisterMeosFunction(loader, ScalarFunction("sridSRS", {LogicalType::INTEGER, LogicalType::BOOLEAN}, LogicalType::VARCHAR, Gen_srid_srs));
+    RegisterMeosFunction(loader, ScalarFunction("srsSRID", {LogicalType::VARCHAR}, LogicalType::INTEGER, Gen_srs_srid));
 }
 
 void RegisterGenerated_meos_geo_box_accessor(ExtensionLoader &loader) {

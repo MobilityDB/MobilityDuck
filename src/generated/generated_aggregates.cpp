@@ -1095,6 +1095,9 @@ inline GSERIALIZED * geo_scale_zfactor(const GSERIALIZED * p0, double p1, double
 inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, double p2) {
     return ::geo_translate(p0, p1, p2, 0);
 }
+inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
+    return ::geo_transform_pipeline(p0, p1, 0, true);
+}
 inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
     return ::line_interpolate_point(p0, p1, false);
 }
