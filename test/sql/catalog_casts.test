@@ -107,6 +107,36 @@ SELECT TRY_CAST('abc' AS pose), TRY_CAST('abc' AS raquet);
 ----
 NULL	NULL
 
+# A point cloud box and a set of H3 cells read a text through their readers over text,
+# tpcboxFromText and h3indexsetFromText, which raise on a text that is none of them
+query II
+SELECT asText(CAST('TPCBOX(XT(((0,0),(10,10)),[2020-01-01, 2020-01-31]), 1)' AS tpcbox), 6) = asText(tpcboxFromText('TPCBOX(XT(((0,0),(10,10)),[2020-01-01, 2020-01-31]), 1)'), 6),
+  CAST('{8a2a1072b59ffff}' AS h3indexset) = h3indexsetFromText('{8a2a1072b59ffff}');
+----
+true	true
+
+statement error
+SELECT CAST('abc' AS tpcbox);
+----
+Missing prefix (GEOD)TPCBOX
+
+statement error
+SELECT CAST('abc' AS h3indexset);
+----
+Missing opening brace
+
+query II
+SELECT TRY_CAST('abc' AS tpcbox), TRY_CAST('abc' AS h3indexset);
+----
+NULL	NULL
+
+# A point cloud box reads back the hexadecimal WKB it writes
+query I
+SELECT asText(tpcboxFromHexWKB(asHexWKB(b)), 6) = asText(b, 6)
+FROM (SELECT 'TPCBOX(XT(((0,0),(10,10)),[2020-01-01, 2020-01-31]), 1)'::tpcbox AS b) t;
+----
+true
+
 # A text set reads a braced text as a set and any other text as the set of it, as MobilityDB
 # reads an untyped literal and casts a text (set(text))
 query II

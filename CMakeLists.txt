@@ -123,7 +123,6 @@ set(EXTENSION_SOURCES
     src/temporal/meos_collation.cpp
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
-    src/pointcloud/tpcbox.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
     src/temporal/temporal_blob.cpp

@@ -316,9 +316,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 
 
 
-	// Bounding box of a temporal point cloud (requires the MEOS POINTCLOUD module).
-	TpcboxType::RegisterCastFunctions(loader);
-
 	// Extended temporal type tpcpoint (requires the MEOS POINTCLOUD module).
 
 	// Extended temporal type tpcpatch (requires the MEOS POINTCLOUD module).
