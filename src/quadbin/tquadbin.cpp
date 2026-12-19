@@ -62,26 +62,6 @@ void QuadbinTypes::RegisterCastFunctions(ExtensionLoader &loader) {
         QuadbinFunctions::Quadbin_to_bigint_cast);
 }
 
-namespace {
-
-inline Temporal *BlobToTemp(string_t blob) {
-    size_t sz = blob.GetSize();
-    uint8_t *copy = (uint8_t *) malloc(sz);
-    memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Temporal *>(copy);
-}
-
-inline string_t TempToBlob(Vector &result, Temporal *t) {
-    if (!t) return string_t();
-    size_t sz = temporal_mem_size(t);
-    string_t out = StringVector::AddStringOrBlob(
-        result, string_t(reinterpret_cast<const char *>(t), sz));
-    free(t);
-    return out;
-}
-
-} // namespace
-
 /* =====================================================================
  * Bigint casts — the two MobilityDB declares (quadbin/350_quadbin.in.sql):
  * quadbin AS bigint WITHOUT FUNCTION, the same 64 bits read signed, and

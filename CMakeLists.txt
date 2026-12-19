@@ -124,7 +124,6 @@ set(EXTENSION_SOURCES
     src/temporal/meos_collation.cpp
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
-    src/temporal/span.cpp
     src/pointcloud/tpcbox.cpp
     src/quadbin/tquadbin.cpp
     src/s2cell/ts2cell.cpp
@@ -132,12 +131,7 @@ set(EXTENSION_SOURCES
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
     src/temporal/temporal_blob.cpp
-    src/h3/th3index.cpp
-    src/cbuffer/tcbuffer.cpp
-    src/npoint/tnpoint.cpp
     src/pose/tpose.cpp
-    src/rgeo/trgeometry.cpp
-    src/posechain/tposechain.cpp
     src/index/rtree_module.cpp
     src/index/rtree_index_create_physical.cpp
     src/index/rtree_index_scan.cpp

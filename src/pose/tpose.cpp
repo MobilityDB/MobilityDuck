@@ -58,14 +58,7 @@ namespace duckdb {
 namespace {
 
 /* pose is a varlena value: the stored BLOB holds the full varlena bytes, so
- * copy-in by the blob size and copy-out by VARSIZE. */
-inline Pose *BlobToPose(string_t blob) {
-    size_t sz = blob.GetSize();
-    void *copy = malloc(sz);
-    memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Pose *>(copy);
-}
-
+ * it is copied out by VARSIZE. */
 inline string_t PoseToBlob(Vector &result, Pose *p) {
     if (!p) return string_t();
     /* Pose is a 4-byte-header varlena (int32 vl_len_); VARSIZE reads it. */
@@ -73,22 +66,6 @@ inline string_t PoseToBlob(Vector &result, Pose *p) {
     string_t out = StringVector::AddStringOrBlob(
         result, string_t(reinterpret_cast<const char *>(p), sz));
     free(p);
-    return out;
-}
-
-inline Temporal *BlobToTemp(string_t blob) {
-    size_t sz = blob.GetSize();
-    uint8_t *copy = (uint8_t *) malloc(sz);
-    memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Temporal *>(copy);
-}
-
-inline string_t TempToBlob(Vector &result, Temporal *t) {
-    if (!t) return string_t();
-    size_t sz = temporal_mem_size(t);
-    string_t out = StringVector::AddStringOrBlob(
-        result, string_t(reinterpret_cast<const char *>(t), sz));
-    free(t);
     return out;
 }
 
