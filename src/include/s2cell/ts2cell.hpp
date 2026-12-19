@@ -38,22 +38,15 @@
 
 namespace duckdb {
 
-/* S2CELL is a 64-bit unsigned cell id (Google S2 spherical DGGS); surfaced as
- * BIGINT (signed reinterpretation is safe — equality and ordering care only
- * about the bit pattern).  TS2CELL is the temporal cell index, stored as a
- * Temporal* blob (BLOB).  Analogue of QUADBIN / TQUADBIN and H3INDEX /
- * TH3INDEX; its text form is the S2 hex token (47c3c3), which s2cell_in and
- * s2cell_out own. */
+/* S2CELL is a 64-bit unsigned cell id (Google S2 spherical DGGS), surfaced as
+ * UBIGINT: a cell of face 4 or 5 sets the top bit, which a signed type would
+ * order first.  TS2CELL is the temporal cell index, stored as a Temporal* blob
+ * (BLOB).  Analogue of QUADBIN / TQUADBIN and H3INDEX / TH3INDEX; its text
+ * form is the S2 hex token (47c3c3), which s2cell_in and s2cell_out own.  The
+ * types, their casts and their operation surface are generated from the
+ * MEOS-API catalog into src/generated/. */
 struct S2cellTypes {
     #include "generated/s2cell_types_accessors.hpp"
-
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-};
-
-struct S2cellFunctions {
-
-    /* Bigint casts — the 64 bits read signed, and a validated cell from a bigint */
-    static bool S2cell_to_bigint_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
 };
 
 } // namespace duckdb
