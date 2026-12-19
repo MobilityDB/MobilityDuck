@@ -5086,17 +5086,11 @@ def catalog_casts():
     type #CAST_TYPE does not name are left out, and of two casts DuckDB would hold as one pair the
     first is kept. DuckDB types a quoted literal as text, where PostgreSQL leaves it unknown and
     reads it with the type's input function, so the input function takes the pair from text, over
-    a cast MobilityDB declares from text (set(text), a set of the one value). A type MobilityDB
-    casts text to through another function than its reader takes neither: the binding reconciles
-    the two by hand (textset reads a braced text as a set and any other text as a set of it)."""
+    a cast MobilityDB declares from text through another function (set(text), a set of the one
+    value, which the function form keeps)."""
     out, seen = [], set()
-    from_text = {c["target"]: c["sqlFunction"]["name"] for c in CATALOG.get("sqlCasts") or []
-                 if c["source"] == "text" and "sqlFunction" in c}
     for typ in sorted(TEXT_READER):
         s, t = CAST_TYPE["text"], CAST_TYPE.get(typ)
-        if from_text.get(typ, TEXT_READER[typ]) != TEXT_READER[typ]:
-            seen.add((s, t))
-            continue
         if not t or (s, t) in seen:
             continue
         seen.add((s, t))

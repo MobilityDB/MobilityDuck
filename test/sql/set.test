@@ -87,8 +87,13 @@ SELECT CAST(DATE'2001-01-01' AS dateset);
 ----
 {2001-01-01}
 
-query I 
+statement error
 SELECT 'car'::TEXTSET;
+----
+Missing opening brace
+
+query I 
+SELECT set('car');
 ----
 {"car"}
 
