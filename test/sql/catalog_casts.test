@@ -83,6 +83,13 @@ SELECT TRY_CAST('abc' AS tint), TRY_CAST('abc' AS intset), TRY_CAST('abc' AS stb
 ----
 NULL	NULL	NULL
 
+# MobilityDB declares no cast from bytea, so a blob is no value of a MEOS type: its bytes are read
+# by the binary input of the type (tstzspansetFromBinary), which checks them
+statement error
+SELECT CAST('\x00\x01'::BLOB AS tstzspanset);
+----
+Unimplemented type for cast (BLOB -> tstzspanset)
+
 # A text set reads a braced text as a set and any other text as the set of it, as MobilityDB
 # reads an untyped literal and casts a text (set(text))
 query II

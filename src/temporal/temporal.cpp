@@ -31,7 +31,6 @@
 
 #include "common.hpp"
 #include "temporal/temporal.hpp"
-#include "temporal/temporal_functions.hpp"
 #include "temporal/spanset.hpp"
 #include "temporal/tbox.hpp"
 #include "temporal/set.hpp"
@@ -64,14 +63,6 @@ const std::vector<LogicalType> &TemporalTypes::AllTypes() {
         ttext()
     };
     return types;
-}
-
-void TemporalTypes::RegisterCastFunctions(ExtensionLoader &loader) {
-    RegisterMeosCastFunction(loader,
-        LogicalType::BLOB,
-        SpansetTypes::tstzspanset(),
-        TemporalFunctions::Blob_to_tstzspanset
-    );
 }
 
 } // namespace duckdb

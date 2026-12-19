@@ -120,7 +120,6 @@ set(EXTENSION_SOURCES
     src/generated/generated_temporal_covering.cpp
     src/generated/generated_aggregates.cpp
     src/temporal/temporal.cpp
-    src/temporal/temporal_functions.cpp
     src/temporal/meos_collation.cpp
     src/temporal/set.cpp
     src/temporal/set_functions.cpp

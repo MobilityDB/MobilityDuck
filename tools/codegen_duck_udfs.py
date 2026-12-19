@@ -6704,8 +6704,7 @@ def ctor_arg_slot(a, acc):
     if a == "float":     return "LogicalType::DOUBLE"
     return acc                                  # the temporal operand itself
 
-# The Gen_<fn> body per kind, transcribed from the proven hand impls
-# (src/temporal/temporal_functions.cpp: Temporal_to_t*, Tsequence(set)_constructor). The transforms
+# The Gen_<fn> body per kind. The transforms
 # read an optional VARCHAR interp from data[1]; the array makes marshal the LIST child into a fresh
 # Temporal** (ListToTemporalArr), reinterpret to TInstant**/TSequence**, call the MEOS kernel, and
 # free. Without an interpolation the array makes take the default of the instants' type, linear
@@ -9954,7 +9953,6 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "duckdb_version_compat.hpp"\n'  # MobilityDuckGeometryType()
            '#include "common.hpp"\n'
            '#include "temporal/temporal.hpp"\n'
-           '#include "temporal/temporal_functions.hpp"\n'
            '#include "temporal/set.hpp"\n'
            '#include "temporal/span.hpp"\n'
            '#include "temporal/spanset.hpp"\n'
