@@ -125,7 +125,6 @@ set(EXTENSION_SOURCES
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
     src/temporal/span.cpp
-    src/pointcloud/pcschema.cpp
     src/pointcloud/tpcbox.cpp
     src/quadbin/tquadbin.cpp
     src/s2cell/ts2cell.cpp
