@@ -3541,6 +3541,79 @@ static void Gen_meos_pc_schema_ndims(DataChunk &args, ExpressionState &, Vector 
         });
 }
 
+static void Gen_meos_pc_schema_register_dims(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = ListVector::GetData(args.data[3]);
+    auto &ch3 = ListVector::GetEntry(args.data[3]);
+    ch3.Flatten(ListVector::GetListSize(args.data[3]));
+    auto &ch3v = FlatVector::Validity(ch3);
+    auto &se3 = StructVector::GetEntries(ch3);
+    auto sf3_0 = FlatVector::GetData<string_t>(*se3[0]);
+    auto &sf3_0v = FlatVector::Validity(*se3[0]);
+    auto sf3_1 = FlatVector::GetData<string_t>(*se3[1]);
+    auto &sf3_1v = FlatVector::Validity(*se3[1]);
+    auto sf3_2 = FlatVector::GetData<int32_t>(*se3[2]);
+    auto &sf3_2v = FlatVector::Validity(*se3[2]);
+    auto sf3_3 = FlatVector::GetData<string_t>(*se3[3]);
+    auto &sf3_3v = FlatVector::Validity(*se3[3]);
+    auto sf3_4 = FlatVector::GetData<double>(*se3[4]);
+    auto &sf3_4v = FlatVector::Validity(*se3[4]);
+    auto sf3_5 = FlatVector::GetData<double>(*se3[5]);
+    auto &sf3_5v = FlatVector::Validity(*se3[5]);
+    auto sf3_6 = FlatVector::GetData<bool>(*se3[6]);
+    auto &sf3_6v = FlatVector::Validity(*se3[6]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s2 = in2[i].GetString();
+        const list_entry_t le3 = in3[i];
+        vector<PCDimensionSpec> v3(le3.length);
+        vector<std::string> t3_0(le3.length);
+        vector<std::string> t3_1(le3.length);
+        vector<std::string> t3_3(le3.length);
+        for (idx_t e = 0; e < le3.length; e++) {
+            if (!ch3v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("null array element not allowed in this context");
+            if (!sf3_0v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field dim_name is NULL");
+            t3_0[e] = sf3_0[le3.offset + e].GetString();
+            v3[e].name = t3_0[e].c_str();
+            if (sf3_1v.RowIsValid(le3.offset + e)) {
+                t3_1[e] = sf3_1[le3.offset + e].GetString();
+                v3[e].description = t3_1[e].c_str();
+            }
+            if (!sf3_2v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field dim_no is NULL");
+            v3[e].position = sf3_2[le3.offset + e];
+            if (!sf3_3v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field interpretation is NULL");
+            t3_3[e] = sf3_3[le3.offset + e].GetString();
+            v3[e].interpretation = t3_3[e].c_str();
+            if (!sf3_4v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field dim_scale is NULL");
+            v3[e].scale = sf3_4[le3.offset + e];
+            if (!sf3_5v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field dim_offset is NULL");
+            v3[e].offset = sf3_5[le3.offset + e];
+            if (!sf3_6v.RowIsValid(le3.offset + e))
+                throw InvalidInputException("PCDimensionSpec: field active is NULL");
+            v3[e].active = sf3_6[le3.offset + e];
+        }
+        bool r = meos_pc_schema_register_dims(static_cast<uint32_t>(in0[i]), in1[i], s2.c_str(), v3.data(), (int) le3.length);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_pose_restrict =====
 static void Gen_tpose_at_geom(DataChunk &args, ExpressionState &, Vector &result) {
@@ -5455,6 +5528,7 @@ void RegisterGenerated_meos_pointcloud_schema_cache(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("pointCloudSchemaSRID", {LogicalType::INTEGER}, LogicalType::INTEGER, Gen_meos_pc_schema_srid));
     RegisterMeosFunction(loader, ScalarFunction("pointCloudSchemaCompression", {LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_meos_pc_schema_compression));
     RegisterMeosFunction(loader, ScalarFunction("pointCloudSchemaNDims", {LogicalType::INTEGER}, LogicalType::INTEGER, Gen_meos_pc_schema_ndims));
+    RegisterMeosFunction(loader, ScalarFunction("pointCloudSchemaRegister", {LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::VARCHAR, LogicalType::LIST(LogicalType::STRUCT({{"dim_name", LogicalType(LogicalType::VARCHAR)}, {"description", LogicalType(LogicalType::VARCHAR)}, {"dim_no", LogicalType(LogicalType::INTEGER)}, {"interpretation", LogicalType(LogicalType::VARCHAR)}, {"dim_scale", LogicalType(LogicalType::DOUBLE)}, {"dim_offset", LogicalType(LogicalType::DOUBLE)}, {"active", LogicalType(LogicalType::BOOLEAN)}}))}, LogicalType::BOOLEAN, Gen_meos_pc_schema_register_dims));
 }
 
 void RegisterGenerated_meos_pose_restrict(ExtensionLoader &loader) {

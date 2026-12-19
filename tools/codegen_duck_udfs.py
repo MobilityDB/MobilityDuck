@@ -6472,10 +6472,6 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
 # (clusterKMeans, clusterDBSCAN, clusterIntersecting, clusterWithin) answer an array, of integers
 # or of geometries, with its count through an out-parameter, which no shape returns from an
 # array of geometries; no hand registration answers them either.
-# pointCloudSchemaRegister: MobilityDB declares no SQL function of the name, a schema being the
-# rows of its tables pointcloud_schemas and pointcloud_dimensions, so the catalog states no
-# signature for meos_pc_schema_register_dims, whose dimensions are an array of PCDimensionSpec
-# with its count; src/pointcloud/pcschema.cpp keeps it.
 # setValues reads its values as a two-dimensional array whose dimensions give the width and height
 # of the block, which no SQL argument of its signature fills, so the catalog places none of
 # raster_set_values's C parameters width, height and noset; the JVM surfaces leave it out too.
@@ -6485,7 +6481,6 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
 # of geometries (geoarr_as_text, geoarr_as_ewkt), which neither answers.
 RETIRE_UNCOVERED_OK = {"unnest", "box2d", "box3d", "stboxX",
                        "clusterKMeans", "clusterDBSCAN", "clusterIntersecting", "clusterWithin",
-                       "pointCloudSchemaRegister",
                        "setValues",
                        "asGeoJSON", "geometryFromText", "geographyFromText",
                        "geometryFromBinary", "geographyFromBinary", "geometryFromHexWKB",
@@ -7581,6 +7576,59 @@ def sig_call_block(byname, layout, t, k):
                 cpp="list_entry_t", elem_cpp=cpp, decl=decl, body=body, pre=decl + body,
                 post=[], cexpr=cexpr)
 
+def sig_call_struct_rows(byname, layout, t, k):
+    """The marshalling of SQL argument `k`, an array of rows of the structure the C parameter its
+    `inputShape` `layout` names as `values` points to (#attach_declared_signatures of MEOS-API),
+    into that array and the parameter `count` names: a LIST(STRUCT) whose keys are the fields'
+    `sqlName`, in the order the header declares them, each field read as #struct_row reads one,
+    a string held in a std::string the call outlives. A NULL field the catalog states `nullable`
+    passes the null pointer; any other is refused, as the NOT NULL column of the table the row
+    stands for refuses it (MobilityDB's pointcloud_dimensions). None when a field states no
+    `sqlName` or has a type no field reader takes."""
+    vp, cnt = byname.get(layout.get("values")), layout.get("count")
+    if vp is None or not cnt or not t.endswith("[]") or set(layout) - {"values", "count"}:
+        return None
+    rb = base(vp["canonical"])
+    flds = (STRUCTS.get(rb) or {}).get("fields")
+    if rb != t[:-2] or norm(vp["canonical"]).count("*") != 1 or not flds:
+        return None
+    members, fields, store, reads = [], [], [], []
+    for j, fl in enumerate(flds):
+        c, key = field_canonical(rb, fl), fl.get("sqlName")
+        if not key:
+            return None
+        if c == "char *":
+            dt, cpp = "LogicalType::VARCHAR", "string_t"
+            store.append("vector<std::string> t%d_%d(le%d.length);" % (k, j, k))
+            value = "t%d_%d[e].c_str()" % (k, j)
+            read = ["t%d_%d[e] = sf%d_%d[le%d.offset + e].GetString();" % (k, j, k, j, k)]
+        elif c in STRUCT_FIELD:
+            dt, cpp = STRUCT_FIELD[c]
+            value = "sf%d_%d[le%d.offset + e]" % (k, j, k)
+            read = []
+        else:
+            return None
+        members.append('{"%s", LogicalType(%s)}' % (key, dt))
+        fields.append((fl["name"], cpp))
+        valid = "sf%d_%dv.RowIsValid(le%d.offset + e)" % (k, j, k)
+        if fl.get("nullable"):
+            reads += ["if (%s) {" % valid] + ["    " + x for x in read] + [
+                "    v%d[e].%s = %s;" % (k, fl["name"], value), "}"]
+        else:
+            reads += ["if (!%s)" % valid,
+                      "    throw InvalidInputException(\"%s: field %s is NULL\");" % (t[:-2], key)]
+            reads += read + ["v%d[e].%s = %s;" % (k, fl["name"], value)]
+    pre = (["const list_entry_t le%d = in%d[i];" % (k, k),
+            "vector<%s> v%d(le%d.length);" % (rb, k, k)] + store +
+           ["for (idx_t e = 0; e < le%d.length; e++) {" % k] +
+           ["    if (!ch%dv.RowIsValid(le%d.offset + e))" % (k, k),
+            "        throw InvalidInputException(\"null array element not allowed in this "
+            "context\");"] +
+           ["    " + x for x in reads] + ["}"])
+    return dict(kind="structlist", dt="LogicalType::LIST(LogicalType::STRUCT({%s}))"
+                % ", ".join(members), cpp="list_entry_t", fields=fields, pre=pre, post=[],
+                cexpr={vp["name"]: "v%d.data()" % k, cnt: "(int) le%d.length" % k})
+
 def sig_call_arg(f, p, t, k, arrays, lenp):
     """The marshalling of SQL argument `k`, declared as SQL type `t`, into C parameter `p` (and, for
     a pointer and length pair, into the length parameter `lenp`): a dict with the DuckDB type `dt`,
@@ -7749,6 +7797,11 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         dt, cpp, ex = SCALAR_ARG[b]
         return dict(kind="byval", dt=dt, cpp=cpp, pre=[], post=[],
                     cexpr={p["name"]: ex.replace("a2", v)})
+    # an unsigned 32-bit parameter a signature declares integer, as the scalar shapes read one
+    # (#static_cell_arg): the pcid of meos_pc_schema_register_dims
+    if b == "uint32_t" and t == "integer":
+        return dict(kind="byval", dt="LogicalType::INTEGER", cpp="int32_t", pre=[], post=[],
+                    cexpr={p["name"]: "static_cast<uint32_t>(%s)" % v})
     return None
 
 # The SRID of a value a #shape_sig_call geometry argument is read against, by its C base type
@@ -8261,7 +8314,9 @@ def shape_sig_call(f):
         args = []
         for k, (nm, t) in enumerate(zip(order, s["args"])):
             if k in blocks:
-                args.append(sig_call_block(byname, blocks[k], t, k)
+                # a block of numbers or booleans, else an array of rows of a structure
+                args.append((sig_call_block(byname, blocks[k], t, k)
+                             or sig_call_struct_rows(byname, blocks[k], t, k))
                             if blocks[k].get("values") == nm else None)
                 continue
             lenp = byname.get((arrays.get(nm) or {}).get("lengthFrom", {}).get("name", ""))
@@ -8445,6 +8500,17 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
                   f"    gc{k}.Flatten(ListVector::GetListSize(ch{k}));",
                   f"    auto gc{k}d = FlatVector::GetData<{a['elem_cpp']}>(gc{k});",
                   f"    auto &gc{k}v = FlatVector::Validity(gc{k});"]
+        elif a["kind"] == "structlist":
+            # the rows of an array of a structure and the children of their fields
+            # (#sig_call_struct_rows)
+            L += [f"    auto in{k} = ListVector::GetData(args.data[{k}]);",
+                  f"    auto &ch{k} = ListVector::GetEntry(args.data[{k}]);",
+                  f"    ch{k}.Flatten(ListVector::GetListSize(args.data[{k}]));",
+                  f"    auto &ch{k}v = FlatVector::Validity(ch{k});",
+                  f"    auto &se{k} = StructVector::GetEntries(ch{k});"]
+            for j, (_fl, cpp) in enumerate(a["fields"]):
+                L += [f"    auto sf{k}_{j} = FlatVector::GetData<{cpp}>(*se{k}[{j}]);",
+                      f"    auto &sf{k}_{j}v = FlatVector::Validity(*se{k}[{j}]);"]
         elif a["kind"] == "struct":
             # the children of a row of the fields of a structure (#struct_row)
             L.append(f"    auto &se{k} = StructVector::GetEntries(args.data[{k}]);")

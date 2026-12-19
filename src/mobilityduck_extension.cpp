@@ -44,7 +44,6 @@
 #include "duckdb.hpp"
 #include "geo/tgeometry.hpp"
 #include "geo/tgeography.hpp"
-#include "pointcloud/pcschema.hpp"
 #include "pointcloud/tpcbox.hpp"
 #include "pointcloud/tpcpoint.hpp"
 #include "pointcloud/tpcpatch.hpp"
@@ -318,11 +317,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 
 
 
-
-	// What a point cloud value's pcid names, stated as rows of two tables a
-	// database holds, reaches the engine here (requires the MEOS POINTCLOUD
-	// module), so a coordinate of such a value is answerable.
-	PcschemaFunctions::RegisterScalarFunctions(loader);
 
 	// Bounding box of a temporal point cloud (requires the MEOS POINTCLOUD module).
 	TpcboxType::RegisterCastFunctions(loader);

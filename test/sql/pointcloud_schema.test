@@ -57,6 +57,17 @@ GROUP BY s.pcid, s.srid, s.compression;
 ----
 true
 
+# A dimension stating no interpretation is refused, as the NOT NULL column of
+# MobilityDB's pointcloud_dimensions refuses the row; only its description may
+# be NULL, as the rows above state it.
+statement error
+SELECT pointCloudSchemaRegister(98, 4326, 'none',
+         [{'dim_no': 1, 'dim_name': 'X', 'interpretation': NULL::VARCHAR,
+           'dim_scale': 1.0, 'dim_offset': 0.0, 'active': true,
+           'description': NULL::VARCHAR}]);
+----
+PCDimensionSpec: field interpretation is NULL
+
 # The MF-JSON form decodes the coordinates through the schema and names the
 # reference system the schema states, so it is what proves the registration
 # took.
