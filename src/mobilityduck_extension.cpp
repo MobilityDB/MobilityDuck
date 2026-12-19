@@ -326,12 +326,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	SetTypes::RegisterTypes(loader);
 	SetTypes::RegisterCastFunctions(loader);
 
-	// Raster tiles addressed by a QUADBIN cell; registered after the quadbin,
-	// tgeompoint and stbox types its surface refers to.
-	RaquetTypes::RegisterCastFunctions(loader);
-
-	// MEOS's raster: type registration and text casts are the hand layer, its
-	// function surface is generated.
 	// The boundary to DuckDB's raster extension (duckdb-raster): a raster from
 	// a tile, the datacube and the metadata of a raster, the statistics.
 	RasterBoundary::Register(loader);
@@ -339,7 +333,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	// H3 cell index types (h3index/th3index). Type registration + casts are the
 	// hand layer; the H3 function surface is generated (no RegisterScalarFunctions).
 
-	PoseTypes::RegisterCastFunctions(loader);
 	// The temporal rigid geometry, after the pose type its base value is.
 	// The pose chain, after the pose type its links are.
 
