@@ -83,6 +83,23 @@ SELECT TRY_CAST('abc' AS tint), TRY_CAST('abc' AS intset), TRY_CAST('abc' AS stb
 ----
 NULL	NULL	NULL
 
+# A pose and a raster tile read a text through their input functions, pose_in and raquet_in,
+# which raise on a text that is none of them
+statement error
+SELECT CAST('abc' AS pose);
+----
+Missing prefix 'Pose'
+
+statement error
+SELECT CAST('abc' AS raquet);
+----
+Invalid hex string
+
+query II
+SELECT TRY_CAST('abc' AS pose), TRY_CAST('abc' AS raquet);
+----
+NULL	NULL
+
 # A text set reads a braced text as a set and any other text as the set of it, as MobilityDB
 # reads an untyped literal and casts a text (set(text))
 query II

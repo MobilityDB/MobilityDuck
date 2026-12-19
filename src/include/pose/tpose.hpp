@@ -41,18 +41,10 @@ namespace duckdb {
 /* pose is a rigid-body placement (a position and an orientation); a varlena
  * value surfaced as a BLOB.  tpose is its temporal counterpart, stored as a
  * Temporal* blob.  Canonical names per meos_catalog.c ([T_POSE]="pose",
- * [T_TPOSE]="tpose").  This binding registers only the type + text I/O
- * boundary; the operation surface (constructors, accessors, predicates,
- * distance, …) is generated from the MEOS-API catalog into src/generated/. */
+ * [T_TPOSE]="tpose").  The types, their casts and their operation surface
+ * are generated from the MEOS-API catalog into src/generated/. */
 struct PoseTypes {
     #include "generated/pose_types_accessors.hpp"
-
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-};
-
-struct PoseFunctions {
-    /* In/out — static pose value */
-    static bool Pose_in_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
 };
 
 } // namespace duckdb

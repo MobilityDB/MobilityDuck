@@ -5187,8 +5187,11 @@ def host_text_io():
     of pgPointcloud, raster of PostGIS raster). The catalog's typeEncodings names the text reader
     and writer of its C type (`in`, `out`) and the value each further argument takes (`in_aux`,
     `out_aux`), as #_struct_text_io and #_io_args of MEOS.NET's tools/codegen.py read them; a
-    reader or writer with an argument no default answers is left out, as they leave it."""
+    reader or writer with an argument no default answers is left out, as they leave it. A type
+    whose input function has no signature over text (#TEXT_READER), pose and raquet, reads a text
+    through its input function itself, as PostgreSQL reads a literal of the type."""
     has_in = {t for ts in INPUT_OF.values() for t in ts}
+    input_fn = {t: fn for fn, ts in INPUT_OF.items() for t in ts}
     has_out = {s for s, *_ in OUTPUT_OF}
     encodings = CATALOG.get("typeEncodings") or {}
     fns = {f["name"]: f for f in CATALOG["functions"]}
@@ -5205,13 +5208,20 @@ def host_text_io():
 
     out = []
     for t, cls, _ in own_types(CATALOG):
-        if t in has_in and t in has_out:
+        if t in has_in and t in has_out and t in TEXT_READER:
             continue
         c = CATALOG["sqlTypes"][t]["cType"]
         enc = encodings.get(c) or {}
-        rargs = args(enc["in"], enc.get("in_aux")) if t not in has_in and enc.get("in") else None
+        if t not in has_in:
+            reader = enc.get("in")
+            rargs = args(reader, enc.get("in_aux")) if reader else None
+        elif t not in TEXT_READER:
+            reader = input_fn[t]
+            rargs = args(reader, [])
+        else:
+            reader, rargs = None, None
         wargs = args(enc["out"], enc.get("out_aux")) if t not in has_out and enc.get("out") else None
-        out.append(("%s::%s()" % (cls, t), t, c, enc.get("in") if rargs is not None else None,
+        out.append(("%s::%s()" % (cls, t), t, c, reader if rargs is not None else None,
                     enc.get("out") if wargs is not None else None, rargs, wargs))
     return out
 

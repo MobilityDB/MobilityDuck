@@ -3752,6 +3752,22 @@ static void Gen_cast_out_pcpoint_hex_out_15(DataChunk &args, ExpressionState &, 
             return TakeCString(result, r);
         });
 }
+static void Gen_cast_in_pose_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Pose *r = ::pose_in(in.GetString().c_str());
+            return PoseToBlobN(result, r, mask, idx);
+        });
+}
+static void Gen_cast_in_raquet_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Raquet *r = ::raquet_in(in.GetString().c_str());
+            return RaquetToBlobN(result, r, mask, idx);
+        });
+}
 static void Gen_cast_in_raster_from_hexwkb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
@@ -4230,6 +4246,8 @@ void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {
     RegisterScalarCast(loader, TPcpatchTypes::pcpatch(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_pcpatch_hex_out_15));  // pcpatch -> text
     RegisterScalarCast(loader, LogicalType::VARCHAR, TPcpointTypes::pcpoint(), Gen_cast_in_pcpoint_hex_in);  // text -> pcpoint
     RegisterScalarCast(loader, TPcpointTypes::pcpoint(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_pcpoint_hex_out_15));  // pcpoint -> text
+    RegisterScalarCast(loader, LogicalType::VARCHAR, PoseTypes::pose(), Gen_cast_in_pose_in);  // text -> pose
+    RegisterScalarCast(loader, LogicalType::VARCHAR, RaquetTypes::raquet(), Gen_cast_in_raquet_in);  // text -> raquet
     RegisterScalarCast(loader, LogicalType::VARCHAR, RasterTypes::raster(), Gen_cast_in_raster_from_hexwkb);  // text -> raster
     RegisterScalarCast(loader, RasterTypes::raster(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_raster_as_hexwkb_0));  // raster -> text
 }
