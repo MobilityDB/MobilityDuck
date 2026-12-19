@@ -44,19 +44,11 @@ namespace duckdb {
  * and never overlap, which is what separates it from a plain stbox.
  *
  * It is a fixed-layout value surfaced as a BLOB, the same shape as stbox and
- * tbox. Only the type registration and the text I/O boundary are hand-written
- * here; the operation surface is generated from the MEOS-API catalog into
- * src/generated/.
+ * tbox. The type, its casts and its operation surface are generated from the
+ * MEOS-API catalog into src/generated/.
  */
 struct TpcboxType {
     #include "generated/tpcbox_type_accessors.hpp"
-
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-};
-
-struct TpcboxFunctions {
-    static bool Tpcbox_in_cast(Vector &source, Vector &result, idx_t count,
-                               CastParameters &parameters);
 };
 
 } // namespace duckdb

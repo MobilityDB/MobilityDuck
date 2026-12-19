@@ -6322,6 +6322,10 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   # the containers the group parses (#container_from_text, #container_wkb,
                   # #container_from_wkb)
                   "meos_setspan_inout",
+                  # the I/O of the point cloud boxes and of the sets of H3 cells: the readers over
+                  # text (tpcboxFromText, h3indexsetFromText) the cast from text runs
+                  # (#catalog_casts)
+                  "meos_pointcloud_box_inout", "meos_h3_set_inout",
                   # the accessors of the rigid geometries and the quadbin cells
                   "meos_rgeo_accessor", "meos_quadbin_accessor",
                   # the boxes of a geometry: a geometry first operand reaches #shape_array

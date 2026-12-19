@@ -5600,6 +5600,8 @@ void RegisterGenerated_meos_h3_base_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_h3_set_inout(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("h3indexsetFromText", {LogicalType::VARCHAR}, SetTypes::h3indexset(), Gen_h3indexset_in));
+    RegisterMeosFunction(loader, ScalarFunction("h3indexsetFromEWKT", {LogicalType::VARCHAR}, SetTypes::h3indexset(), Gen_h3indexset_in));
     RegisterMeosFunction(loader, ScalarFunction("h3indexset", {LogicalType::VARCHAR}, SetTypes::h3indexset(), Gen_h3indexset_in));
 }
 

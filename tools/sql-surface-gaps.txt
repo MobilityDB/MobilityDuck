@@ -88,7 +88,6 @@ splitEachNTpcboxes	arg:int *: tpointcloud_split_each_n_tpcboxes
 splitNTpcboxes	arg:int *: tpointcloud_split_n_tpcboxes
 startPose	not emitted: posechain_start_pose
 touches	arg:GSERIALIZED *: geo_touches
-tpcboxFromHexWKB	not emitted: tpcbox_from_hexwkb
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX	not emitted: tpcbox_make
 tpcboxes	arg:int *: tpointcloud_tpcboxes
