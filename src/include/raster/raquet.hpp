@@ -41,18 +41,13 @@ namespace duckdb {
 /* RAQUET is a Web-Mercator raster tile addressed by a CARTO QUADBIN cell: the
  * tile carries its pixel band plus the metadata (cell, width, height, pixel
  * type, nodata) needed to georeference it, and its geotransform is derived
- * from the cell.  It is surfaced as a BLOB holding the MEOS WKB serialisation
- * of the tile, the same wire form its text representation hex-encodes, so the
- * value round-trips through Parquet and through the VARCHAR casts. */
+ * from the cell.  It is surfaced as a BLOB holding the memory image of the
+ * tile (raquet_copy, raquet_mem_size), as the catalog's sqlTypes state it; its
+ * text form is the hex-encoded WKB that raquet_in reads and raquet_out writes.
+ * The type, its casts and its operation surface are generated from the
+ * MEOS-API catalog into src/generated/. */
 struct RaquetTypes {
     #include "generated/raquet_types_accessors.hpp"
-
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-};
-
-struct RaquetFunctions {
-    /* In/out */
-    static bool Raquet_in_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
 };
 
 } // namespace duckdb

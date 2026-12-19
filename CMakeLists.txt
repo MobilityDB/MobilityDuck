@@ -124,11 +124,9 @@ set(EXTENSION_SOURCES
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
     src/pointcloud/tpcbox.cpp
-    src/raster/raquet.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
     src/temporal/temporal_blob.cpp
-    src/pose/tpose.cpp
     src/index/rtree_module.cpp
     src/index/rtree_index_create_physical.cpp
     src/index/rtree_index_scan.cpp
