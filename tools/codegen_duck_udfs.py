@@ -5175,9 +5175,42 @@ def output_casts_unit():
     hio_bodies, hio_regs = host_text_casts()
     for ex, body in hio_bodies.items():
         bodies.setdefault(ex, body)
+    bin_bodies, bin_regs = binary_casts()
+    for ex, body in bin_bodies.items():
+        bodies.setdefault(ex, body)
     return ("".join(bodies.values()),
             "void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {\n" + "".join(regs)
-            + "".join(hio_regs) + "}\n")
+            + "".join(hio_regs) + "".join(bin_regs) + "}\n")
+
+# The C++ value of a DuckDB integer storage a binary cast reads or writes
+BINARY_CAST_CPP = {"UBIGINT": "uint64_t", "BIGINT": "int64_t"}
+
+def binary_casts():
+    """({executor: body}, [registration]) of the casts the catalog's sqlCasts declare without a
+    function (`binary`), each reading the bits of its source as its target, as PostgreSQL's CREATE
+    CAST ... WITHOUT FUNCTION does: those MobilityDB declares from a cell to bigint, the 64 bits of
+    the cell, stored as a UBIGINT (#own_types), read signed. The cast is explicit, as every cast of
+    #catalog_casts is. A binary cast between storages this binding does not hold as one integer
+    of 64 bits stops the generation, since reading its bits needs a rule no catalog field states."""
+    storage = {t: p for t, _, p in own_types(CATALOG)}
+    storage["bigint"] = "BIGINT"
+    bodies, regs = {}, []
+    for c in CATALOG.get("sqlCasts") or []:
+        if not c.get("binary"):
+            continue
+        s, t = c["source"], c["target"]
+        cs, ct = BINARY_CAST_CPP.get(storage.get(s)), BINARY_CAST_CPP.get(storage.get(t))
+        if not cs or not ct:
+            raise SystemExit("binary cast %s -> %s: storages %s, %s are not 64-bit integers"
+                             % (s, t, storage.get(s), storage.get(t)))
+        ex = "Gen_cast_binary_%s_%s" % (s, t)
+        bodies[ex] = (f"static void {ex}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
+                      f"    EnsureMeosThreadInitialized();\n"
+                      f"    UnaryExecutor::Execute<{cs}, {ct}>(args.data[0], result, args.size(),\n"
+                      f"        []({cs} v) -> {ct} {{ return static_cast<{ct}>(v); }});\n}}\n")
+        regs.append("    RegisterScalarCast(loader, %s, %s, %s);  // %s -> %s\n"
+                    % (CAST_TYPE[s], CAST_TYPE[t], ex, s, t))
+    return bodies, regs
 
 def host_text_io():
     """[(accessor, SQL type, C type, reader, writer, reader arguments, writer arguments)] of each
@@ -7273,8 +7306,7 @@ def emit_baseval_scalar(f, bb, rb):
 # type is the catalog's own sqlSignatures, which spell each position in the SQL type MobilityDB
 # declares -- `cellToParent(quadbin, integer)` -- so this shape reads every argument and the result
 # from the signature and the C parameter list together, and registers one overload per signature.
-# The value conversions are the hand executor's (src/quadbin/tquadbin.cpp Quadbin_tile_to_cell):
-# a cell type is a UBIGINT alias, so its vector is uint64_t, the C type of the cell id, read into
+# A cell type is a UBIGINT alias, so its vector is uint64_t, the C type of the cell id, read into
 # the MEOS call and written back as it is.
 CELL_SQL = {_acc_sqlname(v): v for v in CELL_BASEVAL.values()}         # h3index / quadbin / s2cell
 

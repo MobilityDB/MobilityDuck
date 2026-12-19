@@ -125,8 +125,6 @@ set(EXTENSION_SOURCES
     src/temporal/set.cpp
     src/temporal/set_functions.cpp
     src/pointcloud/tpcbox.cpp
-    src/quadbin/tquadbin.cpp
-    src/s2cell/ts2cell.cpp
     src/raster/raquet.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp

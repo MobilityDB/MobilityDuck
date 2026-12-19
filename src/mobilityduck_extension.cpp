@@ -328,10 +328,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	SetTypes::RegisterTypes(loader);
 	SetTypes::RegisterCastFunctions(loader);
 
-	QuadbinTypes::RegisterCastFunctions(loader);
-
-	S2cellTypes::RegisterCastFunctions(loader);
-
 	// Raster tiles addressed by a QUADBIN cell; registered after the quadbin,
 	// tgeompoint and stbox types its surface refers to.
 	RaquetTypes::RegisterCastFunctions(loader);

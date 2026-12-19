@@ -38,20 +38,13 @@
 
 namespace duckdb {
 
-/* QUADBIN is a 64-bit unsigned cell id (CARTO QUADBIN square-quadtree DGGS);
- * surfaced as BIGINT (signed reinterpretation is safe — equality and ordering
- * care only about the bit pattern).  TQUADBIN is the temporal cell index,
- * stored as a Temporal* blob (BLOB).  Analogue of H3INDEX / TH3INDEX. */
+/* QUADBIN is a 64-bit unsigned cell id (CARTO QUADBIN square-quadtree DGGS),
+ * surfaced as UBIGINT, the order MEOS gives the cells.  TQUADBIN is the
+ * temporal cell index, stored as a Temporal* blob (BLOB).  Analogue of
+ * H3INDEX / TH3INDEX.  The types, their casts and their operation surface are
+ * generated from the MEOS-API catalog into src/generated/. */
 struct QuadbinTypes {
     #include "generated/quadbin_types_accessors.hpp"
-
-    static void RegisterCastFunctions(ExtensionLoader &loader);
-};
-
-struct QuadbinFunctions {
-
-    /* Bigint casts — the 64 bits read signed, and a validated cell from a bigint */
-    static bool Quadbin_to_bigint_cast(Vector &source, Vector &result, idx_t count, CastParameters &parameters);
 };
 
 } // namespace duckdb
