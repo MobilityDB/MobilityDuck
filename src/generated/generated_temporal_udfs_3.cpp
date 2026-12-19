@@ -3771,6 +3771,16 @@ static void Gen_cast_out_raster_as_hexwkb_0(DataChunk &args, ExpressionState &, 
             return TakeCString(result, r);
         });
 }
+static void Gen_cast_binary_quadbin_bigint(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<uint64_t, int64_t>(args.data[0], result, args.size(),
+        [](uint64_t v) -> int64_t { return static_cast<int64_t>(v); });
+}
+static void Gen_cast_binary_s2cell_bigint(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<uint64_t, int64_t>(args.data[0], result, args.size(),
+        [](uint64_t v) -> int64_t { return static_cast<int64_t>(v); });
+}
 
 } // anonymous
 
@@ -4232,6 +4242,8 @@ void RegisterGeneratedOutputCasts(ExtensionLoader &loader) {
     RegisterScalarCast(loader, TPcpointTypes::pcpoint(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_pcpoint_hex_out_15));  // pcpoint -> text
     RegisterScalarCast(loader, LogicalType::VARCHAR, RasterTypes::raster(), Gen_cast_in_raster_from_hexwkb);  // text -> raster
     RegisterScalarCast(loader, RasterTypes::raster(), LogicalType::VARCHAR, FollowingSessionTimezone(Gen_cast_out_raster_as_hexwkb_0));  // raster -> text
+    RegisterScalarCast(loader, QuadbinTypes::quadbin(), LogicalType::BIGINT, Gen_cast_binary_quadbin_bigint);  // quadbin -> bigint
+    RegisterScalarCast(loader, S2cellTypes::s2cell(), LogicalType::BIGINT, Gen_cast_binary_s2cell_bigint);  // s2cell -> bigint
 }
 
 } // namespace duckdb
