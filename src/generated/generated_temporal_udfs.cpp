@@ -1100,6 +1100,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, TemporalTypes::tint(), TboxType::tbox(), "tbox");  // tint -> tbox
     RegisterCatalogCast(loader, TemporalTypes::tint(), TemporalTypes::tfloat(), "tfloat");  // tint -> tfloat
     RegisterCatalogCast(loader, TemporalTypes::tint(), SpanTypes::tstzspan(), "timeSpan");  // tint -> tstzspan
+    RegisterCatalogCast(loader, TJsonbTypes::tjsonb(), LogicalType::VARCHAR, "asText");  // tjsonb -> text
     RegisterCatalogCast(loader, TJsonbTypes::tjsonb(), SpanTypes::tstzspan(), "timeSpan");  // tjsonb -> tstzspan
     RegisterCatalogCast(loader, TJsonbTypes::tjsonb(), TemporalTypes::ttext(), "ttext");  // tjsonb -> ttext
     RegisterCatalogCast(loader, NpointTypes::tnpoint(), StboxType::stbox(), "stbox");  // tnpoint -> stbox
@@ -1107,10 +1108,12 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, NpointTypes::tnpoint(), TgeompointType::tgeompoint(), "tgeompoint");  // tnpoint -> tgeompoint
     RegisterCatalogCast(loader, NpointTypes::tnpoint(), SpanTypes::tstzspan(), "timeSpan");  // tnpoint -> tstzspan
     RegisterCatalogCast(loader, TpcboxType::tpcbox(), StboxType::stbox(), "stbox");  // tpcbox -> stbox
+    RegisterCatalogCast(loader, TPcpatchTypes::tpcpatch(), LogicalType::VARCHAR, "asText");  // tpcpatch -> text
     RegisterCatalogCast(loader, TPcpatchTypes::tpcpatch(), TGeographyTypes::tgeography(), "tgeography");  // tpcpatch -> tgeography
     RegisterCatalogCast(loader, TPcpatchTypes::tpcpatch(), TGeometryTypes::tgeometry(), "tgeometry");  // tpcpatch -> tgeometry
     RegisterCatalogCast(loader, TPcpatchTypes::tpcpatch(), TpcboxType::tpcbox(), "tpcbox");  // tpcpatch -> tpcbox
     RegisterCatalogCast(loader, TPcpatchTypes::tpcpatch(), SpanTypes::tstzspan(), "timeSpan");  // tpcpatch -> tstzspan
+    RegisterCatalogCast(loader, TPcpointTypes::tpcpoint(), LogicalType::VARCHAR, "asText");  // tpcpoint -> text
     RegisterCatalogCast(loader, TPcpointTypes::tpcpoint(), TgeogpointType::tgeogpoint(), "tgeogpoint");  // tpcpoint -> tgeogpoint
     RegisterCatalogCast(loader, TPcpointTypes::tpcpoint(), TgeompointType::tgeompoint(), "tgeompoint");  // tpcpoint -> tgeompoint
     RegisterCatalogCast(loader, TPcpointTypes::tpcpoint(), TpcboxType::tpcbox(), "tpcbox");  // tpcpoint -> tpcbox
@@ -1139,6 +1142,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), SpanTypes::tstzspan(), "timeSpan");  // trgeometry -> tstzspan
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), StboxType::stbox(), "stbox");  // ts2cell -> stbox
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TemporalTypes::tbigint(), "tbigint");  // ts2cell -> tbigint
+    RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TgeogpointType::tgeogpoint(), "cellToPoint");  // ts2cell -> tgeogpoint
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TgeompointType::tgeompoint(), "tgeompoint");  // ts2cell -> tgeompoint
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), SpanTypes::tstzspan(), "timeSpan");  // ts2cell -> tstzspan
     RegisterCatalogCast(loader, SetTypes::tstzset(), SetTypes::dateset(), "dateset");  // tstzset -> dateset
