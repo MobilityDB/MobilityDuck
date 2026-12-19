@@ -58,26 +58,6 @@ void S2cellTypes::RegisterCastFunctions(ExtensionLoader &loader) {
         S2cellFunctions::S2cell_to_bigint_cast);
 }
 
-namespace {
-
-inline Temporal *BlobToTemp(string_t blob) {
-    size_t sz = blob.GetSize();
-    uint8_t *copy = (uint8_t *) malloc(sz);
-    memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Temporal *>(copy);
-}
-
-inline string_t TempToBlob(Vector &result, Temporal *t) {
-    if (!t) return string_t();
-    size_t sz = temporal_mem_size(t);
-    string_t out = StringVector::AddStringOrBlob(
-        result, reinterpret_cast<const char *>(t), sz);
-    free(t);
-    return out;
-}
-
-} // namespace
-
 /* =====================================================================
  * Bigint casts — the two MobilityDB declares (s2cell/600_s2cell.in.sql):
  * s2cell AS bigint WITHOUT FUNCTION, the same 64 bits read signed, and
