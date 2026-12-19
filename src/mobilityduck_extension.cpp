@@ -35,7 +35,6 @@
 #include "temporal/spanset.hpp"
 #include "temporal/set.hpp"
 #include "geo/geoset.hpp"
-#include "temporal/temporal_functions.hpp"
 #include "temporal/temporal.hpp"
 #include "temporal/tbox.hpp"
 #include "geo/stbox.hpp"
@@ -307,7 +306,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 
 	// Temporal and related types/functions
 	RegisterGeneratedTypes(loader);
-	TemporalTypes::RegisterCastFunctions(loader);
 
 
 

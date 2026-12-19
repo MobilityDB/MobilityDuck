@@ -251,7 +251,6 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include "duckdb_version_compat.hpp"
 #include "common.hpp"
 #include "temporal/temporal.hpp"
-#include "temporal/temporal_functions.hpp"
 #include "temporal/set.hpp"
 #include "temporal/span.hpp"
 #include "temporal/spanset.hpp"
