@@ -257,6 +257,230 @@ PTR_IN.update({c: PTR_IN["Temporal"] for c in TEMPORAL_SUBTYPES})
 PTR_RET = {c: (lt, f"{stem}ToBlob(result, %s)") for c, (lt, stem) in HOST.items()}
 PTR_RET.update({c: PTR_RET["Temporal"] for c in TEMPORAL_SUBTYPES})
 
+# The MEOS functions the conversions between DuckDB's values and MEOS's call (#CONVERT_TEMPLATE),
+# each public in the catalog, or the generation stops, as JMEOS's MeosConvert and MEOS.NET's
+# MEOSConvert are written through the MEOS functions stating a value's parts.
+CONVERT_FUNCTIONS = ("unix_days_to_date", "date_to_unix_days", "unix_us_to_timestamptz",
+                     "timestamptz_to_unix_us", "date_is_finite", "timestamp_is_finite",
+                     "interval_to_parts", "interval_from_parts", "interval_in", "timestamptz_in",
+                     "date_in", "geo_from_ewkb", "geo_as_ewkb")
+
+# The conversions between the time and geometry values of DuckDB and those of MEOS.
+CONVERT_TEMPLATE = r'''/* The casts between the time types of DuckDB and those of MEOS. Each converts through a MEOS
+ * conversion of the counts from the Unix epoch, which DuckDB's types count from too, and builds
+ * the value with the constructor of its type, as the casts of the other bindings do: a value
+ * MEOS cannot state raises its error, which MobilityduckMeosErrorHandler throws. DuckDB and MEOS
+ * both hold the infinities of a timestamp and a date, each as its own count, so an infinity maps
+ * to the other side's through date_is_finite and timestamp_is_finite and MEOS's own reading of
+ * 'infinity', never through a count. */
+
+/* The infinity of a MEOS timestamp, as MEOS reads it */
+inline TimestampTz MeosTimestampInfinity(bool positive) {
+    static const TimestampTz pos = timestamptz_in("infinity", -1);
+    static const TimestampTz neg = timestamptz_in("-infinity", -1);
+    return positive ? pos : neg;
+}
+
+/* The infinity of a MEOS date, as MEOS reads it */
+inline DateADT MeosDateInfinity(bool positive) {
+    static const DateADT pos = date_in("infinity");
+    static const DateADT neg = date_in("-infinity");
+    return positive ? pos : neg;
+}
+
+// DuckDB → MEOS
+inline int32_t ToMeosDate(duckdb::date_t d) {
+    if (!Date::IsFinite(d))
+        return MeosDateInfinity(d == date_t::infinity());
+    return unix_days_to_date(d.days);
+}
+
+inline int64_t ToMeosTimestamp(duckdb::timestamp_t ts) {
+    if (!Timestamp::IsFinite(ts))
+        return MeosTimestampInfinity(ts == timestamp_t::infinity());
+    return unix_us_to_timestamptz(Timestamp::GetEpochMicroSeconds(ts));
+}
+
+// MEOS → DuckDB
+inline duckdb::date_t FromMeosDate(int32_t meos_date) {
+    if (!date_is_finite(meos_date))
+        return meos_date > 0 ? date_t::infinity() : date_t::ninfinity();
+    return date_t(date_to_unix_days(meos_date));
+}
+
+inline duckdb::timestamp_t FromMeosTimestamp(int64_t meos_ts) {
+    if (!timestamp_is_finite(meos_ts))
+        return meos_ts > 0 ? timestamp_t::infinity() : timestamp_t::ninfinity();
+    return Timestamp::FromEpochMicroSeconds(timestamptz_to_unix_us(meos_ts));
+}
+
+/* A MEOS interval as a DuckDB interval_t, through interval_to_parts: both hold months, days and
+ * microseconds */
+inline interval_t IntervalToIntervalt(MeosInterval *interval) {
+    int32 months, days;
+    int64 micros;
+    interval_to_parts(interval, &months, &days, &micros);
+    interval_t duckdb_interval;
+    duckdb_interval.months = months;
+    duckdb_interval.days = days;
+    duckdb_interval.micros = micros;
+    return duckdb_interval;
+}
+
+/* A DuckDB interval_t as a MEOS interval, through interval_from_parts */
+inline MeosInterval IntervaltToInterval(interval_t duckdb_interval) {
+    MeosInterval *p = interval_from_parts(duckdb_interval.months, duckdb_interval.days,
+        duckdb_interval.micros);
+    MeosInterval meos_interval = *p;
+    free(p);
+    return meos_interval;
+}
+
+/* A DuckDB interval passed as the `const Interval *` a MEOS function reads: the unnamed object built
+ * at the argument converts through #IntervaltToInterval and lives to the end of the call's full expression,
+ * so a generated call reads `f(t, MeosIntervalArg(a2))` with no statement of its own, as
+ * #DuckDBToMeosTimestamp marshals a timestamp argument in one expression */
+struct MeosIntervalArg {
+    MeosInterval v;
+    explicit MeosIntervalArg(interval_t duckdb_interval) : v(IntervaltToInterval(duckdb_interval)) {}
+    operator const MeosInterval *() const { return &v; }
+};
+
+/* An interval SQL literal (a parameter's DEFAULT '0 minutes') passed as the `const Interval *` a
+ * MEOS function reads, parsed by the MEOS interval_in as the SQL default is, released at the end
+ * of the call's full expression, as #MeosIntervalArg passes a column value */
+struct MeosIntervalLiteral {
+    MeosInterval *p;
+    explicit MeosIntervalLiteral(const char *text) : p(interval_in(text, -1)) {}
+    ~MeosIntervalLiteral() { free(p); }
+    MeosIntervalLiteral(const MeosIntervalLiteral &) = delete;
+    MeosIntervalLiteral &operator=(const MeosIntervalLiteral &) = delete;
+    operator const MeosInterval *() const { return p; }
+};
+
+/* A DuckDB timestamp_tz_t as the MEOS timestamptz a generated call passes, through
+ * #ToMeosTimestamp */
+inline timestamp_tz_t DuckDBToMeosTimestamp(timestamp_tz_t duckdb_ts) {
+    timestamp_tz_t meos_ts;
+    meos_ts.value = ToMeosTimestamp(timestamp_t(duckdb_ts.value));
+    return meos_ts;
+}
+
+/* A MEOS timestamptz as a DuckDB timestamp_tz_t, through #FromMeosTimestamp */
+inline timestamp_tz_t MeosToDuckDBTimestamp(timestamp_tz_t meos_ts) {
+    timestamp_tz_t duckdb_ts;
+    duckdb_ts.value = FromMeosTimestamp(meos_ts.value).value;
+    return duckdb_ts;
+}
+
+inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) {
+    vector<data_t> wkb_buffer;
+    MobilityDuckGeometryToWKB(geometry_blob, wkb_buffer);
+    if (wkb_buffer.empty()) {
+        throw InvalidInputException("Failed to convert GEOMETRY to WKB: buffer is empty");
+    }
+    const uint8_t *wkb_data = wkb_buffer.data();
+    size_t wkb_size = wkb_buffer.size();
+    GSERIALIZED *gs = geo_from_ewkb(wkb_data, wkb_size, (int32)srid);
+    if (!gs) {
+        throw InvalidInputException("Failed to parse WKB into a geometry");
+    }
+    return gs;
+}
+
+/**
+ * The SRID the coordinate reference system of a GEOMETRY argument's type states, or 0 when the
+ * type states none. DuckDB keeps a CRS on the type, never on a value, so a typed
+ * GEOMETRY('EPSG:n') states n for every row, and the caller passes it to GeometryToGSerialized
+ * in place of the SRID it would otherwise take, for MEOS to test against the other values of the
+ * call. A CRS naming no EPSG code (another authority, a definition with no identifier) states no
+ * SRID MEOS reads, and is refused rather than read as none.
+ */
+inline int32_t GeometryCrsSrid(const LogicalType &type) {
+    // a list of geometries states the CRS of its element type
+    if (type.id() == LogicalTypeId::LIST) {
+        return GeometryCrsSrid(ListType::GetChildType(type));
+    }
+    if (type.id() != LogicalTypeId::GEOMETRY || !GeoType::HasCRS(type)) {
+        return 0;
+    }
+    const string &id = GeoType::GetCRS(type).GetIdentifier();
+    const string upper = StringUtil::Upper(id);
+    string code;
+    if (StringUtil::StartsWith(upper, "EPSG:")) {
+        code = id.substr(5);
+    } else if (upper == "OGC:CRS84") {
+        return 4326;
+    } else {
+        code = id;
+    }
+    if (!code.empty() && code.size() <= 9 &&
+        std::all_of(code.begin(), code.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+        return (int32_t) std::stoi(code);
+    }
+    throw InvalidInputException("The coordinate reference system '%s' of a GEOMETRY names no EPSG code", id);
+}
+
+inline string_t GSerializedToGeometry(const GSERIALIZED *gs, ArenaAllocator &arena, Vector &result) {
+    if (!gs) {
+        throw InvalidInputException("Null GSERIALIZED input");
+    }
+
+    size_t ewkb_size = 0;
+    auto *ewkb_data = geo_as_ewkb(gs, 0, &ewkb_size);
+    if (!ewkb_data || ewkb_size == 0) {
+        throw InvalidInputException("Failed to convert GSERIALIZED to EWKB");
+    }
+
+    // DuckDB core reads EWKB itself: it drops the SRID and writes the
+    // little-endian ISO WKB its GEOMETRY type stores, so a loadable extension
+    // needs none of the spatial extension's code for this conversion.
+    (void)arena;
+    string_t blob;
+    const string_t ewkb(const_char_ptr_cast(ewkb_data), static_cast<uint32_t>(ewkb_size));
+    try {
+        Geometry::FromBinary(ewkb, blob, result, /*strict=*/true);
+    } catch (...) {
+        free(ewkb_data);
+        throw;
+    }
+    free(ewkb_data);
+    return blob;
+}
+
+inline string_t GSerializedToGeometry(const GSERIALIZED *gs, ExpressionState &state, Vector &result) {
+    ArenaAllocator arena(BufferAllocator::Get(state.GetContext()));
+    return GSerializedToGeometry(gs, arena, result);
+}
+'''
+
+def gen_convert(catalog, out_path):
+    """Write src/include/generated/meos_convert.hpp: #CONVERT_TEMPLATE, after checking that the
+    catalog states each function of #CONVERT_FUNCTIONS public."""
+    public = {f["name"] for f in catalog["functions"] if f.get("api") == "public"}
+    missing = [f for f in CONVERT_FUNCTIONS if f not in public]
+    if missing:
+        raise SystemExit("the catalog states no public %s, which the conversions between DuckDB's "
+                         "values and MEOS's call" % ", ".join(missing))
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    # BINDING-HEADER-PARSE-OK: writes a generated header; reads nothing
+    open(out_path, "w").write(MDB_LICENSE +
+        "// GENERATED by tools/codegen_duck_udfs.py — do not edit by hand.\n"
+        "// The conversions between the time and geometry values of DuckDB and those of MEOS.\n\n"
+        "#pragma once\n\n"
+        "#include <algorithm>\n"
+        '#include "meos_wrapper_simple.hpp"\n'
+        '#include "duckdb/common/allocator.hpp"\n'
+        '#include "duckdb/common/string_util.hpp"\n'
+        '#include "duckdb/common/types/date.hpp"\n'
+        '#include "duckdb/common/types/geometry_crs.hpp"\n'
+        '#include "duckdb/common/types/timestamp.hpp"\n'
+        '#include "duckdb/common/vector.hpp"\n'
+        '#include "duckdb/execution/expression_executor_state.hpp"\n'
+        '#include "duckdb/storage/arena_allocator.hpp"\n'
+        '#include "duckdb_version_compat.hpp"\n\n'
+        "namespace duckdb {\n\n" + CONVERT_TEMPLATE + "\n} // namespace duckdb\n")
+
 def gen_marshallers(out_path):
     """Write src/include/generated/meos_marshallers.hpp: #image_marshallers, which every generated
     unit includes, as does a hand-written engine module reading a stored value (the index scans)."""
@@ -9977,8 +10201,7 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "common.hpp"\n'
            '#include "generated/meos_types.hpp"\n'    # every type of the binding (#gen_type_structs)
            '#include "duckdb_version_compat.hpp"\n'   # MobilityDuckGeometryType() (DuckDB core GEOMETRY)
-           '#include "geo_util.hpp"\n'                # GeometryToGSerialized(blob, srid)
-           '#include "time_util.hpp"\n'
+           '#include "generated/meos_convert.hpp"\n'  # the time and geometry values (#gen_convert)
            '#include "mobilityduck/meos_registration.hpp"\n'
            '#include "duckdb/function/scalar_function.hpp"\n'
            '#include "duckdb/main/extension/extension_loader.hpp"\n'
@@ -11216,6 +11439,8 @@ def main():
         treg = os.path.join(os.path.dirname(out), "generated_type_registration.cpp")
         tc = gen_type_registration(d, treg)
         print(f"wrote collection type registration {tc} -> {treg}")
+        gen_convert(d, os.path.join(os.path.dirname(os.path.dirname(out)), "include",
+                                    "generated", "meos_convert.hpp"))
         marsh = os.path.join(os.path.dirname(os.path.dirname(out)), "include", "generated",
                              "meos_marshallers.hpp")
         gen_marshallers(marsh)
