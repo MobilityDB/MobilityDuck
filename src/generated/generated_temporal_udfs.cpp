@@ -260,6 +260,7 @@ inline SizedString s2cell_cell_to_token(uint64_t p0) {
 #include "duckdb/common/vector_operations/unary_executor.hpp"
 #include "duckdb/common/vector_operations/binary_executor.hpp"
 #include "duckdb/common/vector_operations/ternary_executor.hpp"
+#include "generated/meos_marshallers.hpp"
 #include <cfloat>
 #include <cstring>
 #include <cstdlib>

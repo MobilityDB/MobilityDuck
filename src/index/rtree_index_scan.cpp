@@ -46,7 +46,7 @@
 #include <utility>
 
 #include "index/rtree_module.hpp"
-#include "temporal/temporal_blob.hpp"
+#include "generated/meos_marshallers.hpp"
 #include "index/rtree_index_scan.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
