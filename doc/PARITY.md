@@ -184,8 +184,9 @@ scalar `tMin(tbox) → tbox` and the MobilityDB aggregate
 semantics are identical: each aggregate calls the transition, combine
 and final MEOS functions the catalog names for it, the ones MobilityDB
 calls. `appendInstantAgg` and `appendSequenceAgg` fold the rows of a
-group in the order of their timestamps, as MobilityDB does over the
-same rows ordered by time.
+group in the order the query states, as MobilityDB does: the call
+orders them by time, `appendInstantAgg(v ORDER BY startTimestamp(v))`,
+and MEOS refuses a value earlier than those folded before it.
 
 ### Version stamps
 

@@ -10802,9 +10802,6 @@ AGG_BYVALUE = {"int32_t": ("int32_t", "v"), "int64_t": ("int64_t", "v"),
                "DateADT": ("DateADT", "ToMeosDate(v)")}
 # The encoder of a result of each C type into a DuckDB blob, releasing it.
 AGG_WRITE = {**{b: e for b, (_, e) in PTR_RET.items()}, "TPCBox": "TpcboxToBlob(result, %s)"}
-# The MEOS function answering the start timestamp of a temporal value, the order an aggregate with
-# no combine folds its rows in.
-AGG_ORDER_KEY = "temporal_start_timestamptz"
 
 
 def _agg_literal(p, lit):
@@ -10863,8 +10860,6 @@ def _agg_ops(n, a, fns_by_name):
         return None, "role not in the catalog"
     tf = fns_by_name[roles["transition"]]
     gathers = not roles["combine"]
-    if gathers and AGG_ORDER_KEY not in fns_by_name:
-        return None, "no combine and no %s" % AGG_ORDER_KEY
     params = tf.get("params") or []
     state_c = base(params[0]["canonical"])
     vis = params[1:]
@@ -10981,11 +10976,7 @@ def _agg_ops(n, a, fns_by_name):
         L += ["    static void Write(Vector &result, idx_t i, void *r) {",
               "        FlatVector::GetData<string_t>(result)[i] = %s;"
               % (AGG_WRITE[res_c] % ("static_cast<%s *>(r)" % res_c)), "    }"]
-    L += [
-          "    static TimestampTz Order(const Row &row) {",
-          ("        return %s(row.a0);" % AGG_ORDER_KEY) if gathers else
-          "        (void) row;\n        return 0;", "    }",
-          "};", ""]
+    L += ["};", ""]
     reg = "MeosAggregate<%s>::Function({%s}, %s)" % (
         name, ", ".join(AGG_SQL_TYPE[t] for t in args), sr[1] if sr else AGG_SQL_TYPE[ret])
     return ("\n".join(L), reg, state_c), None

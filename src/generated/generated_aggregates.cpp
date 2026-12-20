@@ -1242,10 +1242,6 @@ struct AggOps_0 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_1 {
@@ -1278,10 +1274,6 @@ struct AggOps_1 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1316,10 +1308,6 @@ struct AggOps_2 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_3 {
@@ -1352,10 +1340,6 @@ struct AggOps_3 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1396,10 +1380,6 @@ struct AggOps_4 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_5 {
@@ -1433,10 +1413,6 @@ struct AggOps_5 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_6 {
@@ -1469,9 +1445,6 @@ struct AggOps_6 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -1510,9 +1483,6 @@ struct AggOps_7 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -1562,9 +1532,6 @@ struct AggOps_8 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_9 {
@@ -1597,9 +1564,6 @@ struct AggOps_9 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -1634,10 +1598,6 @@ struct AggOps_10 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_11 {
@@ -1670,10 +1630,6 @@ struct AggOps_11 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1708,10 +1664,6 @@ struct AggOps_12 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_13 {
@@ -1744,10 +1696,6 @@ struct AggOps_13 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1782,10 +1730,6 @@ struct AggOps_14 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_15 {
@@ -1818,10 +1762,6 @@ struct AggOps_15 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1856,10 +1796,6 @@ struct AggOps_16 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_17 {
@@ -1892,10 +1828,6 @@ struct AggOps_17 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -1936,10 +1868,6 @@ struct AggOps_18 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_19 {
@@ -1979,10 +1907,6 @@ struct AggOps_19 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_20 {
@@ -2015,10 +1939,6 @@ struct AggOps_20 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -2053,10 +1973,6 @@ struct AggOps_21 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_22 {
@@ -2089,9 +2005,6 @@ struct AggOps_22 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2130,9 +2043,6 @@ struct AggOps_23 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2182,9 +2092,6 @@ struct AggOps_24 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_25 {
@@ -2217,9 +2124,6 @@ struct AggOps_25 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2258,9 +2162,6 @@ struct AggOps_26 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2310,9 +2211,6 @@ struct AggOps_27 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_28 {
@@ -2345,9 +2243,6 @@ struct AggOps_28 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2382,9 +2277,6 @@ struct AggOps_29 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_30 {
@@ -2417,10 +2309,6 @@ struct AggOps_30 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -2455,10 +2343,6 @@ struct AggOps_31 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_32 {
@@ -2492,10 +2376,6 @@ struct AggOps_32 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_33 {
@@ -2528,10 +2408,6 @@ struct AggOps_33 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -2572,10 +2448,6 @@ struct AggOps_34 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_35 {
@@ -2615,10 +2487,6 @@ struct AggOps_35 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_36 {
@@ -2651,10 +2519,6 @@ struct AggOps_36 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -2689,10 +2553,6 @@ struct AggOps_37 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_38 {
@@ -2726,10 +2586,6 @@ struct AggOps_38 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_39 {
@@ -2762,9 +2618,6 @@ struct AggOps_39 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2803,9 +2656,6 @@ struct AggOps_40 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2855,9 +2705,6 @@ struct AggOps_41 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_42 {
@@ -2890,9 +2737,6 @@ struct AggOps_42 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2931,9 +2775,6 @@ struct AggOps_43 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -2983,9 +2824,6 @@ struct AggOps_44 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_45 {
@@ -3019,9 +2857,6 @@ struct AggOps_45 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_46 {
@@ -3054,9 +2889,6 @@ struct AggOps_46 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3096,9 +2928,6 @@ struct AggOps_47 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_48 {
@@ -3137,9 +2966,6 @@ struct AggOps_48 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_49 {
@@ -3171,10 +2997,6 @@ struct AggOps_49 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -3209,10 +3031,6 @@ struct AggOps_50 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_51 {
@@ -3246,10 +3064,6 @@ struct AggOps_51 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_52 {
@@ -3282,10 +3096,6 @@ struct AggOps_52 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -3326,10 +3136,6 @@ struct AggOps_53 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_54 {
@@ -3363,10 +3169,6 @@ struct AggOps_54 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_55 {
@@ -3399,9 +3201,6 @@ struct AggOps_55 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3440,9 +3239,6 @@ struct AggOps_56 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3487,9 +3283,6 @@ struct AggOps_57 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_58 {
@@ -3522,9 +3315,6 @@ struct AggOps_58 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3559,10 +3349,6 @@ struct AggOps_59 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_60 {
@@ -3595,10 +3381,6 @@ struct AggOps_60 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -3633,10 +3415,6 @@ struct AggOps_61 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_62 {
@@ -3669,10 +3447,6 @@ struct AggOps_62 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -3713,10 +3487,6 @@ struct AggOps_63 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_64 {
@@ -3750,10 +3520,6 @@ struct AggOps_64 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_65 {
@@ -3786,9 +3552,6 @@ struct AggOps_65 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3827,9 +3590,6 @@ struct AggOps_66 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3874,9 +3634,6 @@ struct AggOps_67 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_68 {
@@ -3909,9 +3666,6 @@ struct AggOps_68 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -3946,10 +3700,6 @@ struct AggOps_69 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_70 {
@@ -3982,10 +3732,6 @@ struct AggOps_70 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4020,10 +3766,6 @@ struct AggOps_71 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_72 {
@@ -4056,10 +3798,6 @@ struct AggOps_72 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4100,10 +3838,6 @@ struct AggOps_73 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_74 {
@@ -4136,10 +3870,6 @@ struct AggOps_74 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4174,10 +3904,6 @@ struct AggOps_75 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_76 {
@@ -4210,9 +3936,6 @@ struct AggOps_76 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -4251,9 +3974,6 @@ struct AggOps_77 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -4303,9 +4023,6 @@ struct AggOps_78 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_79 {
@@ -4338,9 +4055,6 @@ struct AggOps_79 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -4375,10 +4089,6 @@ struct AggOps_80 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_81 {
@@ -4411,10 +4121,6 @@ struct AggOps_81 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4449,10 +4155,6 @@ struct AggOps_82 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_83 {
@@ -4485,10 +4187,6 @@ struct AggOps_83 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4523,10 +4221,6 @@ struct AggOps_84 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_85 {
@@ -4559,10 +4253,6 @@ struct AggOps_85 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4597,10 +4287,6 @@ struct AggOps_86 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_87 {
@@ -4633,10 +4319,6 @@ struct AggOps_87 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4671,10 +4353,6 @@ struct AggOps_88 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_89 {
@@ -4708,10 +4386,6 @@ struct AggOps_89 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_90 {
@@ -4744,10 +4418,6 @@ struct AggOps_90 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4788,10 +4458,6 @@ struct AggOps_91 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_92 {
@@ -4831,10 +4497,6 @@ struct AggOps_92 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_93 {
@@ -4867,10 +4529,6 @@ struct AggOps_93 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -4905,10 +4563,6 @@ struct AggOps_94 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_95 {
@@ -4941,9 +4595,6 @@ struct AggOps_95 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -4982,9 +4633,6 @@ struct AggOps_96 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5029,9 +4677,6 @@ struct AggOps_97 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_98 {
@@ -5064,9 +4709,6 @@ struct AggOps_98 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5105,9 +4747,6 @@ struct AggOps_99 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5152,9 +4791,6 @@ struct AggOps_100 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_101 {
@@ -5187,9 +4823,6 @@ struct AggOps_101 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5224,9 +4857,6 @@ struct AggOps_102 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_103 {
@@ -5259,10 +4889,6 @@ struct AggOps_103 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -5297,10 +4923,6 @@ struct AggOps_104 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_105 {
@@ -5334,10 +4956,6 @@ struct AggOps_105 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_106 {
@@ -5370,10 +4988,6 @@ struct AggOps_106 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -5414,10 +5028,6 @@ struct AggOps_107 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_108 {
@@ -5451,10 +5061,6 @@ struct AggOps_108 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_109 {
@@ -5487,9 +5093,6 @@ struct AggOps_109 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5528,9 +5131,6 @@ struct AggOps_110 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5580,9 +5180,6 @@ struct AggOps_111 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_112 {
@@ -5615,9 +5212,6 @@ struct AggOps_112 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5652,10 +5246,6 @@ struct AggOps_113 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_114 {
@@ -5688,10 +5278,6 @@ struct AggOps_114 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -5726,10 +5312,6 @@ struct AggOps_115 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_116 {
@@ -5762,10 +5344,6 @@ struct AggOps_116 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -5806,10 +5384,6 @@ struct AggOps_117 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_118 {
@@ -5843,10 +5417,6 @@ struct AggOps_118 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_119 {
@@ -5879,9 +5449,6 @@ struct AggOps_119 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5920,9 +5487,6 @@ struct AggOps_120 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -5966,9 +5530,6 @@ struct AggOps_121 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6018,9 +5579,6 @@ struct AggOps_122 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_123 {
@@ -6054,9 +5612,6 @@ struct AggOps_123 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_124 {
@@ -6088,10 +5643,6 @@ struct AggOps_124 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -6126,10 +5677,6 @@ struct AggOps_125 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_126 {
@@ -6163,10 +5710,6 @@ struct AggOps_126 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_127 {
@@ -6199,10 +5742,6 @@ struct AggOps_127 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -6243,10 +5782,6 @@ struct AggOps_128 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_129 {
@@ -6280,10 +5815,6 @@ struct AggOps_129 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_130 {
@@ -6316,9 +5847,6 @@ struct AggOps_130 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6357,9 +5885,6 @@ struct AggOps_131 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6404,9 +5929,6 @@ struct AggOps_132 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_133 {
@@ -6440,9 +5962,6 @@ struct AggOps_133 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_134 {
@@ -6475,10 +5994,6 @@ struct AggOps_134 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = RasterToBlob(result, static_cast<Raster *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -6517,10 +6032,6 @@ struct AggOps_135 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = RasterToBlob(result, static_cast<Raster *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -6580,10 +6091,6 @@ struct AggOps_136 {
         }
         free(x);
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_137 {
@@ -6637,10 +6144,6 @@ struct AggOps_137 {
         }
         free(x);
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_138 {
@@ -6673,10 +6176,6 @@ struct AggOps_138 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -6717,10 +6216,6 @@ struct AggOps_139 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_140 {
@@ -6754,10 +6249,6 @@ struct AggOps_140 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_141 {
@@ -6790,9 +6281,6 @@ struct AggOps_141 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6831,9 +6319,6 @@ struct AggOps_142 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6883,9 +6368,6 @@ struct AggOps_143 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_144 {
@@ -6918,9 +6400,6 @@ struct AggOps_144 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -6955,10 +6434,6 @@ struct AggOps_145 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_146 {
@@ -6990,10 +6465,6 @@ struct AggOps_146 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7028,10 +6499,6 @@ struct AggOps_147 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_148 {
@@ -7065,10 +6532,6 @@ struct AggOps_148 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_149 {
@@ -7101,10 +6564,6 @@ struct AggOps_149 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7145,10 +6604,6 @@ struct AggOps_150 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_151 {
@@ -7182,10 +6637,6 @@ struct AggOps_151 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_152 {
@@ -7218,9 +6669,6 @@ struct AggOps_152 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -7259,9 +6707,6 @@ struct AggOps_153 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -7306,9 +6751,6 @@ struct AggOps_154 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_155 {
@@ -7342,9 +6784,6 @@ struct AggOps_155 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_156 {
@@ -7376,10 +6815,6 @@ struct AggOps_156 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7413,10 +6848,6 @@ struct AggOps_157 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_158 {
@@ -7448,10 +6879,6 @@ struct AggOps_158 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7486,10 +6913,6 @@ struct AggOps_159 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_160 {
@@ -7522,10 +6945,6 @@ struct AggOps_160 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_161 {
@@ -7557,10 +6976,6 @@ struct AggOps_161 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7595,10 +7010,6 @@ struct AggOps_162 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_163 {
@@ -7631,10 +7042,6 @@ struct AggOps_163 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7669,10 +7076,6 @@ struct AggOps_164 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_165 {
@@ -7705,10 +7108,6 @@ struct AggOps_165 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7743,10 +7142,6 @@ struct AggOps_166 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_167 {
@@ -7779,10 +7174,6 @@ struct AggOps_167 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7817,10 +7208,6 @@ struct AggOps_168 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_169 {
@@ -7853,10 +7240,6 @@ struct AggOps_169 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7891,10 +7274,6 @@ struct AggOps_170 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_171 {
@@ -7927,10 +7306,6 @@ struct AggOps_171 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -7965,10 +7340,6 @@ struct AggOps_172 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_173 {
@@ -8000,10 +7371,6 @@ struct AggOps_173 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8037,10 +7404,6 @@ struct AggOps_174 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_175 {
@@ -8072,10 +7435,6 @@ struct AggOps_175 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8109,10 +7468,6 @@ struct AggOps_176 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_177 {
@@ -8144,10 +7499,6 @@ struct AggOps_177 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8182,10 +7533,6 @@ struct AggOps_178 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_179 {
@@ -8218,10 +7565,6 @@ struct AggOps_179 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8256,10 +7599,6 @@ struct AggOps_180 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_181 {
@@ -8292,10 +7631,6 @@ struct AggOps_181 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8330,10 +7665,6 @@ struct AggOps_182 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_183 {
@@ -8366,10 +7697,6 @@ struct AggOps_183 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8404,10 +7731,6 @@ struct AggOps_184 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_185 {
@@ -8440,10 +7763,6 @@ struct AggOps_185 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8478,10 +7797,6 @@ struct AggOps_186 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_187 {
@@ -8514,10 +7829,6 @@ struct AggOps_187 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8552,10 +7863,6 @@ struct AggOps_188 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_189 {
@@ -8588,10 +7895,6 @@ struct AggOps_189 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8626,10 +7929,6 @@ struct AggOps_190 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_191 {
@@ -8662,10 +7961,6 @@ struct AggOps_191 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8700,10 +7995,6 @@ struct AggOps_192 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_193 {
@@ -8736,10 +8027,6 @@ struct AggOps_193 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8774,10 +8061,6 @@ struct AggOps_194 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_195 {
@@ -8810,10 +8093,6 @@ struct AggOps_195 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8848,10 +8127,6 @@ struct AggOps_196 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_197 {
@@ -8884,10 +8159,6 @@ struct AggOps_197 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanSetToBlob(result, static_cast<SpanSet *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8922,10 +8193,6 @@ struct AggOps_198 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TboxToBlob(result, static_cast<TBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_199 {
@@ -8958,10 +8225,6 @@ struct AggOps_199 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -8996,10 +8259,6 @@ struct AggOps_200 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_201 {
@@ -9032,10 +8291,6 @@ struct AggOps_201 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TboxToBlob(result, static_cast<TBox *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9070,10 +8325,6 @@ struct AggOps_202 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TboxToBlob(result, static_cast<TBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_203 {
@@ -9107,10 +8358,6 @@ struct AggOps_203 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TboxToBlob(result, static_cast<TBox *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_204 {
@@ -9142,10 +8389,6 @@ struct AggOps_204 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9180,10 +8423,6 @@ struct AggOps_205 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_206 {
@@ -9216,10 +8455,6 @@ struct AggOps_206 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9254,10 +8489,6 @@ struct AggOps_207 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_208 {
@@ -9290,10 +8521,6 @@ struct AggOps_208 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9328,10 +8555,6 @@ struct AggOps_209 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_210 {
@@ -9364,10 +8587,6 @@ struct AggOps_210 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9402,10 +8621,6 @@ struct AggOps_211 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_212 {
@@ -9438,10 +8653,6 @@ struct AggOps_212 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9476,10 +8687,6 @@ struct AggOps_213 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_214 {
@@ -9512,10 +8719,6 @@ struct AggOps_214 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9550,10 +8753,6 @@ struct AggOps_215 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_216 {
@@ -9586,10 +8785,6 @@ struct AggOps_216 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9624,10 +8819,6 @@ struct AggOps_217 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_218 {
@@ -9660,10 +8851,6 @@ struct AggOps_218 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9698,10 +8885,6 @@ struct AggOps_219 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_220 {
@@ -9734,10 +8917,6 @@ struct AggOps_220 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9772,10 +8951,6 @@ struct AggOps_221 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_222 {
@@ -9808,10 +8983,6 @@ struct AggOps_222 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9846,10 +9017,6 @@ struct AggOps_223 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_224 {
@@ -9882,10 +9049,6 @@ struct AggOps_224 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9920,10 +9083,6 @@ struct AggOps_225 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_226 {
@@ -9956,10 +9115,6 @@ struct AggOps_226 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -9994,10 +9149,6 @@ struct AggOps_227 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_228 {
@@ -10030,10 +9181,6 @@ struct AggOps_228 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -10068,10 +9215,6 @@ struct AggOps_229 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_230 {
@@ -10104,10 +9247,6 @@ struct AggOps_230 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -10142,10 +9281,6 @@ struct AggOps_231 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_232 {
@@ -10178,10 +9313,6 @@ struct AggOps_232 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -10216,10 +9347,6 @@ struct AggOps_233 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_234 {
@@ -10252,9 +9379,6 @@ struct AggOps_234 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10293,9 +9417,6 @@ struct AggOps_235 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10340,9 +9461,6 @@ struct AggOps_236 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_237 {
@@ -10375,9 +9493,6 @@ struct AggOps_237 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10416,9 +9531,6 @@ struct AggOps_238 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10468,9 +9580,6 @@ struct AggOps_239 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_240 {
@@ -10503,9 +9612,6 @@ struct AggOps_240 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10544,9 +9650,6 @@ struct AggOps_241 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10596,9 +9699,6 @@ struct AggOps_242 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_243 {
@@ -10631,9 +9731,6 @@ struct AggOps_243 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10672,9 +9769,6 @@ struct AggOps_244 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10724,9 +9818,6 @@ struct AggOps_245 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_246 {
@@ -10759,9 +9850,6 @@ struct AggOps_246 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10800,9 +9888,6 @@ struct AggOps_247 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10847,9 +9932,6 @@ struct AggOps_248 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_249 {
@@ -10882,9 +9964,6 @@ struct AggOps_249 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10919,9 +9998,6 @@ struct AggOps_250 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_251 {
@@ -10954,9 +10030,6 @@ struct AggOps_251 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -10991,9 +10064,6 @@ struct AggOps_252 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
-    }
 };
 
 struct AggOps_253 {
@@ -11026,9 +10096,6 @@ struct AggOps_253 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 
@@ -11069,10 +10136,6 @@ struct AggOps_254 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_255 {
@@ -11111,10 +10174,6 @@ struct AggOps_255 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11155,10 +10214,6 @@ struct AggOps_256 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_257 {
@@ -11197,10 +10252,6 @@ struct AggOps_257 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11241,10 +10292,6 @@ struct AggOps_258 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_259 {
@@ -11283,10 +10330,6 @@ struct AggOps_259 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11327,10 +10370,6 @@ struct AggOps_260 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_261 {
@@ -11369,10 +10408,6 @@ struct AggOps_261 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11413,10 +10448,6 @@ struct AggOps_262 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_263 {
@@ -11455,10 +10486,6 @@ struct AggOps_263 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11499,10 +10526,6 @@ struct AggOps_264 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_265 {
@@ -11541,10 +10564,6 @@ struct AggOps_265 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11585,10 +10604,6 @@ struct AggOps_266 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_267 {
@@ -11627,10 +10642,6 @@ struct AggOps_267 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
     }
 };
 
@@ -11671,10 +10682,6 @@ struct AggOps_268 {
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
-    static TimestampTz Order(const Row &row) {
-        (void) row;
-        return 0;
-    }
 };
 
 struct AggOps_269 {
@@ -11712,9 +10719,6 @@ struct AggOps_269 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static TimestampTz Order(const Row &row) {
-        return temporal_start_timestamptz(row.a0);
     }
 };
 } // anonymous
