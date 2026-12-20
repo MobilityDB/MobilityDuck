@@ -1168,9 +1168,8 @@ SPANSET_BASES = catalog_collection_bases(CATALOG, "spanset")
 SPANSET_TYPES = {b + "spanset": "SpansetTypes::%sspanset()" % b for b in SPANSET_BASES}
 
 # The element LogicalType per base value. A core base names a DuckDB built-in; a base the binding
-# registers itself names that type's accessor, and BASE_HEADER states the header declaring it so the
-# generated file includes exactly the ones the admitted bases need. Every base the catalog gives a
-# set (#catalog_set_bases) needs its entry here, and the check below this map refuses one that has
+# registers itself names that type's accessor, which generated/meos_types.hpp declares
+# (#gen_type_structs). Every base the catalog gives a set (#catalog_set_bases) needs its entry here, and the check below this map refuses one that has
 # none rather than leave its set unregistered.
 BASE_LOGICAL = {
     "int": "LogicalType::INTEGER", "bigint": "LogicalType::BIGINT",
@@ -9960,31 +9959,7 @@ def gen_cpp(fns, out_path, aliases=None):
            '#include "meos_wrapper_simple.hpp"\n'
            '#include "duckdb_version_compat.hpp"\n'  # MobilityDuckGeometryType()
            '#include "common.hpp"\n'
-           '#include "temporal/temporal.hpp"\n'
-           '#include "temporal/set.hpp"\n'
-           '#include "temporal/span.hpp"\n'
-           '#include "temporal/spanset.hpp"\n'
-           '#include "temporal/tbox.hpp"\n'
-           '#include "geo/stbox.hpp"\n'
-           '#include "geo/geoset.hpp"\n'              # SpatialSetType::geomset()/geogset()
-           '#include "pointcloud/tpcbox.hpp"\n'
-           '#include "geo/tgeompoint.hpp"\n'
-           '#include "geo/tgeogpoint.hpp"\n'
-           '#include "geo/tgeometry.hpp"\n'
-           '#include "geo/tgeography.hpp"\n'
-           '#include "cbuffer/tcbuffer.hpp"\n'         # CbufferTypes::cbuffer()/tcbuffer()
-           '#include "h3/th3index.hpp"\n'              # H3indexTypes::h3index()/th3index()
-           '#include "quadbin/tquadbin.hpp"\n'         # QuadbinTypes::quadbin()/tquadbin()
-           '#include "s2cell/ts2cell.hpp"\n'           # S2cellTypes::s2cell()/ts2cell()
-           '#include "json/tjsonb.hpp"\n'              # TJsonbTypes::jsonb()/tjsonb()
-           '#include "pointcloud/tpcpoint.hpp"\n'      # TPcpointTypes::pcpoint()/tpcpoint()
-           '#include "pointcloud/tpcpatch.hpp"\n'      # TPcpatchTypes::pcpatch()/tpcpatch()
-           '#include "npoint/tnpoint.hpp"\n'           # NpointTypes::npoint()/nsegment()/tnpoint()
-           '#include "pose/tpose.hpp"\n'               # PoseTypes::pose()/tpose()
-           '#include "rgeo/trgeometry.hpp"\n'          # TrgeometryTypes::trgeometry()
-           '#include "posechain/tposechain.hpp"\n'     # PosechainTypes::posechain()/tposechain()
-           '#include "raster/raquet.hpp"\n'           # RaquetTypes::raquet()
-           '#include "raster/raster.hpp"\n'           # RasterTypes::raster()
+           '#include "generated/meos_types.hpp"\n'    # every type of the binding (#gen_type_structs)
            '#include "duckdb_version_compat.hpp"\n'   # MobilityDuckGeometryType() (DuckDB core GEOMETRY)
            '#include "geo_util.hpp"\n'                # GeometryToGSerialized(blob, srid)
            '#include "time_util.hpp"\n'
@@ -10366,16 +10341,6 @@ def gen_cpp(fns, out_path, aliases=None):
 # has no span (text) simply produces no accessor, so a phantom textspan() can
 # never be fabricated. The base LogicalType per base value is the same fixed
 # map the hand code used.
-BASE_HEADER = {
-    "jsonb": "json/tjsonb.hpp", "cbuffer": "cbuffer/tcbuffer.hpp",
-    "npoint": "npoint/tnpoint.hpp", "h3index": "h3/th3index.hpp",
-    "quadbin": "quadbin/tquadbin.hpp",
-    "s2cell": "s2cell/ts2cell.hpp",
-    "pose": "pose/tpose.hpp", "posechain": "posechain/tposechain.hpp",
-    "pcpoint": "pointcloud/tpcpoint.hpp", "pcpatch": "pointcloud/tpcpatch.hpp",
-    "raquet": "raster/raquet.hpp",
-    "raster": "raster/raster.hpp",
-}
 # suffix (longest first so spanset wins over span), class, mapping struct, DEFINE
 # macro, and whether the family carries the spanset-only Set/Base child mappings.
 TYPEREG_FAMILIES = [
@@ -10527,24 +10492,76 @@ def binding_version():
         ""])
 
 def gen_own_types(catalog, out_path):
-    """The accessors of #own_types, each defined in src/include/generated/<class>_accessors.hpp,
-    which the class body includes as it includes #gen_type_registration's declarations, and the
-    text of RegisterGeneratedTypes, which the entry unit carries beside RegisterGeneratedCasts:
-    that unit names every accessor class already."""
+    """The text of RegisterGeneratedTypes, registering each type of #own_types under its SQL name,
+    which the entry unit carries beside RegisterGeneratedCasts: that unit names every class of
+    #gen_type_structs already."""
     types = own_types(catalog)
-    inc_dir = os.path.join(os.path.dirname(os.path.dirname(out_path)), "include", "generated")
-    os.makedirs(inc_dir, exist_ok=True)
-    for c in dict.fromkeys(c for _, c, _ in types):
-        # BINDING-HEADER-PARSE-OK: writes a generated header, as gen_type_registration does; reads nothing
-        open(os.path.join(inc_dir, "%s_accessors.hpp" % snake(c)), "w").write(MDB_LICENSE +
-            "// GENERATED by tools/codegen_duck_udfs.py — do not edit by hand.\n"
-            "// The accessors of %s the catalog's sqlTypes state, included inside it.\n" % c
-            + "".join("static LogicalType %s() {\n    LogicalType type(LogicalTypeId::%s);\n"
-                      '    type.SetAlias("%s");\n    return type;\n}\n' % (t, phys, t)
-                      for t, cc, phys in types if cc == c))
     return ("void RegisterGeneratedTypes(ExtensionLoader &loader) {\n"
             + "".join('    loader.RegisterType("%s", %s::%s());\n' % (t, c, t) for t, c, _ in types)
             + "}\n")
+
+def gen_type_structs(catalog, enum, out_path):
+    """Write src/include/generated/meos_types.hpp: the class of every type the binding registers,
+    which every unit naming a type includes. A collection family of #TYPEREG_FAMILIES declares its
+    accessors, AllTypes and RegisterTypes, defined in generated_type_registration.cpp, with its
+    mapping class; each class of #own_types defines its accessors in place, and AllTypes lists
+    them in the order of the MeosType enum."""
+    enum_names = {v["name"] for v in enum["values"]}
+    order = {v["name"]: i for i, v in enumerate(enum["values"])}
+    L = ["// GENERATED by tools/codegen_duck_udfs.py — do not edit by hand.",
+         "// The class of every type the binding registers, from the catalog's MeosType enum and",
+         "// sqlTypes.",
+         "",
+         "#pragma once",
+         "",
+         "#include <string>",
+         "#include <vector>",
+         '#include "duckdb/common/exception.hpp"',
+         '#include "duckdb/common/string_util.hpp"',
+         '#include "duckdb/common/types.hpp"',
+         '#include "duckdb/function/scalar_function.hpp"',
+         '#include "duckdb/main/extension/extension_loader.hpp"',
+         "#include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>",
+         "#include <tydef.hpp>",
+         '#include "meos_wrapper_simple.hpp"',
+         "",
+         "namespace duckdb {",
+         ""]
+    for fam in TYPEREG_FAMILIES:
+        names = [b + fam["suffix"] for b in typereg_members(enum_names, fam["suffix"])]
+        L.append("struct %s {" % fam["cls"])
+        L += ["    static LogicalType %s();" % n for n in names]
+        L.append("    static const std::vector<LogicalType> &AllTypes();")
+        L.append("    static void RegisterTypes(ExtensionLoader &loader);")
+        L += ["};", "", "struct %s {" % fam["mapping"],
+              "    static MeosType GetMeosTypeFromAlias(const std::string &alias);",
+              "    static LogicalType GetChildType(const LogicalType &type);"]
+        if fam["spanset_extra"]:
+            L += ["    static LogicalType GetBaseType(const LogicalType &type);",
+                  "    static LogicalType GetSetType(const LogicalType &type);"]
+        L += ["};", ""]
+    types = own_types(catalog)
+    for c in dict.fromkeys(c for _, c, _ in types):
+        mine = sorted(((t, phys) for t, cc, phys in types if cc == c),
+                      key=lambda tp: order["T_" + tp[0].upper()])
+        L.append("struct %s {" % c)
+        for t, phys in mine:
+            L += ["    static LogicalType %s() {" % t,
+                  "        LogicalType type(LogicalTypeId::%s);" % phys,
+                  '        type.SetAlias("%s");' % t,
+                  "        return type;",
+                  "    }"]
+        L += ["    static const std::vector<LogicalType> &AllTypes() {",
+              "        static const std::vector<LogicalType> types = {%s};"
+              % ", ".join("%s()" % t for t, _ in mine),
+              "        return types;",
+              "    }",
+              "};",
+              ""]
+    L.append("} // namespace duckdb")
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    # BINDING-HEADER-PARSE-OK: writes a generated header; reads nothing
+    open(out_path, "w").write(MDB_LICENSE + "\n".join(L) + "\n")
 
 def gen_type_registration(catalog, out_path):
     enum = [e for e in catalog.get("enums", []) if e["name"] == "MeosType"][0]
@@ -10556,16 +10573,7 @@ def gen_type_registration(catalog, out_path):
         "// enum declares, so the orthogonality is mechanical and phantom-free.",
         "",
         '#include "meos_wrapper_simple.hpp"',
-        '#include "temporal/set.hpp"',
-        '#include "temporal/span.hpp"',
-        '#include "temporal/spanset.hpp"',
-    ] + [
-        # The headers stating the element accessors the admitted bases name.
-        '#include "%s"' % BASE_HEADER[b]
-        for b in dict.fromkeys(BASE_ORDER + SPAN_BASES + SPANSET_BASES)
-        if b in BASE_HEADER and any(b in typereg_members(enum_names, f["suffix"])
-                                    for f in TYPEREG_FAMILIES)
-    ] + [
+        '#include "generated/meos_types.hpp"',
         '#include "duckdb/main/extension/extension_loader.hpp"',
         "#include <unordered_map>",
         "",
@@ -10576,19 +10584,8 @@ def gen_type_registration(catalog, out_path):
         parts.append(emit_typereg_family(fam, enum_names))
     parts.append("} // namespace duckdb")
     open(out_path, "w").write(MDB_LICENSE + "\n".join(parts))
-    # The accessor DECLARATIONS come from the same derivation as their definitions, one fragment
-    # per family, included inside the hand-written class body. A hand-listed declaration is the
-    # half of the class that does not follow the catalog: the definitions widen with the enum and
-    # the declarations do not, which the compiler reports as `no declaration matches`.
     inc_dir = os.path.join(os.path.dirname(os.path.dirname(out_path)), "include", "generated")
-    os.makedirs(inc_dir, exist_ok=True)
-    for fam in TYPEREG_FAMILIES:
-        names = [b + fam["suffix"] for b in typereg_members(enum_names, fam["suffix"])]
-        open(os.path.join(inc_dir, "%s_accessors.hpp" % fam["suffix"]), "w").write(MDB_LICENSE +
-            "// GENERATED by tools/codegen_duck_udfs.py — do not edit by hand.\n"
-            "// The %s accessors the catalog MeosType enum declares, included inside %s.\n"
-            % (fam["suffix"], fam["cls"])
-            + "".join("static LogicalType %s();\n" % n for n in names))
+    gen_type_structs(catalog, enum, os.path.join(inc_dir, "meos_types.hpp"))
     # The set types the enum admits and the set names the UDF surface scopes by must be the same
     # list: a type registered without its name scope leaves its whole family unbound, and a scope
     # without a type names an accessor that does not compile. Both read BASE_ORDER, so this states

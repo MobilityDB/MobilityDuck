@@ -56,11 +56,7 @@
 #include "duckdb/transaction/duck_transaction.hpp"
 #include "duckdb/common/vector_operations/vector_operations.hpp"
 
-#include "geo/stbox.hpp"
-#include "geo/tgeompoint.hpp"
-#include "geo/tgeometry.hpp"
-#include "geo/tgeography.hpp"
-#include "geo/tgeogpoint.hpp"
+#include "generated/meos_types.hpp"
 
 #include "meos_wrapper_simple.hpp"
 

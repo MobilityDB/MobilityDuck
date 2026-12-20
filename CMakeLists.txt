@@ -119,7 +119,6 @@ set(EXTENSION_SOURCES
     src/generated/generated_type_registration.cpp
     src/generated/generated_temporal_covering.cpp
     src/generated/generated_aggregates.cpp
-    src/temporal/temporal.cpp
     src/temporal/meos_collation.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp

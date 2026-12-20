@@ -38,7 +38,7 @@
  * vendors. */
 
 #include "raster/raster_boundary.hpp"
-#include "raster/raster.hpp"
+#include "generated/meos_types.hpp"
 #include "raster/raster_datacube.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
