@@ -1105,7 +1105,7 @@ struct AggOps_6 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1139,7 +1139,7 @@ struct AggOps_7 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1180,7 +1180,7 @@ struct AggOps_8 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1224,7 +1224,7 @@ struct AggOps_9 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1665,7 +1665,7 @@ struct AggOps_22 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1699,7 +1699,7 @@ struct AggOps_23 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1740,7 +1740,7 @@ struct AggOps_24 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1784,7 +1784,7 @@ struct AggOps_25 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1818,7 +1818,7 @@ struct AggOps_26 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1859,7 +1859,7 @@ struct AggOps_27 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1903,7 +1903,7 @@ struct AggOps_28 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -1936,7 +1936,7 @@ struct AggOps_29 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2278,7 +2278,7 @@ struct AggOps_39 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2312,7 +2312,7 @@ struct AggOps_40 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2353,7 +2353,7 @@ struct AggOps_41 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2397,7 +2397,7 @@ struct AggOps_42 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2431,7 +2431,7 @@ struct AggOps_43 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2472,7 +2472,7 @@ struct AggOps_44 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2516,7 +2516,7 @@ struct AggOps_45 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2549,7 +2549,7 @@ struct AggOps_46 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2861,7 +2861,7 @@ struct AggOps_55 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2895,7 +2895,7 @@ struct AggOps_56 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2935,7 +2935,7 @@ struct AggOps_57 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2975,7 +2975,7 @@ struct AggOps_58 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3212,7 +3212,7 @@ struct AggOps_65 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3246,7 +3246,7 @@ struct AggOps_66 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3286,7 +3286,7 @@ struct AggOps_67 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3326,7 +3326,7 @@ struct AggOps_68 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3596,7 +3596,7 @@ struct AggOps_76 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3630,7 +3630,7 @@ struct AggOps_77 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3671,7 +3671,7 @@ struct AggOps_78 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -3715,7 +3715,7 @@ struct AggOps_79 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4255,7 +4255,7 @@ struct AggOps_95 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4289,7 +4289,7 @@ struct AggOps_96 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4329,7 +4329,7 @@ struct AggOps_97 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4369,7 +4369,7 @@ struct AggOps_98 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4403,7 +4403,7 @@ struct AggOps_99 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4443,7 +4443,7 @@ struct AggOps_100 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4483,7 +4483,7 @@ struct AggOps_101 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4516,7 +4516,7 @@ struct AggOps_102 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4753,7 +4753,7 @@ struct AggOps_109 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4787,7 +4787,7 @@ struct AggOps_110 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4828,7 +4828,7 @@ struct AggOps_111 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -4872,7 +4872,7 @@ struct AggOps_112 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5109,7 +5109,7 @@ struct AggOps_119 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5143,7 +5143,7 @@ struct AggOps_120 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5183,7 +5183,7 @@ struct AggOps_121 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5227,7 +5227,7 @@ struct AggOps_122 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5271,7 +5271,7 @@ struct AggOps_123 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5507,7 +5507,7 @@ struct AggOps_130 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5541,7 +5541,7 @@ struct AggOps_131 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5581,7 +5581,7 @@ struct AggOps_132 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5621,7 +5621,7 @@ struct AggOps_133 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5941,7 +5941,7 @@ struct AggOps_141 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -5975,7 +5975,7 @@ struct AggOps_142 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6016,7 +6016,7 @@ struct AggOps_143 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6060,7 +6060,7 @@ struct AggOps_144 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6329,7 +6329,7 @@ struct AggOps_152 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6363,7 +6363,7 @@ struct AggOps_153 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6403,7 +6403,7 @@ struct AggOps_154 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -6443,7 +6443,7 @@ struct AggOps_155 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9039,7 +9039,7 @@ struct AggOps_234 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9073,7 +9073,7 @@ struct AggOps_235 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9113,7 +9113,7 @@ struct AggOps_236 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9153,7 +9153,7 @@ struct AggOps_237 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9187,7 +9187,7 @@ struct AggOps_238 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9228,7 +9228,7 @@ struct AggOps_239 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9272,7 +9272,7 @@ struct AggOps_240 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9306,7 +9306,7 @@ struct AggOps_241 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9347,7 +9347,7 @@ struct AggOps_242 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9391,7 +9391,7 @@ struct AggOps_243 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9425,7 +9425,7 @@ struct AggOps_244 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9466,7 +9466,7 @@ struct AggOps_245 {
     static constexpr idx_t ARITY = 4;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9510,7 +9510,7 @@ struct AggOps_246 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9544,7 +9544,7 @@ struct AggOps_247 {
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9584,7 +9584,7 @@ struct AggOps_248 {
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9624,7 +9624,7 @@ struct AggOps_249 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9657,7 +9657,7 @@ struct AggOps_250 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9690,7 +9690,7 @@ struct AggOps_251 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9723,7 +9723,7 @@ struct AggOps_252 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -9756,7 +9756,7 @@ struct AggOps_253 {
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);

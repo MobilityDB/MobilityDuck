@@ -11222,7 +11222,9 @@ def _agg_ops(n, a, fns_by_name):
         else:
             decodes.append("        if (n%d) { %s } else { auto &v = %s; %s }" % (k, null, get, dec))
     ff = fns_by_name.get(roles["final"]) if roles["final"] else None
-    keeps = bool(ff and ff.get("params") and norm(ff["params"][0]["canonical"]).startswith("const "))
+    # A final the catalog states frees or replaces its state consumes it; any other keeps it,
+    # and the state is released after the final, as PyMEOS-CFFI and JMEOS read the same field
+    keeps = bool(ff and ff.get("params") and ff["params"][0].get("ownership") not in ("freed", "replaced"))
     res_c = base((ff or tf)["returnType"]["canonical"])
     if (sr[0] != res_c) if sr else (res_c not in AGG_WRITE):
         return None, "result %s" % res_c
