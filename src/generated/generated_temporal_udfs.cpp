@@ -918,6 +918,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, LogicalType::VARCHAR, TemporalTypes::tbool(), "tboolFromText");  // text -> tbool
     RegisterCatalogCast(loader, LogicalType::VARCHAR, TboxType::tbox(), "tboxFromText");  // text -> tbox
     RegisterCatalogCast(loader, LogicalType::VARCHAR, CbufferTypes::tcbuffer(), "tcbufferFromText");  // text -> tcbuffer
+    RegisterCatalogCast(loader, LogicalType::VARCHAR, SetTypes::textset(), "textsetFromText");  // text -> textset
     RegisterCatalogCast(loader, LogicalType::VARCHAR, TemporalTypes::tfloat(), "tfloatFromText");  // text -> tfloat
     RegisterCatalogCast(loader, LogicalType::VARCHAR, TgeogpointType::tgeogpoint(), "tgeogpointFromText");  // text -> tgeogpoint
     RegisterCatalogCast(loader, LogicalType::VARCHAR, TGeographyTypes::tgeography(), "tgeographyFromText");  // text -> tgeography

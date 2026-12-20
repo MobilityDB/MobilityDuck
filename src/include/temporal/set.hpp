@@ -38,7 +38,6 @@
 
 #include "meos_wrapper_simple.hpp"
 
-#include "temporal/set_functions.hpp"
 
 namespace duckdb {
 
@@ -48,7 +47,6 @@ struct SetTypes {
     static const std::vector<LogicalType> &AllTypes();
 
     static void RegisterTypes(ExtensionLoader &loader);
-    static void RegisterCastFunctions(ExtensionLoader &loader);
 };
 
 struct SetTypeMapping {

@@ -321,7 +321,6 @@ static void LoadInternal(ExtensionLoader &loader) {
 	// Extended temporal type tpcpatch (requires the MEOS POINTCLOUD module).
 
 	SetTypes::RegisterTypes(loader);
-	SetTypes::RegisterCastFunctions(loader);
 
 	// The boundary to DuckDB's raster extension (duckdb-raster): a raster from
 	// a tile, the datacube and the metadata of a raster, the statistics.

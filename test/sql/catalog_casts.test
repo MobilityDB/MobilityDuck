@@ -137,9 +137,19 @@ FROM (SELECT 'TPCBOX(XT(((0,0),(10,10)),[2020-01-01, 2020-01-31]), 1)'::tpcbox A
 ----
 true
 
-# A text set reads a braced text as a set and any other text as the set of it, as MobilityDB
-# reads an untyped literal and casts a text (set(text))
-query II
-SELECT 'car'::textset, '{"a", "b"}'::textset;
+# The cast from text to a text set runs its input function, as for every type: a braced text
+# is a set, any other text an error; set(text) is the set of the one text
+query I
+SELECT '{"a", "b"}'::textset;
 ----
-{"car"}	{"a", "b"}
+{"a", "b"}
+
+statement error
+SELECT 'car'::textset;
+----
+Missing opening brace
+
+query II
+SELECT TRY_CAST('car' AS textset), set('car')::VARCHAR;
+----
+NULL	{"car"}
