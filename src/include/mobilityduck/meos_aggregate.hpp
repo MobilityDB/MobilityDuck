@@ -29,7 +29,7 @@
 
 #pragma once
 
-#include <algorithm>
+#include <iterator>
 #include <cstdlib>
 #include <new>
 #include <utility>
@@ -61,7 +61,6 @@ namespace duckdb {
  *   Combine(a, b)          the two partial states joined
  *   Final(state)           the result over the state
  *   Write(result, i, r)    the result r encoded at row i of the result vector, r released
- *   Order(row)             the start timestamp of the first argument of a row
  *
  * A combine answers in the place of its first state, returning it or freeing it for a larger
  * one (set_union_combinefn), except that a skip-list combine answers its second state when the
@@ -73,10 +72,11 @@ namespace duckdb {
  * An aggregate stating no combine is the constructor of a temporal value fed one row at a
  * time: appendInstantAgg builds a sequence from instants and appendSequenceAgg a sequence set
  * from sequences, each transition accepting a value only after those already folded in time.
- * DuckDB hands the rows of a group in no order and joins partial states, so such an aggregate
- * gathers its rows, a partial state joining another by taking its rows, and folds them when it
- * finishes, ordered by the start timestamp of their first argument: the answer MobilityDB gives
- * over the same rows ordered by time.
+ * DuckDB joins partial states and no combine joins two of these, so such an aggregate gathers
+ * its rows, a partial state joining another by taking its rows, and folds them when it finishes
+ * in the order they reached it, as MobilityDB folds them: the caller states the order,
+ * appendInstantAgg(v ORDER BY startTimestamp(v)), which DuckDB applies before the rows reach the
+ * aggregate, and MEOS refuses a value earlier than those already folded in.
  */
 template <class OPS>
 struct MeosAggregate {
@@ -128,14 +128,12 @@ struct MeosAggregate {
 		s.rows = nullptr;
 	}
 
-	// The gathered rows folded into the state, in the order of their start timestamps
+	// The gathered rows folded into the state, in the order they were gathered
 	static void FoldGathered(State &s) {
 		if (!s.rows) {
 			return;
 		}
 		auto &rows = *s.rows;
-		std::stable_sort(rows.begin(), rows.end(),
-		                 [](const Row &a, const Row &b) { return OPS::Order(a) < OPS::Order(b); });
 		idx_t done = 0;
 		try {
 			for (; done < rows.size(); done++) {
