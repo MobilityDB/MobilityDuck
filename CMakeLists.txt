@@ -122,7 +122,6 @@ set(EXTENSION_SOURCES
     src/temporal/meos_collation.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
-    src/temporal/temporal_blob.cpp
     src/index/rtree_module.cpp
     src/index/rtree_index_create_physical.cpp
     src/index/rtree_index_scan.cpp
