@@ -41,7 +41,6 @@
 #include "duckdb/function/scalar_function.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>
-#include <tydef.hpp>
 #include "meos_wrapper_simple.hpp"
 
 namespace duckdb {
