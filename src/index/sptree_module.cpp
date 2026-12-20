@@ -60,7 +60,7 @@
 #include "index/sptree_index_scan.hpp"
 #include "generated/meos_types.hpp"
 #include "index/sptree_index_create_physical.hpp"
-#include "time_util.hpp"
+#include "generated/meos_convert.hpp"
 
 
 namespace duckdb {

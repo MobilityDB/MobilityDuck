@@ -11,7 +11,8 @@ writes it, and how MobilityDuck meets each part of it.
 - `tools/codegen_duck_udfs.py` writes the SQL surface, the units of `src/generated/`, the
   declarations `src/include/generated/meos_declarations.hpp`, the class of every type the binding
   registers `src/include/generated/meos_types.hpp`, the DuckDB value of every C type it carries
-  `src/include/generated/meos_marshallers.hpp` and the ledger
+  `src/include/generated/meos_marshallers.hpp`, the conversions between the time and geometry values
+  of DuckDB and MEOS `src/include/generated/meos_convert.hpp` and the ledger
   `tools/sql-surface-gaps.txt` (`GEN_PATHS` of `tools/refresh.conf`). After a change that reaches or
   leaves out a public SQL function, the ledger is rewritten with
   `python3 tools/codegen_duck_udfs.py tools/catalog/meos-idl.json src/generated/generated_temporal_udfs.cpp --rebaseline-gaps`

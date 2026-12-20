@@ -57,7 +57,7 @@ namespace duckdb {
  * typed GEOMETRY('EPSG:n') to a parameter declared GEOMETRY through a cast that leaves the CRS
  * behind (GeoCastSwitch, src/function/cast/geo_casts.cpp). Binding each GEOMETRY parameter to the
  * type of its argument, as DuckDB's own ST_CRS binds its parameter, keeps the CRS on the vector the
- * function reads, where GeometryCrsSrid (geo_util.hpp) reads it.
+ * function reads, where GeometryCrsSrid (generated/meos_convert.hpp) reads it.
  */
 //! A GEOMETRY, or a list of them, whose CRS a parameter of the type keeps
 inline bool IsGeometryOrGeometryList(const LogicalType &t) {
