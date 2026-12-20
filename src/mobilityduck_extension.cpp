@@ -64,7 +64,7 @@
   #include <unistd.h>
 #endif
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 extern "C" {
     #include <stdarg.h>

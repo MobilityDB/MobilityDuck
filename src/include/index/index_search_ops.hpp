@@ -30,7 +30,7 @@
 #pragma once
 
 #include "duckdb.hpp"
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "generated/index_search_ops.hpp"
 
 namespace duckdb {

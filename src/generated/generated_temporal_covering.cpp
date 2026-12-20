@@ -32,7 +32,7 @@
 // temporalCovering descriptor lists, and the GeoParquet edges its base type
 // fixes: a geometry base is planar and a geography base spherical.
 
-#include "temporal/temporal_covering.hpp"
+#include "generated/temporal_covering.hpp"
 
 namespace duckdb {
 

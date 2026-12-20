@@ -12,7 +12,8 @@ writes it, and how MobilityDuck meets each part of it.
   declarations `src/include/generated/meos_declarations.hpp`, the class of every type the binding
   registers `src/include/generated/meos_types.hpp`, the DuckDB value of every C type it carries
   `src/include/generated/meos_marshallers.hpp`, the conversions between the time and geometry values
-  of DuckDB and MEOS `src/include/generated/meos_convert.hpp` and the ledger
+  of DuckDB and MEOS `src/include/generated/meos_convert.hpp`, the TemporalParquet description of a
+  temporal base type `src/include/generated/temporal_covering.hpp` and the ledger
   `tools/sql-surface-gaps.txt` (`GEN_PATHS` of `tools/refresh.conf`). After a change that reaches or
   leaves out a public SQL function, the ledger is rewritten with
   `python3 tools/codegen_duck_udfs.py tools/catalog/meos-idl.json src/generated/generated_temporal_udfs.cpp --rebaseline-gaps`
@@ -42,9 +43,9 @@ writes it, and how MobilityDuck meets each part of it.
 3. **A function is declared from its catalog signature.** The generator writes
    `src/include/generated/meos_declarations.hpp`: with C linkage, every header the catalog states, by
    its `include` path under the install include directory, then every non-vendored function declared
-   from its catalog signature. `meos_wrapper_simple.hpp`, which every unit includes before any DuckDB
-   header, includes it, so each MEOS header is parsed before a DuckDB name such as `duckdb::Interval`
-   comes into scope. No list of headers decides what a unit calls, and the generator reads no header:
+   from its catalog signature, and the string helpers and MEOS time types the calls read. Every unit
+   includes it before any DuckDB header, so each MEOS header is parsed before a DuckDB name such as
+   `duckdb::Interval` comes into scope. No list of headers decides what a unit calls, and the generator reads no header:
    `scripts/meos-include-audit.py`, a step of the source audits, refuses a MEOS header a unit names.
 4. **A binding generates from the catalog of the MEOS it builds against.** The catalog and libmeos
    come from the same commit, `_MEOS_REF`, and the refresh workflow moves both together.

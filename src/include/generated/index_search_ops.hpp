@@ -32,7 +32,7 @@
 // from the per-signature indexSearch of the catalog.
 #pragma once
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 namespace duckdb {
 

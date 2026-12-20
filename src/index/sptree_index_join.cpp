@@ -58,7 +58,7 @@
 
 #include "generated/meos_types.hpp"
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 namespace duckdb {
 

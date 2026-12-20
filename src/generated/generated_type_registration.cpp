@@ -32,7 +32,7 @@
 // each family is the (base-value x container) grid the catalog MeosType
 // enum declares, so the orthogonality is mechanical and phantom-free.
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "generated/meos_types.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include <unordered_map>
