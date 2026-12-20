@@ -53,8 +53,8 @@ namespace duckdb {
  *   Row                    the decoded arguments of one row
  *   ARITY                  the number of SQL arguments
  *   GATHERS                true when the aggregate states no combine
- *   HAS_FINAL, KEEPS       whether it states a final, and whether that final takes its state
- *                          const, keeping it
+ *   HAS_FINAL, KEEPS       whether it states a final, and whether that final keeps its state,
+ *                          the catalog stating it neither frees nor replaces it
  *   Read(fmt, i, row)      decode row i into row; false when its first argument is NULL
  *   Transition(state, row) the state with the row folded in
  *   Free(row)              release what Read decoded
@@ -65,9 +65,10 @@ namespace duckdb {
  * A combine answers in the place of its first state, returning it or freeing it for a larger
  * one (set_union_combinefn), except that a skip-list combine answers its second state when the
  * first is empty (temporal_tagg_combinefn): the state it does not answer is released. A final
- * consumes its state (set_union_finalfn, temporal_tagg_finalfn), so a state is released by
- * releasing what its final answers, except a final taking its state const, which keeps it
- * (temporal_append_finalfn answers a compact copy): that state is released after its final.
+ * the catalog states frees or replaces its state consumes it (set_union_finalfn,
+ * temporal_tagg_finalfn), so a state is released by releasing what its final answers; any
+ * other final keeps it (temporal_append_finalfn answers a compact copy), and that state is
+ * released after its final.
  *
  * An aggregate stating no combine is the constructor of a temporal value fed one row at a
  * time: appendInstantAgg builds a sequence from instants and appendSequenceAgg a sequence set
