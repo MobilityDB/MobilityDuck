@@ -33,19 +33,7 @@
 // enum declares, so the orthogonality is mechanical and phantom-free.
 
 #include "meos_wrapper_simple.hpp"
-#include "temporal/set.hpp"
-#include "temporal/span.hpp"
-#include "temporal/spanset.hpp"
-#include "npoint/tnpoint.hpp"
-#include "pose/tpose.hpp"
-#include "cbuffer/tcbuffer.hpp"
-#include "json/tjsonb.hpp"
-#include "h3/th3index.hpp"
-#include "quadbin/tquadbin.hpp"
-#include "pointcloud/tpcpoint.hpp"
-#include "pointcloud/tpcpatch.hpp"
-#include "posechain/tposechain.hpp"
-#include "s2cell/ts2cell.hpp"
+#include "generated/meos_types.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include <unordered_map>
 

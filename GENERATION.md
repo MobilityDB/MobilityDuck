@@ -9,7 +9,8 @@ writes it, and how MobilityDuck meets each part of it.
 ## The generators
 
 - `tools/codegen_duck_udfs.py` writes the SQL surface, the units of `src/generated/`, the
-  declarations `src/include/generated/meos_declarations.hpp` and the ledger
+  declarations `src/include/generated/meos_declarations.hpp`, the class of every type the binding
+  registers `src/include/generated/meos_types.hpp` and the ledger
   `tools/sql-surface-gaps.txt` (`GEN_PATHS` of `tools/refresh.conf`). After a change that reaches or
   leaves out a public SQL function, the ledger is rewritten with
   `python3 tools/codegen_duck_udfs.py tools/catalog/meos-idl.json src/generated/generated_temporal_udfs.cpp --rebaseline-gaps`
