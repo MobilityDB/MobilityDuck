@@ -9984,12 +9984,13 @@ def gen_cpp(fns, out_path, aliases=None):
            "inline void FreeTemporalArr(const Temporal **arr, int n) {\n"
            "    for (int i = 0; i < n; i++) free((void *) arr[i]);\n    free((void *) arr);\n}\n"
            ""
-           "// Build a MEOS text* varlena from a DuckDB VARCHAR (hand binding's exact method); caller frees.\n"
+           "// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text; caller frees. A\n"
+           "// VARCHAR holding a NUL byte is refused, as PostgreSQL refuses one in a text.\n"
            "inline text *MakeText(string_t s) {\n"
-           "    size_t len = s.GetSize();\n"
-           "    text *t = (text *)malloc(VARHDRSZ + len);\n"
-           "    SET_VARSIZE(t, VARHDRSZ + len);\n"
-           "    memcpy(VARDATA(t), s.GetData(), len);\n    return t;\n}\n"
+           "    const std::string str(s.GetData(), s.GetSize());\n"
+           "    if (str.find('\\0') != std::string::npos)\n"
+           "        throw InvalidInputException(\"invalid byte sequence for encoding \\\"UTF8\\\": 0x00\");\n"
+           "    return cstring_to_text(str.c_str());\n}\n"
            "// A geography from a DuckDB GEOMETRY, read as geodetic in the default SRID as MobilityDB\n"
            "// reads a geography literal; caller frees.\n"
            "inline GSERIALIZED *GeogFromGeometry(string_t blob) {\n"
@@ -10025,9 +10026,11 @@ def gen_cpp(fns, out_path, aliases=None):
            "// MEOS TimestampTz (PG epoch micros) -> DuckDB timestamp_tz_t.\n"
            "inline timestamp_tz_t TakeTimestamp(TimestampTz r) {\n"
            "    timestamp_tz_t ts; ts.value = (int64_t) r; return MeosToDuckDBTimestamp(ts);\n}\n"
-           "// Owned MEOS text* varlena -> DuckDB VARCHAR string_t; frees the text*.\n"
+           "// Owned MEOS text* -> DuckDB VARCHAR string_t, through MEOS's text_to_cstring; frees the text*.\n"
            "inline string_t TakeText(Vector &result, text *t) {\n"
-           "    string_t out = StringVector::AddString(result, (const char *) VARDATA(t), VARSIZE(t) - VARHDRSZ);\n"
+           "    char *s = text_to_cstring(t);\n"
+           "    string_t out = StringVector::AddString(result, s);\n"
+           "    free(s);\n"
            "    free(t);\n    return out;\n}\n"
            "// Owned MEOS C-string (NUL-terminated, malloc'd) -> DuckDB VARCHAR; frees it. A size counts\n"
            "// the terminator; a writer stating none is read by its terminator.\n"
@@ -10522,7 +10525,6 @@ def gen_type_structs(catalog, enum, out_path):
          '#include "duckdb/function/scalar_function.hpp"',
          '#include "duckdb/main/extension/extension_loader.hpp"',
          "#include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>",
-         "#include <tydef.hpp>",
          '#include "meos_wrapper_simple.hpp"',
          "",
          "namespace duckdb {",

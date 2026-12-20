@@ -602,13 +602,13 @@ inline void FreeTemporalArr(const Temporal **arr, int n) {
     for (int i = 0; i < n; i++) free((void *) arr[i]);
     free((void *) arr);
 }
-// Build a MEOS text* varlena from a DuckDB VARCHAR (hand binding's exact method); caller frees.
+// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text; caller frees. A
+// VARCHAR holding a NUL byte is refused, as PostgreSQL refuses one in a text.
 inline text *MakeText(string_t s) {
-    size_t len = s.GetSize();
-    text *t = (text *)malloc(VARHDRSZ + len);
-    SET_VARSIZE(t, VARHDRSZ + len);
-    memcpy(VARDATA(t), s.GetData(), len);
-    return t;
+    const std::string str(s.GetData(), s.GetSize());
+    if (str.find('\0') != std::string::npos)
+        throw InvalidInputException("invalid byte sequence for encoding \"UTF8\": 0x00");
+    return cstring_to_text(str.c_str());
 }
 // A geography from a DuckDB GEOMETRY, read as geodetic in the default SRID as MobilityDB
 // reads a geography literal; caller frees.
@@ -655,9 +655,11 @@ inline interval_t TakeInterval(MeosInterval *iv) {
 inline timestamp_tz_t TakeTimestamp(TimestampTz r) {
     timestamp_tz_t ts; ts.value = (int64_t) r; return MeosToDuckDBTimestamp(ts);
 }
-// Owned MEOS text* varlena -> DuckDB VARCHAR string_t; frees the text*.
+// Owned MEOS text* -> DuckDB VARCHAR string_t, through MEOS's text_to_cstring; frees the text*.
 inline string_t TakeText(Vector &result, text *t) {
-    string_t out = StringVector::AddString(result, (const char *) VARDATA(t), VARSIZE(t) - VARHDRSZ);
+    char *s = text_to_cstring(t);
+    string_t out = StringVector::AddString(result, s);
+    free(s);
     free(t);
     return out;
 }
