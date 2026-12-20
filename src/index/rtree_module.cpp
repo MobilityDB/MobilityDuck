@@ -27,7 +27,7 @@
  *
  *****************************************************************************/
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 
 #include "duckdb/execution/index/fixed_size_allocator.hpp"

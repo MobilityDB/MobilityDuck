@@ -38,7 +38,7 @@
 #include <string>
 #include "duckdb/common/exception.hpp"
 #include "duckdb/common/types/vector.hpp"
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 namespace duckdb {
 

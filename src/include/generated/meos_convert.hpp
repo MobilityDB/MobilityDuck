@@ -33,7 +33,7 @@
 #pragma once
 
 #include <algorithm>
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "duckdb/common/allocator.hpp"
 #include "duckdb/common/string_util.hpp"
 #include "duckdb/common/types/date.hpp"

@@ -27,7 +27,7 @@
  *
  *****************************************************************************/
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "index/sptree_index_create_physical.hpp"
 #include "duckdb/catalog/catalog_entry/duck_index_entry.hpp"
 #include "duckdb/catalog/catalog_entry/duck_table_entry.hpp"

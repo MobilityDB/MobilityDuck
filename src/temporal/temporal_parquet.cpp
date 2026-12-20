@@ -28,7 +28,7 @@
  *****************************************************************************/
 
 #include "temporal/temporal_parquet.hpp"
-#include "temporal/temporal_covering.hpp"
+#include "generated/temporal_covering.hpp"
 #include "duckdb/common/vector_operations/unary_executor.hpp"
 #include "duckdb/function/scalar_function.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"

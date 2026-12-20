@@ -27,7 +27,7 @@
  *
  *****************************************************************************/
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "duckdb_version_compat.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include "duckdb/catalog/catalog_entry/duck_table_entry.hpp"

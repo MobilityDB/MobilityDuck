@@ -48,7 +48,7 @@
 
 #include "yyjson.hpp"
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 #include <cmath>
 #include <cstdlib>

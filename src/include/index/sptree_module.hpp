@@ -36,7 +36,7 @@
 #include "duckdb/execution/index/fixed_size_allocator.hpp"
 #include "duckdb/common/case_insensitive_map.hpp"
 #include "duckdb/optimizer/matcher/expression_matcher.hpp"
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 
 
 namespace duckdb {

@@ -60,7 +60,7 @@
  * since neither the collation nor the check of the plan reaches them.
  */
 
-#include "meos_wrapper_simple.hpp"
+#include "generated/meos_declarations.hpp"
 #include "mobilityduck/meos_collation.hpp"
 #include "mobilityduck/meos_thread.hpp"
 
