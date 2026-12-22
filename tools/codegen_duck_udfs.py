@@ -7418,7 +7418,7 @@ def shape_cell_prefilter(f):
     """The cell-set prefilter shapes the generic paths miss, for every cell family alike, keyed on
     the C shape and typed by the function's declared signature (#prefilter_signature):
       - (GSERIALIZED*, int) -> Set*: the cells covering a geometry or a geography
-        (geoToH3IndexSet, geoToQuadbinSet, geoToS2CellSet). The generic arg_type has no
+        (geoToH3Set, geoToQuadbinSet, geoToS2Set). The generic arg_type has no
         GSERIALIZED marshaller, and the geo-temporal path (shape_geo_temporal) sources the SRID
         from a temporal argument these lack.
       - (GSERIALIZED*, int) -> uint64_t: the one cell of a geometry, the same marshalling with a
@@ -7429,7 +7429,7 @@ def shape_cell_prefilter(f):
     Returns (kind, argument types, result type, geography) or None."""
     if not f.get("sqlfn"):
         return None
-    # geoToH3IndexSet is rejected by supported() ONLY on its GSERIALIZED arg (marshalled here);
+    # geoToH3Set is rejected by supported() ONLY on its GSERIALIZED arg (marshalled here);
     # geoToH3Cell ONLY on its scalar uint64_t return (marshalled here into
     # h3index/UBIGINT); the cell-vs-temporal comparisons ONLY on their uint64_t scalar arg
     # (marshalled here, same convention); eEq(h3indexset,th3index) passes

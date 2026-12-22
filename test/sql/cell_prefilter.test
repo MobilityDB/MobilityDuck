@@ -56,8 +56,8 @@ SELECT getResolution(geoToS2Cell(ST_Point(4.35, 50.85), 10)),
 10	2	4
 
 query II
-SELECT numValues(geoToS2CellSet(ST_Point(4.35, 50.85), 10)),
-       startValue(geoToS2CellSet(ST_Point(4.35, 50.85), 10)) =
+SELECT numValues(geoToS2Set(ST_Point(4.35, 50.85), 10)),
+       startValue(geoToS2Set(ST_Point(4.35, 50.85), 10)) =
        geoToS2Cell(ST_Point(4.35, 50.85), 10);
 ----
 1	true
@@ -68,18 +68,18 @@ SELECT geoToS2Cell(ST_GeomFromText('LINESTRING(4.35 50.85, 4.36 50.86)'), 10);
 Only point geometries accepted
 
 query II
-SELECT eEqual(geoToS2CellSet(ST_Point(1, 1), 10),
+SELECT eEqual(geoToS2Set(ST_Point(1, 1), 10),
               ts2cell('SRID=4326;[Point(1 1)@2000-01-01]'::tgeogpoint, 10)),
        eEqual(ts2cell('SRID=4326;[Point(1 1)@2000-01-01]'::tgeogpoint, 10),
-              geoToS2CellSet(ST_Point(1, 1), 10));
+              geoToS2Set(ST_Point(1, 1), 10));
 ----
 true	true
 
 query II
-SELECT eEqual(geoToS2CellSet(ST_Point(50, 50), 10),
+SELECT eEqual(geoToS2Set(ST_Point(50, 50), 10),
               ts2cell('SRID=4326;[Point(1 1)@2000-01-01]'::tgeogpoint, 10)),
        eEqual(ts2cell('SRID=4326;[Point(1 1)@2000-01-01]'::tgeogpoint, 10),
-              geoToS2CellSet(ST_Point(50, 50), 10));
+              geoToS2Set(ST_Point(50, 50), 10));
 ----
 false	false
 
@@ -87,8 +87,8 @@ false	false
 
 query II
 SELECT eEqual(th3index('SRID=4326;[Point(1 1)@2000-01-01]'::tgeompoint, 5),
-              geoToH3IndexSet(ST_Point(1, 1), 5)),
+              geoToH3Set(ST_Point(1, 1), 5)),
        eEqual(th3index('SRID=4326;[Point(1 1)@2000-01-01]'::tgeompoint, 5),
-              geoToH3IndexSet(ST_Point(50, 50), 5));
+              geoToH3Set(ST_Point(50, 50), 5));
 ----
 true	false
