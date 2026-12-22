@@ -6813,8 +6813,8 @@ void RegisterGenerated_meos_h3_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("stbox", {H3indexTypes::h3index(), LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_h3index_timestamptz_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {H3indexTypes::h3index(), SpanTypes::tstzspan()}, StboxType::stbox(), Gen_h3index_tstzspan_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("coverCells", {SetTypes::h3indexset(), LogicalType::INTEGER}, SetTypes::h3indexset(), Gen_h3indexset_cover_cells));
-    RegisterMeosFunction(loader, ScalarFunction("latLngToCell", {MobilityDuckGeometryType(), LogicalType::INTEGER}, H3indexTypes::h3index(), Gen_geo_to_h3index_cell));
-    RegisterMeosFunction(loader, ScalarFunction("geoToH3IndexSet", {MobilityDuckGeometryType(), LogicalType::INTEGER}, SetTypes::h3indexset(), Gen_geo_to_h3index_set));
+    RegisterMeosFunction(loader, ScalarFunction("geoToH3Cell", {MobilityDuckGeometryType(), LogicalType::INTEGER}, H3indexTypes::h3index(), Gen_geo_to_h3index_cell));
+    RegisterMeosFunction(loader, ScalarFunction("geoToH3Set", {MobilityDuckGeometryType(), LogicalType::INTEGER}, SetTypes::h3indexset(), Gen_geo_to_h3index_set));
 }
 
 void RegisterGenerated_meos_json_comp_temp(ExtensionLoader &loader) {
