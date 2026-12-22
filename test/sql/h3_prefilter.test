@@ -1,9 +1,9 @@
 # name: test/sql/h3_prefilter.test
-# description: Static H3 cell-set prefilter — geoToH3IndexSet(geometry, res) + the
+# description: Static H3 cell-set prefilter — geoToH3Set(geometry, res) + the
 #   eEqual(h3indexset, th3index) trip-in-cells membership test (the canonical BerlinMOD
-#   q02/q04/q11-q17 prefilter). geoToH3IndexSet builds the query geometry's H3 cell set;
+#   q02/q04/q11-q17 prefilter). geoToH3Set builds the query geometry's H3 cell set;
 #   eEqual answers whether the trip's th3index path ever lies in any of those cells.
-#   latLngToCell(geometry, res) is the single-cell sibling (used by BerlinMOD q04),
+#   geoToH3Cell(geometry, res) is the single-cell sibling (used by BerlinMOD q04),
 #   returning a scalar h3index instead of a Set. Also covers eEqual/eNotEqual/aEqual/aNotEqual(h3index,
 #   th3index) (and its (th3index, h3index) commute) — the bare-cell-vs-trajectory
 #   comparison BerlinMOD q04 also needs, distinct from the Set-vs-trajectory prefilter.
@@ -18,34 +18,34 @@ LOAD spatial;
 
 # A region cell-set at the trip's own location shares the trip's H3 cell -> true.
 query I
-SELECT eEqual(geoToH3IndexSet(ST_Point(1, 1), 5),
+SELECT eEqual(geoToH3Set(ST_Point(1, 1), 5),
            th3index('SRID=4326;[Point(1 1)@2000-01-01]'::tgeompoint, 5));
 ----
 true
 
 # A far region shares no H3 cell with the trip -> false.
 query I
-SELECT eEqual(geoToH3IndexSet(ST_Point(50, 50), 5),
+SELECT eEqual(geoToH3Set(ST_Point(50, 50), 5),
            th3index('SRID=4326;[Point(1 1)@2000-01-01]'::tgeompoint, 5));
 ----
 false
 
 # Brussels city center (lat 50.85, lng 4.35), resolution 7.
 query I
-SELECT CAST(latLngToCell(ST_GeomFromText('POINT(4.35 50.85)'), 7) AS VARCHAR);
+SELECT CAST(geoToH3Cell(ST_GeomFromText('POINT(4.35 50.85)'), 7) AS VARCHAR);
 ----
 871fa4418ffffff
 
 # Same point at resolution 0 (coarse) gives a base cell.
 query I
-SELECT CAST(latLngToCell(ST_GeomFromText('POINT(4.35 50.85)'), 0) AS VARCHAR);
+SELECT CAST(geoToH3Cell(ST_GeomFromText('POINT(4.35 50.85)'), 0) AS VARCHAR);
 ----
 801ffffffffffff
 
-# Non-POINT input is rejected: a single cell answers only a point, and geoToH3IndexSet gives the
+# Non-POINT input is rejected: a single cell answers only a point, and geoToH3Set gives the
 # cell set of any other geometry.
 statement error
-SELECT CAST(latLngToCell(ST_GeomFromText('LINESTRING(4.35 50.85, 4.36 50.86)'), 7) AS VARCHAR);
+SELECT CAST(geoToH3Cell(ST_GeomFromText('LINESTRING(4.35 50.85, 4.36 50.86)'), 7) AS VARCHAR);
 ----
 Only point geometries accepted
 

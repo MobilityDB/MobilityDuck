@@ -36,9 +36,9 @@ SELECT cmp(tstzspanset '{[2001-01-01,2001-01-01]}', tstzspanset '{(2001-01-01,20
 #    between two different covers is antisymmetric ──
 
 query III
-SELECT cmp(geoToH3IndexSet(ST_Point(1, 1), 5), geoToH3IndexSet(ST_Point(1, 1), 5)),
-       sign(cmp(geoToH3IndexSet(ST_Point(1, 1), 5), geoToH3IndexSet(ST_Point(40, 40), 5))),
-       sign(cmp(geoToH3IndexSet(ST_Point(40, 40), 5), geoToH3IndexSet(ST_Point(1, 1), 5)));
+SELECT cmp(geoToH3Set(ST_Point(1, 1), 5), geoToH3Set(ST_Point(1, 1), 5)),
+       sign(cmp(geoToH3Set(ST_Point(1, 1), 5), geoToH3Set(ST_Point(40, 40), 5))),
+       sign(cmp(geoToH3Set(ST_Point(40, 40), 5), geoToH3Set(ST_Point(1, 1), 5)));
 ----
 0	1	-1
 

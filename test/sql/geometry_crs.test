@@ -90,13 +90,13 @@ SRID=3857;STBOX X((1,1),(1,1))
 # The cell of a point needs longitudes and latitudes: OGC:CRS84 states them,
 # EPSG:3857 does not.
 query I
-SELECT latLngToCell(CAST('POINT(4.35 50.85)' AS GEOMETRY('OGC:CRS84')), 5) =
-  latLngToCell('POINT(4.35 50.85)'::GEOMETRY, 5);
+SELECT geoToH3Cell(CAST('POINT(4.35 50.85)' AS GEOMETRY('OGC:CRS84')), 5) =
+  geoToH3Cell('POINT(4.35 50.85)'::GEOMETRY, 5);
 ----
 true
 
 statement error
-SELECT latLngToCell(CAST('POINT(4.35 50.85)' AS GEOMETRY('EPSG:3857')), 5);
+SELECT geoToH3Cell(CAST('POINT(4.35 50.85)' AS GEOMETRY('EPSG:3857')), 5);
 ----
 Only lon/lat coordinate systems are supported
 

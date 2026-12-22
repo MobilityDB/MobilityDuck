@@ -39,7 +39,7 @@ SET memory_limit = '20GB';
 -- FROM   Vehicles v
 -- JOIN   Trips t    ON  t.VehicleId = v.VehicleId
 -- JOIN   Regions r ON
---    eEq(geoToH3IndexSet(r.Geom, 7), t.Trip_h3)
+--    eEq(geoToH3Set(r.Geom, 7), t.Trip_h3)
 --    AND eIntersects(t.Trip, r.Geom)
 -- ORDER  BY v.Licence;
 EXPLAIN ANALYZE

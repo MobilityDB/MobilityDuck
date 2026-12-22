@@ -55,7 +55,7 @@ SELECT RegionId, ST_MakePolygon(
 ) FROM RegionsInput GROUP BY RegionId;
 
 UPDATE Regions
-SET Geom_h3set = geoToH3IndexSet(Geom, 7);
+SET Geom_h3set = geoToH3Set(Geom, 7);
 
 CREATE OR REPLACE VIEW Regions1(RegionId, Geom, Geom_h3set) AS
     SELECT RegionId, Geom, Geom_h3set
