@@ -166,12 +166,12 @@ OperatorResultType PhysicalRTreeIndexJoin::Execute(ExecutionContext &context, Da
 				if (stbox_srid(box) != 0) {
 					STBox *normalized = stbox_set_srid(box, 0);
 					if (normalized) {
-						free(box);
+						meos_free(box);
 						box = normalized;
 					}
 				}
 				state.matches = index.Search(box, INDEX_OVERLAPS);
-				free(box);
+				meos_free(box);
 			} else {
 				/* An stbox column already holds the box, but the index stores its
 				 * rows with the SRID normalized away and MEOS refuses to compare
@@ -185,7 +185,7 @@ OperatorResultType PhysicalRTreeIndexJoin::Execute(ExecutionContext &context, Da
 						continue;
 					}
 					state.matches = index.Search(normalized, INDEX_OVERLAPS);
-					free(normalized);
+					meos_free(normalized);
 				} else {
 					state.matches = index.Search(probe_box, INDEX_OVERLAPS);
 				}

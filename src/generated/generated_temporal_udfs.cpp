@@ -845,7 +845,7 @@ static void Gen_binding_full_version(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     SizedString meos = meos_full_version();
     const std::string out = BindingVersion() + ", " + meos.s;
-    free(meos.s);
+    meos_free(meos.s);
     result.Reference(Value(out));
 }
 

@@ -297,7 +297,7 @@ inline text *MakeText(string_t s) {
 inline GSERIALIZED *GeogFromGeometry(string_t blob) {
     GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
     GSERIALIZED *geog = geom_to_geog(gs);
-    free(gs);
+    meos_free(gs);
     return geog;
 }
 // text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
@@ -313,7 +313,7 @@ inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
     return arr;
 }
 inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) free(arr[i]);
+    for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
 // A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
@@ -322,7 +322,7 @@ inline void FreeTextArr(text **arr, int n) {
 struct MeosTextLiteral {
     text *p;
     explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
-    ~MeosTextLiteral() { free(p); }
+    ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
@@ -330,7 +330,7 @@ struct MeosTextLiteral {
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
 inline interval_t TakeInterval(MeosInterval *iv) {
     interval_t out = IntervalToIntervalt(iv);
-    free(iv);
+    meos_free(iv);
     return out;
 }
 // MEOS TimestampTz (PG epoch micros) -> DuckDB timestamp_tz_t.
@@ -341,16 +341,16 @@ inline timestamp_tz_t TakeTimestamp(TimestampTz r) {
 inline string_t TakeText(Vector &result, text *t) {
     char *s = text_to_cstring(t);
     string_t out = StringVector::AddString(result, s);
-    free(s);
-    free(t);
+    meos_free(s);
+    meos_free(t);
     return out;
 }
-// Owned MEOS C-string (NUL-terminated, malloc'd) -> DuckDB VARCHAR; frees it. A size counts
+// Owned MEOS C-string (NUL-terminated) -> DuckDB VARCHAR; frees it with meos_free. A size counts
 // the terminator; a writer stating none is read by its terminator.
 inline string_t TakeCString(Vector &result, SizedString s) {
     string_t out = s.size ? StringVector::AddString(result, s.s, s.size - 1)
                           : StringVector::AddString(result, s.s);
-    free(s.s);
+    meos_free(s.s);
     return out;
 }
 // A type support writer of MEOS called at the arity the shapes call it, the size it
@@ -2095,10 +2095,10 @@ struct Unnest_tcbuffer_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
-            free(times[k]);
+            meos_free(values[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_tcbuffer_unnestState() { Release(); }
@@ -2150,7 +2150,7 @@ static OperatorResultType Unnest_tcbuffer_unnestInOutFn(ExecutionContext &, Tabl
         FlatVector::GetData<string_t>(v0)[i] = CbufferToBlob(v0, x);
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -2238,7 +2238,7 @@ static void Gen_geo_timestamptz_to_stbox(DataChunk &args, ExpressionState &state
         if (!valid) { outv.SetInvalid(i); continue; }
         GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
         STBox *r = geo_timestamptz_to_stbox(x0, DuckDBToMeosTimestamp(in1[i]).value);
-        free(x0);
+        meos_free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2264,7 +2264,7 @@ static void Gen_geo_tstzspan_to_stbox(DataChunk &args, ExpressionState &state, V
         Span *p1 = BlobToSpan(in1[i]);
         STBox *r = geo_tstzspan_to_stbox(x0, p1);
         free(p1);
-        free(x0);
+        meos_free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2695,7 +2695,7 @@ static void Gen_jsonb_delete(DataChunk &args, ExpressionState &, Vector &result)
         text *p1 = MakeText(in1[i]);
         Jsonb *r = jsonb_delete(p0, p1);
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = JsonbToBlob(result, r);
     }
@@ -2888,7 +2888,7 @@ static void Gen_jsonb_set_lax(DataChunk &args, ExpressionState &, Vector &result
         free(p0);
         FreeTextArr(v1, ne1);
         free(p2);
-        free(p4);
+        meos_free(p4);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = JsonbToBlob(result, r);
     }
@@ -3411,10 +3411,10 @@ static void Gen_tpose_apply_geo(DataChunk &args, ExpressionState &, Vector &resu
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             Temporal *r = (Temporal *) tpose_apply_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -3537,7 +3537,7 @@ static void Gen_quadbin_cell_to_geompoint(DataChunk &args, ExpressionState &stat
             GSERIALIZED * r = quadbin_cell_to_geompoint(a0);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3549,7 +3549,7 @@ static void Gen_quadbin_cell_to_geom(DataChunk &args, ExpressionState &state, Ve
             GSERIALIZED * r = quadbin_cell_to_geom(a0);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3629,7 +3629,7 @@ static void Gen_quadbin_cell_to_tile(DataChunk &args, ExpressionState &, Vector 
             for (int j = 0; j < n; ++j) { cd[off + j] = arr[j]; }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -3641,7 +3641,7 @@ static void Gen_geo_to_quadbin_cell(DataChunk &args, ExpressionState &, Vector &
         [&](string_t in_g, int32_t res) {
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : 4326);
             uint64_t r = geo_to_quadbin_cell(gs, res);
-            free(gs);
+            meos_free(gs);
             return r;
         });
 }
@@ -3653,7 +3653,7 @@ static void Gen_geo_to_quadbin_set(DataChunk &args, ExpressionState &, Vector &r
         [&](string_t in_g, int32_t res) {
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : 4326);
             Set *r = geo_to_quadbin_set(gs, res);
-            free(gs);
+            meos_free(gs);
             return SetToBlob(result, r);
         });
 }
@@ -4247,7 +4247,7 @@ struct SetUnnest_bigintset_valuesState : public LocalTableFunctionState {
     int64_t *values = nullptr; int count = 0; int idx = 0;
     idx_t row = 0; bool loaded = false;
     void Release() {
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_bigintset_valuesState() { Release(); }
@@ -4312,7 +4312,7 @@ struct SetUnnest_dateset_valuesState : public LocalTableFunctionState {
     DateADT *values = nullptr; int count = 0; int idx = 0;
     idx_t row = 0; bool loaded = false;
     void Release() {
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_dateset_valuesState() { Release(); }
@@ -4377,7 +4377,7 @@ struct SetUnnest_floatset_valuesState : public LocalTableFunctionState {
     double *values = nullptr; int count = 0; int idx = 0;
     idx_t row = 0; bool loaded = false;
     void Release() {
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_floatset_valuesState() { Release(); }
@@ -4442,7 +4442,7 @@ struct SetUnnest_intset_valuesState : public LocalTableFunctionState {
     int32_t *values = nullptr; int count = 0; int idx = 0;
     idx_t row = 0; bool loaded = false;
     void Release() {
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_intset_valuesState() { Release(); }
@@ -4508,9 +4508,9 @@ struct SetUnnest_textset_valuesState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
+            meos_free(values[k]);
         }
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_textset_valuesState() { Release(); }
@@ -4575,7 +4575,7 @@ struct SetUnnest_tstzset_valuesState : public LocalTableFunctionState {
     TimestampTz *values = nullptr; int count = 0; int idx = 0;
     idx_t row = 0; bool loaded = false;
     void Release() {
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_tstzset_valuesState() { Release(); }
@@ -4816,7 +4816,7 @@ static void Gen_bigintset_values(DataChunk &args, ExpressionState &, Vector &res
             for (int j = 0; j < n; ++j) { cd[off + j] = arr[j]; }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -4847,7 +4847,7 @@ static void Gen_dateset_values(DataChunk &args, ExpressionState &, Vector &resul
             for (int j = 0; j < n; ++j) { cd[off + j] = FromMeosDate((int32_t) arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -4878,7 +4878,7 @@ static void Gen_floatset_values(DataChunk &args, ExpressionState &, Vector &resu
             for (int j = 0; j < n; ++j) { cd[off + j] = arr[j]; }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -4909,7 +4909,7 @@ static void Gen_intset_values(DataChunk &args, ExpressionState &, Vector &result
             for (int j = 0; j < n; ++j) { cd[off + j] = arr[j]; }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -4940,7 +4940,7 @@ static void Gen_textset_values(DataChunk &args, ExpressionState &, Vector &resul
             for (int j = 0; j < n; ++j) { cd[off + j] = TakeText(child_vector, arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -4971,7 +4971,7 @@ static void Gen_tstzset_values(DataChunk &args, ExpressionState &, Vector &resul
             for (int j = 0; j < n; ++j) { cd[off + j] = TakeTimestamp(arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5820,9 +5820,9 @@ struct Unnest_tbool_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(times[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_tbool_unnestState() { Release(); }
@@ -5874,7 +5874,7 @@ static OperatorResultType Unnest_tbool_unnestInOutFn(ExecutionContext &, TableFu
         FlatVector::GetData<bool>(v0)[i] = (bool) x;
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -5891,9 +5891,9 @@ struct Unnest_tfloat_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(times[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_tfloat_unnestState() { Release(); }
@@ -5945,7 +5945,7 @@ static OperatorResultType Unnest_tfloat_unnestInOutFn(ExecutionContext &, TableF
         FlatVector::GetData<double>(v0)[i] = (double) x;
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -5962,9 +5962,9 @@ struct Unnest_tint_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(times[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_tint_unnestState() { Release(); }
@@ -6016,7 +6016,7 @@ static OperatorResultType Unnest_tint_unnestInOutFn(ExecutionContext &, TableFun
         FlatVector::GetData<int32_t>(v0)[i] = (int32_t) x;
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -6033,9 +6033,9 @@ struct Unnest_tbigint_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(times[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_tbigint_unnestState() { Release(); }
@@ -6087,7 +6087,7 @@ static OperatorResultType Unnest_tbigint_unnestInOutFn(ExecutionContext &, Table
         FlatVector::GetData<int64_t>(v0)[i] = (int64_t) x;
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -6104,10 +6104,10 @@ struct Unnest_ttext_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
-            free(times[k]);
+            meos_free(values[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_ttext_unnestState() { Release(); }
@@ -6159,7 +6159,7 @@ static OperatorResultType Unnest_ttext_unnestInOutFn(ExecutionContext &, TableFu
         FlatVector::GetData<string_t>(v0)[i] = TakeText(v0, x);
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -6193,9 +6193,9 @@ struct Split_temporal_occurrences_0State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0);
+        meos_free(parts); meos_free(b0);
         parts = nullptr; b0 = nullptr; count = 0; idx = 0;
     }
     ~Split_temporal_occurrences_0State() { Release(); }
@@ -6260,7 +6260,7 @@ static OperatorResultType Split_temporal_occurrences_0InOutFn(ExecutionContext &
             auto &v = output.data[1];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }

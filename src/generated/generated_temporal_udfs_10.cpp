@@ -297,7 +297,7 @@ inline text *MakeText(string_t s) {
 inline GSERIALIZED *GeogFromGeometry(string_t blob) {
     GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
     GSERIALIZED *geog = geom_to_geog(gs);
-    free(gs);
+    meos_free(gs);
     return geog;
 }
 // text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
@@ -313,7 +313,7 @@ inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
     return arr;
 }
 inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) free(arr[i]);
+    for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
 // A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
@@ -322,7 +322,7 @@ inline void FreeTextArr(text **arr, int n) {
 struct MeosTextLiteral {
     text *p;
     explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
-    ~MeosTextLiteral() { free(p); }
+    ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
@@ -330,7 +330,7 @@ struct MeosTextLiteral {
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
 inline interval_t TakeInterval(MeosInterval *iv) {
     interval_t out = IntervalToIntervalt(iv);
-    free(iv);
+    meos_free(iv);
     return out;
 }
 // MEOS TimestampTz (PG epoch micros) -> DuckDB timestamp_tz_t.
@@ -341,16 +341,16 @@ inline timestamp_tz_t TakeTimestamp(TimestampTz r) {
 inline string_t TakeText(Vector &result, text *t) {
     char *s = text_to_cstring(t);
     string_t out = StringVector::AddString(result, s);
-    free(s);
-    free(t);
+    meos_free(s);
+    meos_free(t);
     return out;
 }
-// Owned MEOS C-string (NUL-terminated, malloc'd) -> DuckDB VARCHAR; frees it. A size counts
+// Owned MEOS C-string (NUL-terminated) -> DuckDB VARCHAR; frees it with meos_free. A size counts
 // the terminator; a writer stating none is read by its terminator.
 inline string_t TakeCString(Vector &result, SizedString s) {
     string_t out = s.size ? StringVector::AddString(result, s.s, s.size - 1)
                           : StringVector::AddString(result, s.s);
-    free(s.s);
+    meos_free(s.s);
     return out;
 }
 // A type support writer of MEOS called at the arity the shapes call it, the size it
@@ -906,7 +906,7 @@ static void Gen_tbox_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resul
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -918,7 +918,7 @@ static void Gen_tbox_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resul
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -935,7 +935,7 @@ static void Gen_tbox_as_wkb(DataChunk &args, ExpressionState &, Vector &result) 
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -947,7 +947,7 @@ static void Gen_tbox_as_wkb(DataChunk &args, ExpressionState &, Vector &result) 
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -1026,7 +1026,7 @@ static void Gen_geoset_value_n(DataChunk &args, ExpressionState &state, Vector &
         free(x0);
         if (!ok) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(o, state, result);
-        free(o);
+        meos_free(o);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1040,7 +1040,7 @@ static void Gen_geoset_end_value(DataChunk &args, ExpressionState &state, Vector
             free(p0); 
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -1054,7 +1054,7 @@ static void Gen_geoset_start_value(DataChunk &args, ExpressionState &state, Vect
             free(p0); 
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -1064,9 +1064,9 @@ struct SetUnnest_geoset_valuesState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
+            meos_free(values[k]);
         }
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_geoset_valuesState() { Release(); }
@@ -1116,7 +1116,7 @@ static OperatorResultType SetUnnest_geoset_valuesInOutFn(ExecutionContext &, Tab
             continue;
         }
         GSERIALIZED * x = st.values[st.idx];
-        FlatVector::GetData<string_t>(v0)[i] = GSerializedToGeometry(x, arena, v0); free(x);
+        FlatVector::GetData<string_t>(v0)[i] = GSerializedToGeometry(x, arena, v0); meos_free(x);
         st.idx++; i++;
     }
     output.SetCardinality(i);
@@ -1498,7 +1498,7 @@ static void Gen_tjsonb_delete(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             Temporal *r = tjsonb_delete(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1581,7 +1581,7 @@ static void Gen_tjsonb_exists(DataChunk &args, ExpressionState &, Vector &result
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             Temporal *r = tjsonb_exists(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -2120,7 +2120,7 @@ static void Gen_tjson_object_field(DataChunk &args, ExpressionState &, Vector &r
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjson_object_field(p0, p1, nullhandletype_from_string(in2[i].GetString().c_str()));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2142,7 +2142,7 @@ static void Gen_tjson_object_field_v1(DataChunk &args, ExpressionState &, Vector
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjson_object_field(p0, p1, nullhandletype_from_string("use_json_null"));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2330,7 +2330,7 @@ static void Gen_tjsonb_object_field(DataChunk &args, ExpressionState &, Vector &
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjsonb_object_field(p0, p1, nullhandletype_from_string(in2[i].GetString().c_str()));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2352,7 +2352,7 @@ static void Gen_tjsonb_object_field_v1(DataChunk &args, ExpressionState &, Vecto
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjsonb_object_field(p0, p1, nullhandletype_from_string("use_json_null"));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2376,7 +2376,7 @@ static void Gen_tjsonb_object_field_text(DataChunk &args, ExpressionState &, Vec
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjsonb_object_field_text(p0, p1, nullhandletype_from_string(in2[i].GetString().c_str()));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2398,7 +2398,7 @@ static void Gen_tjsonb_object_field_text_v1(DataChunk &args, ExpressionState &, 
         text *p1 = MakeText(in1[i]);
         Temporal *r = (Temporal *) tjsonb_object_field_text(p0, p1, nullhandletype_from_string("use_json_null"));
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2925,7 +2925,7 @@ static void Gen_tjsonb_set_lax(DataChunk &args, ExpressionState &, Vector &resul
         free(p0);
         FreeTextArr(v1, ne1);
         free(p2);
-        free(p4);
+        meos_free(p4);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -3031,7 +3031,7 @@ static void Gen_tpcbox_as_ewkb(DataChunk &args, ExpressionState &, Vector &resul
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3051,7 +3051,7 @@ static void Gen_tpcbox_as_ewkb_v1(DataChunk &args, ExpressionState &, Vector &re
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3073,7 +3073,7 @@ static void Gen_tpcbox_as_hexewkb(DataChunk &args, ExpressionState &, Vector &re
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3093,7 +3093,7 @@ static void Gen_tpcbox_as_hexewkb_v1(DataChunk &args, ExpressionState &, Vector 
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3115,7 +3115,7 @@ static void Gen_tpcbox_as_hexwkb(DataChunk &args, ExpressionState &, Vector &res
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3135,7 +3135,7 @@ static void Gen_tpcbox_as_hexwkb_v1(DataChunk &args, ExpressionState &, Vector &
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3157,7 +3157,7 @@ static void Gen_tpcbox_as_wkb(DataChunk &args, ExpressionState &, Vector &result
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3177,7 +3177,7 @@ static void Gen_tpcbox_as_wkb_v1(DataChunk &args, ExpressionState &, Vector &res
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3319,10 +3319,10 @@ static void Gen_tdistance_tpose_geo(DataChunk &args, ExpressionState &, Vector &
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             Temporal *r = (Temporal *) tdistance_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -3336,10 +3336,10 @@ static void Gen_tdistance_tpose_geo_rev(DataChunk &args, ExpressionState &, Vect
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             Temporal *r = (Temporal *) tdistance_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -3365,10 +3365,10 @@ static void Gen_nad_tpose_geo(DataChunk &args, ExpressionState &, Vector &result
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             double r = nad_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -3383,10 +3383,10 @@ static void Gen_nad_tpose_geo_rev(DataChunk &args, ExpressionState &, Vector &re
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             double r = nad_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -3440,10 +3440,10 @@ static void Gen_nai_tpose_geo(DataChunk &args, ExpressionState &, Vector &result
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             Temporal *r = (Temporal *) nai_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -3457,10 +3457,10 @@ static void Gen_nai_tpose_geo_rev(DataChunk &args, ExpressionState &, Vector &re
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             Temporal *r = (Temporal *) nai_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -3510,13 +3510,13 @@ static void Gen_shortestline_tpose_geo(DataChunk &args, ExpressionState &state, 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             GSERIALIZED *r = shortestline_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3530,13 +3530,13 @@ static void Gen_shortestline_tpose_geo_rev(DataChunk &args, ExpressionState &sta
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             GSERIALIZED *r = shortestline_tpose_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3551,7 +3551,7 @@ static void Gen_shortestline_tpose_pose(DataChunk &args, ExpressionState &state,
             free(a2p); free(t);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3566,7 +3566,7 @@ static void Gen_shortestline_tpose_pose_rev(DataChunk &args, ExpressionState &st
             free(a2p); free(t);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3581,7 +3581,7 @@ static void Gen_shortestline_tpose_tpose(DataChunk &args, ExpressionState &state
             free(t1); free(t2);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3704,7 +3704,7 @@ static void Gen_trgeometry_geom(DataChunk &args, ExpressionState &state, Vector 
             free(t);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -3720,10 +3720,10 @@ static void Gen_econtains_geo_trgeometry(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = econtains_geo_trgeometry(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3738,10 +3738,10 @@ static void Gen_acontains_geo_trgeometry(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acontains_geo_trgeometry(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3756,10 +3756,10 @@ static void Gen_ecovers_geo_trgeometry(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ecovers_geo_trgeometry(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3774,10 +3774,10 @@ static void Gen_acovers_geo_trgeometry(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acovers_geo_trgeometry(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3792,10 +3792,10 @@ static void Gen_ecovers_trgeometry_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ecovers_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3810,10 +3810,10 @@ static void Gen_acovers_trgeometry_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acovers_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3828,10 +3828,10 @@ static void Gen_edisjoint_trgeometry_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edisjoint_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3846,10 +3846,10 @@ static void Gen_adisjoint_trgeometry_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adisjoint_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3864,10 +3864,10 @@ static void Gen_eintersects_trgeometry_geo(DataChunk &args, ExpressionState &, V
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = eintersects_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3882,10 +3882,10 @@ static void Gen_aintersects_trgeometry_geo(DataChunk &args, ExpressionState &, V
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = aintersects_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3900,10 +3900,10 @@ static void Gen_etouches_trgeometry_geo(DataChunk &args, ExpressionState &, Vect
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = etouches_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3918,10 +3918,10 @@ static void Gen_atouches_trgeometry_geo(DataChunk &args, ExpressionState &, Vect
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = atouches_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3936,10 +3936,10 @@ static void Gen_edwithin_trgeometry_geo(DataChunk &args, ExpressionState &, Vect
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edwithin_trgeometry_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3954,10 +3954,10 @@ static void Gen_edwithin_trgeometry_geo_rev(DataChunk &args, ExpressionState &, 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edwithin_trgeometry_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3972,10 +3972,10 @@ static void Gen_adwithin_trgeometry_geo(DataChunk &args, ExpressionState &, Vect
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adwithin_trgeometry_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3990,10 +3990,10 @@ static void Gen_adwithin_trgeometry_geo_rev(DataChunk &args, ExpressionState &, 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adwithin_trgeometry_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -4885,7 +4885,7 @@ static void Gen_textcat_text_textset(DataChunk &args, ExpressionState &, Vector 
             text *t1 = MakeText(a1);
             Set *s = BlobToSet(b);
             Set *r = textcat_text_textset(t1, s);
-            free(t1); free(s);
+            meos_free(t1); free(s);
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -4897,7 +4897,7 @@ static void Gen_textcat_textset_text(DataChunk &args, ExpressionState &, Vector 
             Set *s = BlobToSet(a);
             text *t2 = MakeText(a2);
             Set *r = textcat_textset_text(s, t2);
-            free(t2); free(s);
+            meos_free(t2); free(s);
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -6189,7 +6189,7 @@ static void Gen_tbool_values(DataChunk &args, ExpressionState &, Vector &result)
             for (int j = 0; j < n; ++j) { cd[off + j] = arr[j]; }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6220,7 +6220,7 @@ static void Gen_temporal_instants(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = TemporalToBlob(child_vector, (Temporal *) arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6251,7 +6251,7 @@ static void Gen_temporal_segments(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = TemporalToBlob(child_vector, (Temporal *) arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6282,7 +6282,7 @@ static void Gen_temporal_sequences(DataChunk &args, ExpressionState &, Vector &r
             for (int j = 0; j < n; ++j) { cd[off + j] = TemporalToBlob(child_vector, (Temporal *) arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6313,7 +6313,7 @@ static void Gen_temporal_timestamps(DataChunk &args, ExpressionState &, Vector &
             for (int j = 0; j < n; ++j) { cd[off + j] = TakeTimestamp(arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6548,7 +6548,7 @@ static void Gen_always_eq_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_eq_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -6604,7 +6604,7 @@ static void Gen_always_eq_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_eq_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -6651,7 +6651,7 @@ static void Gen_always_ge_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_ge_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -6707,7 +6707,7 @@ static void Gen_always_ge_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_ge_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -6754,7 +6754,7 @@ static void Gen_always_gt_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_gt_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -6810,7 +6810,7 @@ static void Gen_always_gt_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_gt_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -6857,7 +6857,7 @@ static void Gen_always_le_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_le_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -6913,7 +6913,7 @@ static void Gen_always_le_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_le_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -6960,7 +6960,7 @@ static void Gen_always_lt_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_lt_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7016,7 +7016,7 @@ static void Gen_always_lt_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_lt_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7085,7 +7085,7 @@ static void Gen_always_ne_text_ttext(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = always_ne_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7141,7 +7141,7 @@ static void Gen_always_ne_ttext_text(DataChunk &args, ExpressionState &, Vector 
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = always_ne_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7223,7 +7223,7 @@ static void Gen_ever_eq_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_eq_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7279,7 +7279,7 @@ static void Gen_ever_eq_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_eq_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7326,7 +7326,7 @@ static void Gen_ever_ge_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_ge_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7382,7 +7382,7 @@ static void Gen_ever_ge_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_ge_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7429,7 +7429,7 @@ static void Gen_ever_gt_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_gt_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7485,7 +7485,7 @@ static void Gen_ever_gt_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_gt_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7532,7 +7532,7 @@ static void Gen_ever_le_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_le_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7588,7 +7588,7 @@ static void Gen_ever_le_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_le_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7635,7 +7635,7 @@ static void Gen_ever_lt_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_lt_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7691,7 +7691,7 @@ static void Gen_ever_lt_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_lt_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }
@@ -7760,7 +7760,7 @@ static void Gen_ever_ne_text_ttext(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a1t = MakeText(a1);
             int32_t r = ever_ne_text_ttext(a1t, t);
-            free(a1t); free(t);
+            meos_free(a1t); free(t);
             return (r != 0);
         });
 }
@@ -7816,7 +7816,7 @@ static void Gen_ever_ne_ttext_text(DataChunk &args, ExpressionState &, Vector &r
             Temporal *t = BlobToTemporal(in);
             text *a2t = MakeText(a2);
             int32_t r = ever_ne_ttext_text(t, a2t);
-            free(a2t); free(t);
+            meos_free(a2t); free(t);
             return (r != 0);
         });
 }

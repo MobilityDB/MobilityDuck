@@ -160,7 +160,7 @@ meos_value_sortkey(MeosKeyKind kind, MeosType type, const string_t &blob,
       Datum d = (Datum) value;
       Set *s = set_make(&d, 1, type, false);
       result = set_sortkey(s, size);
-      free(s);
+      meos_free(s);
       break;
     }
     case MeosKeyKind::NSEGMENT:
@@ -210,7 +210,7 @@ PushMeosCollation(ClientContext &context, unique_ptr<Expression> &source,
               meostype_name(type));
           string_t out = StringVector::AddStringOrBlob(result,
             (const char *) key, size);
-          free(key);
+          meos_free(key);
           return out;
         });
     });
