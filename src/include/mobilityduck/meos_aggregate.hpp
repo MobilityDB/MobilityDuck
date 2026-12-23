@@ -61,6 +61,7 @@ namespace duckdb {
  *   Combine(a, b)          the two partial states joined
  *   Final(state)           the result over the state
  *   Write(result, i, r)    the result r encoded at row i of the result vector, r released
+ *   Drop(r)                release a result Final answers, a value MEOS returns
  *
  * A combine answers in the place of its first state, returning it or freeing it for a larger
  * one (set_union_combinefn), except that a skip-list combine answers its second state when the
@@ -112,9 +113,9 @@ struct MeosAggregate {
 			return;
 		}
 		if (!OPS::HAS_FINAL || OPS::KEEPS) {
-			free(state);
+			meos_free(state);
 		} else {
-			free(OPS::Final(state));
+			OPS::Drop(OPS::Final(state));
 		}
 	}
 
@@ -225,7 +226,7 @@ struct MeosAggregate {
 		s.state = nullptr;
 		void *r = !state ? nullptr : OPS::HAS_FINAL ? OPS::Final(state) : state;
 		if (state && OPS::KEEPS && r != state) {
-			free(state);
+			meos_free(state);
 		}
 		if (!r) {
 			if (constant) {

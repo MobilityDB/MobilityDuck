@@ -45,7 +45,7 @@ namespace duckdb {
 // Temporal: its memory image (temporal_copy / temporal_mem_size), as the catalog's sqlTypes state it.
 inline string_t TemporalToBlob(Vector &result, Temporal *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, temporal_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t TemporalToBlobN(Vector &result, Temporal *v, ValidityMask &mask, idx_t idx) {
@@ -61,7 +61,7 @@ inline Temporal *BlobToTemporal(string_t blob) {
 // Set: its memory image (set_copy / set_mem_size), as the catalog's sqlTypes state it.
 inline string_t SetToBlob(Vector &result, Set *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, set_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t SetToBlobN(Vector &result, Set *v, ValidityMask &mask, idx_t idx) {
@@ -78,7 +78,7 @@ inline Set *BlobToSet(string_t blob) {
 static_assert(sizeof(Span) == 24, "the catalog lays a Span in 24 bytes");
 inline string_t SpanToBlob(Vector &result, Span *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(Span));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t SpanToBlobN(Vector &result, Span *v, ValidityMask &mask, idx_t idx) {
@@ -98,7 +98,7 @@ inline Span *BlobToSpan(string_t blob) {
 // SpanSet: its memory image (spanset_copy / spanset_mem_size), as the catalog's sqlTypes state it.
 inline string_t SpanSetToBlob(Vector &result, SpanSet *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, spanset_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t SpanSetToBlobN(Vector &result, SpanSet *v, ValidityMask &mask, idx_t idx) {
@@ -115,7 +115,7 @@ inline SpanSet *BlobToSpanSet(string_t blob) {
 static_assert(sizeof(STBox) == 80, "the catalog lays a STBox in 80 bytes");
 inline string_t StboxToBlob(Vector &result, STBox *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(STBox));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t StboxToBlobN(Vector &result, STBox *v, ValidityMask &mask, idx_t idx) {
@@ -136,7 +136,7 @@ inline STBox *BlobToStbox(string_t blob) {
 static_assert(sizeof(TPCBox) == 88, "the catalog lays a TPCBox in 88 bytes");
 inline string_t TpcboxToBlob(Vector &result, TPCBox *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(TPCBox));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t TpcboxToBlobN(Vector &result, TPCBox *v, ValidityMask &mask, idx_t idx) {
@@ -157,7 +157,7 @@ inline TPCBox *BlobToTpcbox(string_t blob) {
 static_assert(sizeof(TBox) == 56, "the catalog lays a TBox in 56 bytes");
 inline string_t TboxToBlob(Vector &result, TBox *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(TBox));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t TboxToBlobN(Vector &result, TBox *v, ValidityMask &mask, idx_t idx) {
@@ -177,7 +177,7 @@ inline TBox *BlobToTbox(string_t blob) {
 // Cbuffer: its memory image (cbuffer_copy / cbuffer_mem_size), as the catalog's sqlTypes state it.
 inline string_t CbufferToBlob(Vector &result, Cbuffer *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, cbuffer_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t CbufferToBlobN(Vector &result, Cbuffer *v, ValidityMask &mask, idx_t idx) {
@@ -193,7 +193,7 @@ inline Cbuffer *BlobToCbuffer(string_t blob) {
 // Jsonb: its memory image (jsonb_copy / jsonb_mem_size), as the catalog's sqlTypes state it.
 inline string_t JsonbToBlob(Vector &result, Jsonb *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, jsonb_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t JsonbToBlobN(Vector &result, Jsonb *v, ValidityMask &mask, idx_t idx) {
@@ -209,7 +209,7 @@ inline Jsonb *BlobToJsonb(string_t blob) {
 // JsonPath: its memory image (jsonpath_copy / jsonpath_mem_size), as the catalog's sqlTypes state it.
 inline string_t JsonpathToBlob(Vector &result, JsonPath *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, jsonpath_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t JsonpathToBlobN(Vector &result, JsonPath *v, ValidityMask &mask, idx_t idx) {
@@ -225,7 +225,7 @@ inline JsonPath *BlobToJsonpath(string_t blob) {
 // Pcpoint: its memory image (pcpoint_copy / pcpoint_mem_size), as the catalog's sqlTypes state it.
 inline string_t PcpointToBlob(Vector &result, Pcpoint *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, pcpoint_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t PcpointToBlobN(Vector &result, Pcpoint *v, ValidityMask &mask, idx_t idx) {
@@ -241,7 +241,7 @@ inline Pcpoint *BlobToPcpoint(string_t blob) {
 // Pcpatch: its memory image (pcpatch_copy / pcpatch_mem_size), as the catalog's sqlTypes state it.
 inline string_t PcpatchToBlob(Vector &result, Pcpatch *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, pcpatch_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t PcpatchToBlobN(Vector &result, Pcpatch *v, ValidityMask &mask, idx_t idx) {
@@ -258,7 +258,7 @@ inline Pcpatch *BlobToPcpatch(string_t blob) {
 static_assert(sizeof(Npoint) == 16, "the catalog lays a Npoint in 16 bytes");
 inline string_t NpointToBlob(Vector &result, Npoint *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(Npoint));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t NpointToBlobN(Vector &result, Npoint *v, ValidityMask &mask, idx_t idx) {
@@ -278,7 +278,7 @@ inline Npoint *BlobToNpoint(string_t blob) {
 // Pose: its memory image (pose_copy / pose_mem_size), as the catalog's sqlTypes state it.
 inline string_t PoseToBlob(Vector &result, Pose *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, pose_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t PoseToBlobN(Vector &result, Pose *v, ValidityMask &mask, idx_t idx) {
@@ -294,7 +294,7 @@ inline Pose *BlobToPose(string_t blob) {
 // PoseChain: its memory image (posechain_copy / posechain_mem_size), as the catalog's sqlTypes state it.
 inline string_t PosechainToBlob(Vector &result, PoseChain *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, posechain_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t PosechainToBlobN(Vector &result, PoseChain *v, ValidityMask &mask, idx_t idx) {
@@ -311,7 +311,7 @@ inline PoseChain *BlobToPosechain(string_t blob) {
 static_assert(sizeof(Nsegment) == 24, "the catalog lays a Nsegment in 24 bytes");
 inline string_t NsegmentToBlob(Vector &result, Nsegment *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, sizeof(Nsegment));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t NsegmentToBlobN(Vector &result, Nsegment *v, ValidityMask &mask, idx_t idx) {
@@ -331,7 +331,7 @@ inline Nsegment *BlobToNsegment(string_t blob) {
 // Raquet: its memory image (raquet_copy / raquet_mem_size), as the catalog's sqlTypes state it.
 inline string_t RaquetToBlob(Vector &result, Raquet *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, raquet_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t RaquetToBlobN(Vector &result, Raquet *v, ValidityMask &mask, idx_t idx) {
@@ -347,7 +347,7 @@ inline Raquet *BlobToRaquet(string_t blob) {
 // Raster: its memory image (raster_copy / raster_mem_size), as the catalog's sqlTypes state it.
 inline string_t RasterToBlob(Vector &result, Raster *v) {
     string_t out = StringVector::AddStringOrBlob(result, (const char *)v, raster_mem_size(v));
-    free(v);
+    meos_free(v);
     return out;
 }
 inline string_t RasterToBlobN(Vector &result, Raster *v, ValidityMask &mask, idx_t idx) {

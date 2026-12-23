@@ -297,7 +297,7 @@ inline text *MakeText(string_t s) {
 inline GSERIALIZED *GeogFromGeometry(string_t blob) {
     GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
     GSERIALIZED *geog = geom_to_geog(gs);
-    free(gs);
+    meos_free(gs);
     return geog;
 }
 // text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
@@ -313,7 +313,7 @@ inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
     return arr;
 }
 inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) free(arr[i]);
+    for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
 // A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
@@ -322,7 +322,7 @@ inline void FreeTextArr(text **arr, int n) {
 struct MeosTextLiteral {
     text *p;
     explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
-    ~MeosTextLiteral() { free(p); }
+    ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
@@ -330,7 +330,7 @@ struct MeosTextLiteral {
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
 inline interval_t TakeInterval(MeosInterval *iv) {
     interval_t out = IntervalToIntervalt(iv);
-    free(iv);
+    meos_free(iv);
     return out;
 }
 // MEOS TimestampTz (PG epoch micros) -> DuckDB timestamp_tz_t.
@@ -341,16 +341,16 @@ inline timestamp_tz_t TakeTimestamp(TimestampTz r) {
 inline string_t TakeText(Vector &result, text *t) {
     char *s = text_to_cstring(t);
     string_t out = StringVector::AddString(result, s);
-    free(s);
-    free(t);
+    meos_free(s);
+    meos_free(t);
     return out;
 }
-// Owned MEOS C-string (NUL-terminated, malloc'd) -> DuckDB VARCHAR; frees it. A size counts
+// Owned MEOS C-string (NUL-terminated) -> DuckDB VARCHAR; frees it with meos_free. A size counts
 // the terminator; a writer stating none is read by its terminator.
 inline string_t TakeCString(Vector &result, SizedString s) {
     string_t out = s.size ? StringVector::AddString(result, s.s, s.size - 1)
                           : StringVector::AddString(result, s.s);
-    free(s.s);
+    meos_free(s.s);
     return out;
 }
 // A type support writer of MEOS called at the arity the shapes call it, the size it
@@ -1195,10 +1195,10 @@ static void Gen_acontains_geo_tcbuffer(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acontains_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1226,10 +1226,10 @@ static void Gen_acontains_tcbuffer_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acontains_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1257,10 +1257,10 @@ static void Gen_acovers_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acovers_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1288,10 +1288,10 @@ static void Gen_acovers_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = acovers_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1319,10 +1319,10 @@ static void Gen_adisjoint_geo_tcbuffer(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adisjoint_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1337,10 +1337,10 @@ static void Gen_adisjoint_tcbuffer_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adisjoint_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1381,10 +1381,10 @@ static void Gen_adwithin_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adwithin_geo_tcbuffer(gs, t, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1399,10 +1399,10 @@ static void Gen_adwithin_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = adwithin_tcbuffer_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1430,10 +1430,10 @@ static void Gen_aintersects_geo_tcbuffer(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = aintersects_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1448,10 +1448,10 @@ static void Gen_aintersects_tcbuffer_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = aintersects_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1492,10 +1492,10 @@ static void Gen_atouches_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = atouches_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1510,10 +1510,10 @@ static void Gen_atouches_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = atouches_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1554,10 +1554,10 @@ static void Gen_econtains_geo_tcbuffer(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = econtains_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1585,10 +1585,10 @@ static void Gen_econtains_tcbuffer_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = econtains_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1616,10 +1616,10 @@ static void Gen_ecovers_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ecovers_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1647,10 +1647,10 @@ static void Gen_ecovers_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector 
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ecovers_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1678,10 +1678,10 @@ static void Gen_edisjoint_geo_tcbuffer(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edisjoint_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1696,10 +1696,10 @@ static void Gen_edisjoint_tcbuffer_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edisjoint_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1740,10 +1740,10 @@ static void Gen_edwithin_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edwithin_geo_tcbuffer(gs, t, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1758,10 +1758,10 @@ static void Gen_edwithin_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = edwithin_tcbuffer_geo(t, gs, d);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1789,10 +1789,10 @@ static void Gen_eintersects_geo_tcbuffer(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = eintersects_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1807,10 +1807,10 @@ static void Gen_eintersects_tcbuffer_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = eintersects_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1851,10 +1851,10 @@ static void Gen_etouches_geo_tcbuffer(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = etouches_geo_tcbuffer(gs, t);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1869,10 +1869,10 @@ static void Gen_etouches_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = etouches_tcbuffer_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -1917,7 +1917,7 @@ static void Gen_stbox_as_ewkb(DataChunk &args, ExpressionState &, Vector &result
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -1929,7 +1929,7 @@ static void Gen_stbox_as_ewkb(DataChunk &args, ExpressionState &, Vector &result
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -1946,7 +1946,7 @@ static void Gen_stbox_as_hexewkb(DataChunk &args, ExpressionState &, Vector &res
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -1958,7 +1958,7 @@ static void Gen_stbox_as_hexewkb(DataChunk &args, ExpressionState &, Vector &res
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -1975,7 +1975,7 @@ static void Gen_stbox_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resu
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -1987,7 +1987,7 @@ static void Gen_stbox_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resu
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -2004,7 +2004,7 @@ static void Gen_stbox_as_wkb(DataChunk &args, ExpressionState &, Vector &result)
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -2016,7 +2016,7 @@ static void Gen_stbox_as_wkb(DataChunk &args, ExpressionState &, Vector &result)
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -2338,7 +2338,7 @@ static void Gen_raster_clip(DataChunk &args, ExpressionState &, Vector &result) 
         GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : raster_srid(p0));
         Raster *r = raster_clip(p0, NULL, 0, p1, NULL, 0, in2[i], in3[i]);
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2363,7 +2363,7 @@ static void Gen_raster_clip_v1(DataChunk &args, ExpressionState &, Vector &resul
         GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : raster_srid(p0));
         Raster *r = raster_clip(p0, NULL, 0, p1, NULL, 0, in2[i], false);
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2386,7 +2386,7 @@ static void Gen_raster_clip_v2(DataChunk &args, ExpressionState &, Vector &resul
         GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : raster_srid(p0));
         Raster *r = raster_clip(p0, NULL, 0, p1, NULL, 0, true, false);
         free(p0);
-        free(p1);
+        meos_free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2443,7 +2443,7 @@ static void Gen_raster_clip_v3(DataChunk &args, ExpressionState &, Vector &resul
         }
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), in4[i], in5[i]);
         free(p0);
-        free(p2);
+        meos_free(p2);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2498,7 +2498,7 @@ static void Gen_raster_clip_v4(DataChunk &args, ExpressionState &, Vector &resul
         }
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), in4[i], false);
         free(p0);
-        free(p2);
+        meos_free(p2);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2551,7 +2551,7 @@ static void Gen_raster_clip_v5(DataChunk &args, ExpressionState &, Vector &resul
         }
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), true, false);
         free(p0);
-        free(p2);
+        meos_free(p2);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -2588,7 +2588,7 @@ static void Gen_raster_clip_v6(DataChunk &args, ExpressionState &, Vector &resul
         GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, NULL, 0, true, false);
         free(p0);
-        free(p2);
+        meos_free(p2);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = RasterToBlob(result, r);
     }
@@ -3189,8 +3189,8 @@ static void Gen_raster_dump_values(DataChunk &args, ExpressionState &, Vector &r
         ListVector::SetListSize(inner, ioff + cnt);
         ListVector::SetListSize(result, off + nrows);
         out[i] = list_entry_t{off, idx_t(nrows)};
-        free(r);
-        free(nul);
+        meos_free(r);
+        meos_free(nul);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -3232,8 +3232,8 @@ static void Gen_raster_dump_values_v1(DataChunk &args, ExpressionState &, Vector
         ListVector::SetListSize(inner, ioff + cnt);
         ListVector::SetListSize(result, off + nrows);
         out[i] = list_entry_t{off, idx_t(nrows)};
-        free(r);
-        free(nul);
+        meos_free(r);
+        meos_free(nul);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -4455,10 +4455,10 @@ struct Unnest_trgeometry_unnestState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
-            free(times[k]);
+            meos_free(values[k]);
+            meos_free(times[k]);
         }
-        free(values); free(times);
+        meos_free(values); meos_free(times);
         values = nullptr; times = nullptr; count = 0; idx = 0;
     }
     ~Unnest_trgeometry_unnestState() { Release(); }
@@ -4508,10 +4508,10 @@ static OperatorResultType Unnest_trgeometry_unnestInOutFn(ExecutionContext &, Ta
             continue;
         }
         GSERIALIZED * x = st.values[st.idx];
-        FlatVector::GetData<string_t>(v0)[i] = GSerializedToGeometry(x, arena, v0); free(x);
+        FlatVector::GetData<string_t>(v0)[i] = GSerializedToGeometry(x, arena, v0); meos_free(x);
         SpanSet *ss = st.times[st.idx];
         FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) ss, spanset_mem_size(ss));
-        free(ss);
+        meos_free(ss);
         st.idx++; i++;
     }
     output.SetCardinality(i);

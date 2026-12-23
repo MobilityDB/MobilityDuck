@@ -91,22 +91,30 @@ LogicalType RasterBoundary::SummaryStats() {
 
 namespace {
 
+/* A value MEOS returns, released with meos_free */
 struct MeosFree {
+	void operator()(void *p) const {
+		meos_free(p);
+	}
+};
+/* A copy of stored bytes the binding allocates, released with free */
+struct CopyFree {
 	void operator()(void *p) const {
 		free(p);
 	}
 };
 using RasterPtr = std::unique_ptr<Raster, MeosFree>;
+using RasterCopyPtr = std::unique_ptr<Raster, CopyFree>;
 using BytesPtr = std::unique_ptr<uint8_t, MeosFree>;
 using CharsPtr = std::unique_ptr<char, MeosFree>;
 
 /* A raster is stored as its memory image (raster_copy / raster_mem_size), as
  * the catalog's sqlTypes state it and as the generated preamble carries it. */
-RasterPtr ReadRaster(string_t blob) {
+RasterCopyPtr ReadRaster(string_t blob) {
 	size_t size = blob.GetSize();
 	void *copy = malloc(size);
 	memcpy(copy, blob.GetData(), size);
-	return RasterPtr(static_cast<Raster *>(copy));
+	return RasterCopyPtr(static_cast<Raster *>(copy));
 }
 
 string_t WriteRaster(Vector &result, const Raster *rast) {
@@ -431,7 +439,7 @@ void RasterFromDatacubeFunction(DataChunk &args, ExpressionState &, Vector &resu
  * ===================================================================== */
 
 string_t DatacubeOfRaster(Vector &result, string_t blob) {
-	RasterPtr rast = ReadRaster(blob);
+	RasterCopyPtr rast = ReadRaster(blob);
 	const int nbands = raster_num_bands(rast.get());
 	const int width = raster_width(rast.get());
 	const int height = raster_height(rast.get());
@@ -555,7 +563,7 @@ std::string MetadataOfRaster(const Raster *rast) {
 
 void RasterMetadataFunction(DataChunk &args, ExpressionState &, Vector &result) {
 	UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(), [&](string_t blob) {
-		RasterPtr rast = ReadRaster(blob);
+		RasterCopyPtr rast = ReadRaster(blob);
 		return StringVector::AddString(result, MetadataOfRaster(rast.get()));
 	});
 }

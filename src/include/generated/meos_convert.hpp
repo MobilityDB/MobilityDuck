@@ -112,7 +112,7 @@ inline MeosInterval IntervaltToInterval(interval_t duckdb_interval) {
     MeosInterval *p = interval_from_parts(duckdb_interval.months, duckdb_interval.days,
         duckdb_interval.micros);
     MeosInterval meos_interval = *p;
-    free(p);
+    meos_free(p);
     return meos_interval;
 }
 
@@ -132,7 +132,7 @@ struct MeosIntervalArg {
 struct MeosIntervalLiteral {
     MeosInterval *p;
     explicit MeosIntervalLiteral(const char *text) : p(interval_in(text, -1)) {}
-    ~MeosIntervalLiteral() { free(p); }
+    ~MeosIntervalLiteral() { meos_free(p); }
     MeosIntervalLiteral(const MeosIntervalLiteral &) = delete;
     MeosIntervalLiteral &operator=(const MeosIntervalLiteral &) = delete;
     operator const MeosInterval *() const { return p; }
@@ -221,10 +221,10 @@ inline string_t GSerializedToGeometry(const GSERIALIZED *gs, ArenaAllocator &are
     try {
         Geometry::FromBinary(ewkb, blob, result, /*strict=*/true);
     } catch (...) {
-        free(ewkb_data);
+        meos_free(ewkb_data);
         throw;
     }
-    free(ewkb_data);
+    meos_free(ewkb_data);
     return blob;
 }
 

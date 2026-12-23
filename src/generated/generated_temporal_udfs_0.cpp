@@ -297,7 +297,7 @@ inline text *MakeText(string_t s) {
 inline GSERIALIZED *GeogFromGeometry(string_t blob) {
     GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
     GSERIALIZED *geog = geom_to_geog(gs);
-    free(gs);
+    meos_free(gs);
     return geog;
 }
 // text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
@@ -313,7 +313,7 @@ inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
     return arr;
 }
 inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) free(arr[i]);
+    for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
 // A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
@@ -322,7 +322,7 @@ inline void FreeTextArr(text **arr, int n) {
 struct MeosTextLiteral {
     text *p;
     explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
-    ~MeosTextLiteral() { free(p); }
+    ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
@@ -330,7 +330,7 @@ struct MeosTextLiteral {
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
 inline interval_t TakeInterval(MeosInterval *iv) {
     interval_t out = IntervalToIntervalt(iv);
-    free(iv);
+    meos_free(iv);
     return out;
 }
 // MEOS TimestampTz (PG epoch micros) -> DuckDB timestamp_tz_t.
@@ -341,16 +341,16 @@ inline timestamp_tz_t TakeTimestamp(TimestampTz r) {
 inline string_t TakeText(Vector &result, text *t) {
     char *s = text_to_cstring(t);
     string_t out = StringVector::AddString(result, s);
-    free(s);
-    free(t);
+    meos_free(s);
+    meos_free(t);
     return out;
 }
-// Owned MEOS C-string (NUL-terminated, malloc'd) -> DuckDB VARCHAR; frees it. A size counts
+// Owned MEOS C-string (NUL-terminated) -> DuckDB VARCHAR; frees it with meos_free. A size counts
 // the terminator; a writer stating none is read by its terminator.
 inline string_t TakeCString(Vector &result, SizedString s) {
     string_t out = s.size ? StringVector::AddString(result, s.s, s.size - 1)
                           : StringVector::AddString(result, s.s);
-    free(s.s);
+    meos_free(s.s);
     return out;
 }
 // A type support writer of MEOS called at the arity the shapes call it, the size it
@@ -932,7 +932,7 @@ static void Gen_cbuffer_as_ewkb(DataChunk &args, ExpressionState &, Vector &resu
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -952,7 +952,7 @@ static void Gen_cbuffer_as_ewkb_v1(DataChunk &args, ExpressionState &, Vector &r
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -974,7 +974,7 @@ static void Gen_cbuffer_as_hexewkb(DataChunk &args, ExpressionState &, Vector &r
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -994,7 +994,7 @@ static void Gen_cbuffer_as_hexewkb_v1(DataChunk &args, ExpressionState &, Vector
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1016,7 +1016,7 @@ static void Gen_cbuffer_as_hexwkb(DataChunk &args, ExpressionState &, Vector &re
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1036,7 +1036,7 @@ static void Gen_cbuffer_as_hexwkb_v1(DataChunk &args, ExpressionState &, Vector 
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddString(result, r);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1075,7 +1075,7 @@ static void Gen_cbufferarr_as_ewkt(DataChunk &args, ExpressionState &, Vector &r
         }
         ListVector::SetListSize(result, off + cnt);
         out[i] = list_entry_t{off, idx_t(cnt)};
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1112,7 +1112,7 @@ static void Gen_cbufferarr_as_ewkt_v1(DataChunk &args, ExpressionState &, Vector
         }
         ListVector::SetListSize(result, off + cnt);
         out[i] = list_entry_t{off, idx_t(cnt)};
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1151,7 +1151,7 @@ static void Gen_cbufferarr_as_text(DataChunk &args, ExpressionState &, Vector &r
         }
         ListVector::SetListSize(result, off + cnt);
         out[i] = list_entry_t{off, idx_t(cnt)};
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1188,7 +1188,7 @@ static void Gen_cbufferarr_as_text_v1(DataChunk &args, ExpressionState &, Vector
         }
         ListVector::SetListSize(result, off + cnt);
         out[i] = list_entry_t{off, idx_t(cnt)};
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1210,7 +1210,7 @@ static void Gen_cbuffer_as_wkb(DataChunk &args, ExpressionState &, Vector &resul
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1230,7 +1230,7 @@ static void Gen_cbuffer_as_wkb_v1(DataChunk &args, ExpressionState &, Vector &re
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
-        free(r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -1471,7 +1471,7 @@ static void Gen_geo_stboxes(DataChunk &args, ExpressionState &, Vector &result) 
         GSERIALIZED *in = GeometryToGSerialized(blob, 0);
         int count = 0;
         STBox * arr = geo_stboxes(in, &count);
-        free(in);
+        meos_free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -1483,7 +1483,7 @@ static void Gen_geo_stboxes(DataChunk &args, ExpressionState &, Vector &result) 
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1505,7 +1505,7 @@ static void Gen_geo_merge_each_n_stboxes(DataChunk &args, ExpressionState &, Vec
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = geo_merge_each_n_stboxes(in, n_arg, &count);
-        free(in);
+        meos_free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -1517,7 +1517,7 @@ static void Gen_geo_merge_each_n_stboxes(DataChunk &args, ExpressionState &, Vec
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1539,7 +1539,7 @@ static void Gen_geo_merge_n_stboxes(DataChunk &args, ExpressionState &, Vector &
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = geo_merge_n_stboxes(in, n_arg, &count);
-        free(in);
+        meos_free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -1551,7 +1551,7 @@ static void Gen_geo_merge_n_stboxes(DataChunk &args, ExpressionState &, Vector &
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1574,7 +1574,7 @@ static void Gen_geo_merge_query_stboxes(DataChunk &args, ExpressionState &, Vect
         STBox *q_arg = BlobToStbox(q_blob);
         int count = 0;
         STBox * arr = geo_merge_query_stboxes(in, q_arg, &count);
-        free(in);
+        meos_free(in);
         free(q_arg);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -1587,7 +1587,7 @@ static void Gen_geo_merge_query_stboxes(DataChunk &args, ExpressionState &, Vect
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1609,7 +1609,7 @@ static void Gen_geo_split_each_n_stboxes(DataChunk &args, ExpressionState &, Vec
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = geo_split_each_n_stboxes(in, n_arg, &count);
-        free(in);
+        meos_free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -1621,7 +1621,7 @@ static void Gen_geo_split_each_n_stboxes(DataChunk &args, ExpressionState &, Vec
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1643,7 +1643,7 @@ static void Gen_geo_split_n_stboxes(DataChunk &args, ExpressionState &, Vector &
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = geo_split_n_stboxes(in, n_arg, &count);
-        free(in);
+        meos_free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -1655,7 +1655,7 @@ static void Gen_geo_split_n_stboxes(DataChunk &args, ExpressionState &, Vector &
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -1691,7 +1691,7 @@ static void Gen_spatialset_as_ewkb(DataChunk &args, ExpressionState &, Vector &r
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -1703,7 +1703,7 @@ static void Gen_spatialset_as_ewkb(DataChunk &args, ExpressionState &, Vector &r
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -1720,7 +1720,7 @@ static void Gen_spatialset_as_hexewkb(DataChunk &args, ExpressionState &, Vector
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     } else {
@@ -1732,7 +1732,7 @@ static void Gen_spatialset_as_hexewkb(DataChunk &args, ExpressionState &, Vector
                 free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
-                free(w);
+                meos_free(w);
                 return out;
             });
     }
@@ -1815,7 +1815,7 @@ static void Gen_h3index_cell_to_point(DataChunk &args, ExpressionState &state, V
             GSERIALIZED * r = h3index_cell_to_point(a0);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -1827,7 +1827,7 @@ static void Gen_h3index_cell_to_boundary(DataChunk &args, ExpressionState &state
             GSERIALIZED * r = h3index_cell_to_boundary(a0);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
-            free(r);
+            meos_free(r);
             return out;
         });
 }
@@ -1915,7 +1915,7 @@ static void Gen_geo_to_h3index_cell(DataChunk &args, ExpressionState &, Vector &
         [&](string_t in_g, int32_t res) {
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : 4326);
             uint64_t r = geo_to_h3index_cell(gs, res);
-            free(gs);
+            meos_free(gs);
             return r;
         });
 }
@@ -1927,7 +1927,7 @@ static void Gen_geo_to_h3index_set(DataChunk &args, ExpressionState &, Vector &r
         [&](string_t in_g, int32_t res) {
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : 4326);
             Set *r = geo_to_h3index_set(gs, res);
-            free(gs);
+            meos_free(gs);
             return SetToBlob(result, r);
         });
 }
@@ -2256,9 +2256,9 @@ struct SetUnnest_pcpointset_valuesState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
+            meos_free(values[k]);
         }
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_pcpointset_valuesState() { Release(); }
@@ -2324,9 +2324,9 @@ struct SetUnnest_pcpatchset_valuesState : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(values[k]);
+            meos_free(values[k]);
         }
-        free(values);
+        meos_free(values);
         values = nullptr; count = 0; idx = 0;
     }
     ~SetUnnest_pcpatchset_valuesState() { Release(); }
@@ -2457,7 +2457,7 @@ static void Gen_pcpointset_values(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = PcpointToBlob(child_vector, arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -2488,7 +2488,7 @@ static void Gen_pcpatchset_values(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = PcpatchToBlob(child_vector, arr[j]); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -2647,7 +2647,7 @@ static void Gen_always_eq_geo_trgeometry(DataChunk &args, ExpressionState &state
         Temporal *p1 = BlobToTemporal(in1[i]);
         int32_t r = always_eq_geo_trgeometry(x0, p1);
         free(p1);
-        free(x0);
+        meos_free(x0);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (r != 0);
     }
@@ -2663,10 +2663,10 @@ static void Gen_always_eq_trgeometry_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = always_eq_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -2704,7 +2704,7 @@ static void Gen_always_ne_geo_trgeometry(DataChunk &args, ExpressionState &state
         Temporal *p1 = BlobToTemporal(in1[i]);
         int32_t r = always_ne_geo_trgeometry(x0, p1);
         free(p1);
-        free(x0);
+        meos_free(x0);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (r != 0);
     }
@@ -2720,10 +2720,10 @@ static void Gen_always_ne_trgeometry_geo(DataChunk &args, ExpressionState &, Vec
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = always_ne_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -2761,7 +2761,7 @@ static void Gen_ever_eq_geo_trgeometry(DataChunk &args, ExpressionState &state, 
         Temporal *p1 = BlobToTemporal(in1[i]);
         int32_t r = ever_eq_geo_trgeometry(x0, p1);
         free(p1);
-        free(x0);
+        meos_free(x0);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (r != 0);
     }
@@ -2777,10 +2777,10 @@ static void Gen_ever_eq_trgeometry_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ever_eq_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -2818,7 +2818,7 @@ static void Gen_ever_ne_geo_trgeometry(DataChunk &args, ExpressionState &state, 
         Temporal *p1 = BlobToTemporal(in1[i]);
         int32_t r = ever_ne_geo_trgeometry(x0, p1);
         free(p1);
-        free(x0);
+        meos_free(x0);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (r != 0);
     }
@@ -2834,10 +2834,10 @@ static void Gen_ever_ne_trgeometry_geo(DataChunk &args, ExpressionState &, Vecto
             GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
                 GSERIALIZED *gs_geog = geom_to_geog(gs);
-                free(gs); gs = gs_geog;
+                meos_free(gs); gs = gs_geog;
             }
             int r = ever_ne_trgeometry_geo(t, gs);
-            free(t); free(gs);
+            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return false; }
             return r != 0;
         });
@@ -3036,7 +3036,7 @@ static void Gen_contained_text_set(DataChunk &args, ExpressionState &, Vector &r
             text *t1 = MakeText(a1);
             Set *s = BlobToSet(b);
             bool r = contained_text_set(t1, s);
-            free(t1); free(s);
+            meos_free(t1); free(s);
             return r;
         });
 }
@@ -3115,7 +3115,7 @@ static void Gen_contains_set_text(DataChunk &args, ExpressionState &, Vector &re
             Set *s = BlobToSet(a);
             text *t2 = MakeText(a2);
             bool r = contains_set_text(s, t2);
-            free(t2); free(s);
+            meos_free(t2); free(s);
             return r;
         });
 }
@@ -3788,9 +3788,9 @@ struct Split_temporal_time_split_1State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0);
+        meos_free(parts); meos_free(b0);
         parts = nullptr; b0 = nullptr; count = 0; idx = 0;
     }
     ~Split_temporal_time_split_1State() { Release(); }
@@ -3853,7 +3853,7 @@ static OperatorResultType Split_temporal_time_split_1InOutFn(ExecutionContext &,
             auto &v = output.data[1];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -3879,9 +3879,9 @@ struct Split_tbigint_value_split_2State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0);
+        meos_free(parts); meos_free(b0);
         parts = nullptr; b0 = nullptr; count = 0; idx = 0;
     }
     ~Split_tbigint_value_split_2State() { Release(); }
@@ -3944,7 +3944,7 @@ static OperatorResultType Split_tbigint_value_split_2InOutFn(ExecutionContext &,
             auto &v = output.data[1];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -3971,9 +3971,9 @@ struct Split_tbigint_value_time_split_3State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0); free(b1);
+        meos_free(parts); meos_free(b0); meos_free(b1);
         parts = nullptr; b0 = nullptr; b1 = nullptr; count = 0; idx = 0;
     }
     ~Split_tbigint_value_time_split_3State() { Release(); }
@@ -4041,7 +4041,7 @@ static OperatorResultType Split_tbigint_value_time_split_3InOutFn(ExecutionConte
             auto &v = output.data[2];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -4059,7 +4059,7 @@ static TableFunction Split_tbigint_value_time_split_3Table(TableFunction fn, con
 struct Tiles_tbigintbox_value_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tbigintbox_value_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4100,7 +4100,7 @@ static void Tiles_tbigintbox_value_tiles_s0_a4ExecFn(ClientContext &, TableFunct
 struct Tiles_tbigintbox_value_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tbigintbox_value_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4140,7 +4140,7 @@ static void Tiles_tbigintbox_value_tiles_s0_a3ExecFn(ClientContext &, TableFunct
 struct Tiles_tbigintbox_value_tiles_s0_a2Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_tiles_s0_a2State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_tiles_s0_a2State() { free(tiles); }
+    ~Tiles_tbigintbox_value_tiles_s0_a2State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_tiles_s0_a2BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4179,7 +4179,7 @@ static void Tiles_tbigintbox_value_tiles_s0_a2ExecFn(ClientContext &, TableFunct
 struct Tiles_tbigintbox_value_time_tiles_s0_a6Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_time_tiles_s0_a6State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_time_tiles_s0_a6State() { free(tiles); }
+    ~Tiles_tbigintbox_value_time_tiles_s0_a6State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_time_tiles_s0_a6BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4222,7 +4222,7 @@ static void Tiles_tbigintbox_value_time_tiles_s0_a6ExecFn(ClientContext &, Table
 struct Tiles_tbigintbox_value_time_tiles_s0_a5Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_time_tiles_s0_a5State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_time_tiles_s0_a5State() { free(tiles); }
+    ~Tiles_tbigintbox_value_time_tiles_s0_a5State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_time_tiles_s0_a5BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4264,7 +4264,7 @@ static void Tiles_tbigintbox_value_time_tiles_s0_a5ExecFn(ClientContext &, Table
 struct Tiles_tbigintbox_value_time_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_time_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_time_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tbigintbox_value_time_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_time_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4305,7 +4305,7 @@ static void Tiles_tbigintbox_value_time_tiles_s0_a4ExecFn(ClientContext &, Table
 struct Tiles_tbigintbox_value_time_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbigintbox_value_time_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbigintbox_value_time_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tbigintbox_value_time_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbigintbox_value_time_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4489,7 +4489,7 @@ static void Gen_tbox_get_value_time_tile_torigin_vorigin(DataChunk &args, Expres
 struct Tiles_tbox_time_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbox_time_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbox_time_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tbox_time_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbox_time_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4530,7 +4530,7 @@ static void Tiles_tbox_time_tiles_s0_a4ExecFn(ClientContext &, TableFunctionInpu
 struct Tiles_tbox_time_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbox_time_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbox_time_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tbox_time_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbox_time_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4570,7 +4570,7 @@ static void Tiles_tbox_time_tiles_s0_a3ExecFn(ClientContext &, TableFunctionInpu
 struct Tiles_tbox_time_tiles_s0_a2Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tbox_time_tiles_s0_a2State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tbox_time_tiles_s0_a2State() { free(tiles); }
+    ~Tiles_tbox_time_tiles_s0_a2State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tbox_time_tiles_s0_a2BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4617,9 +4617,9 @@ struct Split_tfloat_value_split_4State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0);
+        meos_free(parts); meos_free(b0);
         parts = nullptr; b0 = nullptr; count = 0; idx = 0;
     }
     ~Split_tfloat_value_split_4State() { Release(); }
@@ -4682,7 +4682,7 @@ static OperatorResultType Split_tfloat_value_split_4InOutFn(ExecutionContext &, 
             auto &v = output.data[1];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -4709,9 +4709,9 @@ struct Split_tfloat_value_time_split_5State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0); free(b1);
+        meos_free(parts); meos_free(b0); meos_free(b1);
         parts = nullptr; b0 = nullptr; b1 = nullptr; count = 0; idx = 0;
     }
     ~Split_tfloat_value_time_split_5State() { Release(); }
@@ -4779,7 +4779,7 @@ static OperatorResultType Split_tfloat_value_time_split_5InOutFn(ExecutionContex
             auto &v = output.data[2];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -4797,7 +4797,7 @@ static TableFunction Split_tfloat_value_time_split_5Table(TableFunction fn, cons
 struct Tiles_tfloatbox_value_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tfloatbox_value_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4838,7 +4838,7 @@ static void Tiles_tfloatbox_value_tiles_s0_a4ExecFn(ClientContext &, TableFuncti
 struct Tiles_tfloatbox_value_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tfloatbox_value_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4878,7 +4878,7 @@ static void Tiles_tfloatbox_value_tiles_s0_a3ExecFn(ClientContext &, TableFuncti
 struct Tiles_tfloatbox_value_tiles_s0_a2Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_tiles_s0_a2State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_tiles_s0_a2State() { free(tiles); }
+    ~Tiles_tfloatbox_value_tiles_s0_a2State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_tiles_s0_a2BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4917,7 +4917,7 @@ static void Tiles_tfloatbox_value_tiles_s0_a2ExecFn(ClientContext &, TableFuncti
 struct Tiles_tfloatbox_value_time_tiles_s0_a6Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_time_tiles_s0_a6State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_time_tiles_s0_a6State() { free(tiles); }
+    ~Tiles_tfloatbox_value_time_tiles_s0_a6State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_time_tiles_s0_a6BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -4960,7 +4960,7 @@ static void Tiles_tfloatbox_value_time_tiles_s0_a6ExecFn(ClientContext &, TableF
 struct Tiles_tfloatbox_value_time_tiles_s0_a5Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_time_tiles_s0_a5State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_time_tiles_s0_a5State() { free(tiles); }
+    ~Tiles_tfloatbox_value_time_tiles_s0_a5State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_time_tiles_s0_a5BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5002,7 +5002,7 @@ static void Tiles_tfloatbox_value_time_tiles_s0_a5ExecFn(ClientContext &, TableF
 struct Tiles_tfloatbox_value_time_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_time_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_time_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tfloatbox_value_time_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_time_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5043,7 +5043,7 @@ static void Tiles_tfloatbox_value_time_tiles_s0_a4ExecFn(ClientContext &, TableF
 struct Tiles_tfloatbox_value_time_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tfloatbox_value_time_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tfloatbox_value_time_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tfloatbox_value_time_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tfloatbox_value_time_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5091,9 +5091,9 @@ struct Split_tint_value_split_6State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0);
+        meos_free(parts); meos_free(b0);
         parts = nullptr; b0 = nullptr; count = 0; idx = 0;
     }
     ~Split_tint_value_split_6State() { Release(); }
@@ -5156,7 +5156,7 @@ static OperatorResultType Split_tint_value_split_6InOutFn(ExecutionContext &, Ta
             auto &v = output.data[1];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -5183,9 +5183,9 @@ struct Split_tint_value_time_split_7State : public LocalTableFunctionState {
     idx_t row = 0; bool loaded = false;
     void Release() {
         for (int k = idx; k < count; k++) {
-            free(parts[k]);
+            meos_free(parts[k]);
         }
-        free(parts); free(b0); free(b1);
+        meos_free(parts); meos_free(b0); meos_free(b1);
         parts = nullptr; b0 = nullptr; b1 = nullptr; count = 0; idx = 0;
     }
     ~Split_tint_value_time_split_7State() { Release(); }
@@ -5253,7 +5253,7 @@ static OperatorResultType Split_tint_value_time_split_7InOutFn(ExecutionContext 
             auto &v = output.data[2];
             Temporal *x = st.parts[st.idx];
             FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
-            free(x);
+            meos_free(x);
         }
         st.idx++; i++;
     }
@@ -5271,7 +5271,7 @@ static TableFunction Split_tint_value_time_split_7Table(TableFunction fn, const 
 struct Tiles_tintbox_value_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tintbox_value_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5312,7 +5312,7 @@ static void Tiles_tintbox_value_tiles_s0_a4ExecFn(ClientContext &, TableFunction
 struct Tiles_tintbox_value_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tintbox_value_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5352,7 +5352,7 @@ static void Tiles_tintbox_value_tiles_s0_a3ExecFn(ClientContext &, TableFunction
 struct Tiles_tintbox_value_tiles_s0_a2Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_tiles_s0_a2State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_tiles_s0_a2State() { free(tiles); }
+    ~Tiles_tintbox_value_tiles_s0_a2State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_tiles_s0_a2BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5391,7 +5391,7 @@ static void Tiles_tintbox_value_tiles_s0_a2ExecFn(ClientContext &, TableFunction
 struct Tiles_tintbox_value_time_tiles_s0_a6Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_time_tiles_s0_a6State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_time_tiles_s0_a6State() { free(tiles); }
+    ~Tiles_tintbox_value_time_tiles_s0_a6State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_time_tiles_s0_a6BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5434,7 +5434,7 @@ static void Tiles_tintbox_value_time_tiles_s0_a6ExecFn(ClientContext &, TableFun
 struct Tiles_tintbox_value_time_tiles_s0_a5Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_time_tiles_s0_a5State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_time_tiles_s0_a5State() { free(tiles); }
+    ~Tiles_tintbox_value_time_tiles_s0_a5State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_time_tiles_s0_a5BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5476,7 +5476,7 @@ static void Tiles_tintbox_value_time_tiles_s0_a5ExecFn(ClientContext &, TableFun
 struct Tiles_tintbox_value_time_tiles_s0_a4Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_time_tiles_s0_a4State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_time_tiles_s0_a4State() { free(tiles); }
+    ~Tiles_tintbox_value_time_tiles_s0_a4State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_time_tiles_s0_a4BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5517,7 +5517,7 @@ static void Tiles_tintbox_value_time_tiles_s0_a4ExecFn(ClientContext &, TableFun
 struct Tiles_tintbox_value_time_tiles_s0_a3Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_tintbox_value_time_tiles_s0_a3State : public GlobalTableFunctionState {
     TBox *tiles = nullptr; int count = 0; idx_t idx = 0;
-    ~Tiles_tintbox_value_time_tiles_s0_a3State() { free(tiles); }
+    ~Tiles_tintbox_value_time_tiles_s0_a3State() { meos_free(tiles); }
 };
 static unique_ptr<FunctionData> Tiles_tintbox_value_time_tiles_s0_a3BindFn(ClientContext &, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
@@ -5589,7 +5589,7 @@ static void Gen_temporal_time_bins(DataChunk &args, ExpressionState &, Vector &r
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5623,7 +5623,7 @@ static void Gen_temporal_time_bins_border_inc_torigin(DataChunk &args, Expressio
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5663,7 +5663,7 @@ static void Gen_tbigint_time_boxes(DataChunk &args, ExpressionState &, Vector &r
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5697,7 +5697,7 @@ static void Gen_tbigint_time_boxes_border_inc_torigin(DataChunk &args, Expressio
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5737,7 +5737,7 @@ static void Gen_tbigint_value_bins(DataChunk &args, ExpressionState &, Vector &r
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5771,7 +5771,7 @@ static void Gen_tbigint_value_bins_border_inc_vorigin(DataChunk &args, Expressio
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5811,7 +5811,7 @@ static void Gen_tbigint_value_boxes(DataChunk &args, ExpressionState &, Vector &
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5845,7 +5845,7 @@ static void Gen_tbigint_value_boxes_border_inc_vorigin(DataChunk &args, Expressi
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5891,7 +5891,7 @@ static void Gen_tbigint_value_time_boxes(DataChunk &args, ExpressionState &, Vec
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5931,7 +5931,7 @@ static void Gen_tbigint_value_time_boxes_border_inc_torigin(DataChunk &args, Exp
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -5968,7 +5968,7 @@ static void Gen_tbigint_value_time_boxes_border_inc_torigin_vorigin(DataChunk &a
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6008,7 +6008,7 @@ static void Gen_tfloat_time_boxes(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6042,7 +6042,7 @@ static void Gen_tfloat_time_boxes_border_inc_torigin(DataChunk &args, Expression
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6082,7 +6082,7 @@ static void Gen_tfloat_value_bins(DataChunk &args, ExpressionState &, Vector &re
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6116,7 +6116,7 @@ static void Gen_tfloat_value_bins_border_inc_vorigin(DataChunk &args, Expression
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6156,7 +6156,7 @@ static void Gen_tfloat_value_boxes(DataChunk &args, ExpressionState &, Vector &r
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6190,7 +6190,7 @@ static void Gen_tfloat_value_boxes_border_inc_vorigin(DataChunk &args, Expressio
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6236,7 +6236,7 @@ static void Gen_tfloat_value_time_boxes(DataChunk &args, ExpressionState &, Vect
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6276,7 +6276,7 @@ static void Gen_tfloat_value_time_boxes_border_inc_torigin(DataChunk &args, Expr
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6313,7 +6313,7 @@ static void Gen_tfloat_value_time_boxes_border_inc_torigin_vorigin(DataChunk &ar
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6353,7 +6353,7 @@ static void Gen_tint_time_boxes(DataChunk &args, ExpressionState &, Vector &resu
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6387,7 +6387,7 @@ static void Gen_tint_time_boxes_border_inc_torigin(DataChunk &args, ExpressionSt
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6427,7 +6427,7 @@ static void Gen_tint_value_bins(DataChunk &args, ExpressionState &, Vector &resu
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6461,7 +6461,7 @@ static void Gen_tint_value_bins_border_inc_vorigin(DataChunk &args, ExpressionSt
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(Span)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6501,7 +6501,7 @@ static void Gen_tint_value_boxes(DataChunk &args, ExpressionState &, Vector &res
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6535,7 +6535,7 @@ static void Gen_tint_value_boxes_border_inc_vorigin(DataChunk &args, ExpressionS
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6581,7 +6581,7 @@ static void Gen_tint_value_time_boxes(DataChunk &args, ExpressionState &, Vector
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6621,7 +6621,7 @@ static void Gen_tint_value_time_boxes_border_inc_torigin(DataChunk &args, Expres
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }
@@ -6658,7 +6658,7 @@ static void Gen_tint_value_time_boxes_border_inc_torigin_vorigin(DataChunk &args
             for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TBox)); }
             off += n;
         }
-        if (arr) free(arr);
+        if (arr) meos_free(arr);
         result_validity.SetValid(i);
     }
 }

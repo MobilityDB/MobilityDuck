@@ -478,12 +478,12 @@ void TSPTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifie
                 if (stbox_srid(stbox) != 0) {
                     STBox *normalized = stbox_set_srid(stbox, 0);
                     if (normalized) {
-                        free(stbox);
+                        meos_free(stbox);
                         stbox = normalized;
                     }
                 }
                 memcpy(box.data(), stbox, bbox_size_);
-                free(stbox);
+                meos_free(stbox);
             } else {
                 // The bounding box sptree_insert_temporal would have computed.
                 memset(box.data(), 0, bbox_size_);
@@ -501,7 +501,7 @@ void TSPTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifie
                     STBox *normalized = stbox_set_srid(stbox, 0);
                     if (normalized) {
                         memcpy(box.data(), normalized, bbox_size_);
-                        free(normalized);
+                        meos_free(normalized);
                     }
                 }
             }
@@ -675,7 +675,7 @@ unique_ptr<IndexScanState> TSPTreeIndex::InitializeScan(const void* query_blob, 
                     free(state->query_box);
                     state->query_box = malloc(blob_size);
                     memcpy(state->query_box, normalized_query, blob_size);
-                    free(normalized_query);
+                    meos_free(normalized_query);
                 }
             }
         }
@@ -732,7 +732,7 @@ unique_ptr<IndexScanState> TSPTreeIndex::InitializeNNScan(const void *query_blob
             STBox *normalized = stbox_set_srid(query, 0);
             if (normalized) {
                 memcpy(state->query_box, normalized, blob_size);
-                free(normalized);
+                meos_free(normalized);
             }
         }
     }
