@@ -2152,6 +2152,7 @@ extern void (meos_finalize_projsrs)(void);
 extern void (meos_finalize_relate)(void);
 extern void (meos_finalize_timezone)(void);
 extern void (meos_finalize_ways)(void);
+extern void (meos_free)(void *);
 extern char * (meos_full_version)(size_t *);
 extern char * (meos_get_datestyle)(size_t *);
 extern char * (meos_get_intervalstyle)(size_t *);
