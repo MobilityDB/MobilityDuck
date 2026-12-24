@@ -319,6 +319,7 @@ void RegisterGenerated_meos_geo_box_conversion(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_box_inout(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_box_pos(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_box_set(ExtensionLoader &loader);
+void RegisterGenerated_meos_geo_box_srid(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_box_topo(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_box_transf(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_comp_ever(ExtensionLoader &loader);
@@ -598,6 +599,7 @@ void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_geo_box_inout(loader);
     RegisterGenerated_meos_geo_box_pos(loader);
     RegisterGenerated_meos_geo_box_set(loader);
+    RegisterGenerated_meos_geo_box_srid(loader);
     RegisterGenerated_meos_geo_box_topo(loader);
     RegisterGenerated_meos_geo_box_transf(loader);
     RegisterGenerated_meos_geo_comp_ever(loader);

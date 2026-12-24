@@ -791,6 +791,9 @@ inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true_s_null(int32 p0, dou
 inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
     return ::stbox_make(true, true, true, p0, p1, p2, p3, p4, p5, p6, p7);
 }
+inline STBox * stbox_transform_pipeline_is_forward_srid(const STBox * p0, const char * p1) {
+    return ::stbox_transform_pipeline(p0, p1, 0, true);
+}
 inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
     return ::union_stbox_stbox(p0, p1, true);
 }

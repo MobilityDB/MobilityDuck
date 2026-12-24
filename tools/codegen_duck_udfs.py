@@ -6699,6 +6699,8 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   # tbox and stbox
                   "meos_box_accessor", "meos_geo_box_accessor",
                   "meos_box_transf", "meos_geo_box_transf",
+                  # the SRID of an stbox: SRID, setSRID, transform and transformPipeline
+                  "meos_geo_box_srid",
                   "meos_box_conversion", "meos_geo_box_conversion",
                   "meos_box_set", "meos_geo_box_set",
                   "meos_box_inout", "meos_geo_box_inout",
