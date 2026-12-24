@@ -790,6 +790,9 @@ inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true_s_null(int32 p0, dou
 inline STBox * stbox_make_geodetic_true_hasx_true_hasz_true(int32 p0, double p1, double p2, double p3, double p4, double p5, double p6, const Span * p7) {
     return ::stbox_make(true, true, true, p0, p1, p2, p3, p4, p5, p6, p7);
 }
+inline STBox * stbox_transform_pipeline_is_forward_srid(const STBox * p0, const char * p1) {
+    return ::stbox_transform_pipeline(p0, p1, 0, true);
+}
 inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
     return ::union_stbox_stbox(p0, p1, true);
 }
@@ -1621,6 +1624,113 @@ static void Gen_intersection_stbox_stbox(DataChunk &args, ExpressionState &, Vec
             STBox *s2 = BlobToStbox(b);
             STBox *r = intersection_stbox_stbox(s1, s2);
             free(s1); free(s2);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return StboxToBlob(result, r);
+        });
+}
+
+
+// ===== @ingroup meos_geo_box_srid =====
+static void Gen_stbox_transform_pipeline_is_forward_srid(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        STBox *x0 = BlobToStbox(in0[i]);
+        STBox *r = stbox_transform_pipeline_is_forward_srid(x0, in1[i].GetString().c_str());
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_stbox_transform_pipeline(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        std::string s1 = in1[i].GetString();
+        STBox *r = stbox_transform_pipeline(p0, s1.c_str(), in2[i], in3[i]);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_stbox_transform_pipeline_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        std::string s1 = in1[i].GetString();
+        STBox *r = stbox_transform_pipeline(p0, s1.c_str(), in2[i], true);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_stbox_set_srid(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, int32_t a2, ValidityMask &mask, idx_t idx) -> string_t {
+            STBox *s = BlobToStbox(in);
+            STBox *r = stbox_set_srid(s, a2);
+            free(s);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            return StboxToBlob(result, r);
+        });
+}
+
+static void Gen_stbox_srid(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<string_t, int32_t>(args.data[0], result, args.size(),
+        [&](string_t in) {
+            STBox *s = BlobToStbox(in);
+            int32_t r = stbox_srid(s);
+            free(s);
+            return r;
+        });
+}
+
+static void Gen_stbox_transform(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, int32_t a2, ValidityMask &mask, idx_t idx) -> string_t {
+            STBox *s = BlobToStbox(in);
+            STBox *r = stbox_transform(s, a2);
+            free(s);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             return StboxToBlob(result, r);
         });
@@ -6812,6 +6922,15 @@ void RegisterGenerated_meos_geo_box_set(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("+", {StboxType::stbox(), StboxType::stbox()}, StboxType::stbox(), Gen_union_stbox_stbox_strict));
     RegisterMeosFunction(loader, ScalarFunction("stboxIntersection", {StboxType::stbox(), StboxType::stbox()}, StboxType::stbox(), Gen_intersection_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("*", {StboxType::stbox(), StboxType::stbox()}, StboxType::stbox(), Gen_intersection_stbox_stbox));
+}
+
+void RegisterGenerated_meos_geo_box_srid(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {StboxType::stbox(), LogicalType::VARCHAR}, StboxType::stbox(), Gen_stbox_transform_pipeline_is_forward_srid));
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {StboxType::stbox(), LogicalType::VARCHAR, LogicalType::INTEGER, LogicalType::BOOLEAN}, StboxType::stbox(), Gen_stbox_transform_pipeline));
+    RegisterMeosFunction(loader, ScalarFunction("transformPipeline", {StboxType::stbox(), LogicalType::VARCHAR, LogicalType::INTEGER}, StboxType::stbox(), Gen_stbox_transform_pipeline_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setSRID", {StboxType::stbox(), LogicalType::INTEGER}, StboxType::stbox(), Gen_stbox_set_srid));
+    RegisterMeosFunction(loader, ScalarFunction("transform", {StboxType::stbox(), LogicalType::INTEGER}, StboxType::stbox(), Gen_stbox_transform));
+    RegisterMeosFunction(loader, ScalarFunction("SRID", {StboxType::stbox()}, LogicalType::INTEGER, Gen_stbox_srid));
 }
 
 void RegisterGenerated_meos_geo_comp_temp(ExtensionLoader &loader) {
