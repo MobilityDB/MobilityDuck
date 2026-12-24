@@ -488,3 +488,30 @@ query I
 SELECT round([]::stbox[], 2) IS NULL;
 ----
 true
+
+# The constructors read their coordinates in SQL order, xmin, ymin, then xmax, ymax, and the SRID
+# last, as MobilityDB reads them (mobilitydb/test/geo/expected/051_stbox.out)
+query I
+SELECT stboxX(1, 2, 3, 4);
+----
+STBOX X((1,2),(3,4))
+
+query I
+SELECT stboxX(1, 2, 3, 4, 3812);
+----
+SRID=3812;STBOX X((1,2),(3,4))
+
+query I
+SELECT stboxZ(1, 2, 3, 4, 5, 6);
+----
+STBOX Z((1,2,3),(4,5,6))
+
+query I
+SELECT stboxZ(1, 2, 3, 4, 5, 6, 3812);
+----
+SRID=3812;STBOX Z((1,2,3),(4,5,6))
+
+query I
+SELECT geodstboxZ(1, 2, 3, 4, 5, 6);
+----
+SRID=4326;GEODSTBOX Z((1,2,3),(4,5,6))

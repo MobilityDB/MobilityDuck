@@ -3801,6 +3801,19 @@ def ctor_forms(f, s, kind):
         forms.append((n - 1, "_a%d" % (n - 1)))
     return forms
 
+def sql_arg_positions(f):
+    """The C parameter each SQL argument of f fills, by position: the catalog's sqlArgParams (the
+    C parameters in the order the wrapper reads the SQL arguments for them), as #shape_sig_call
+    reads it, the C order where no signature states one. Every signature registered from one body
+    reads its arguments in one order; the run stops where two state different ones."""
+    names = [p["name"] for p in f["params"]]
+    orders = {tuple(o) for s in f.get("sqlSignatures") or []
+              if (o := s.get("sqlArgParams")) and sorted(o) == sorted(names)} or {tuple(names)}
+    if len(orders) != 1:
+        sys.exit("%s: its signatures state %d orders of their SQL arguments"
+                 % (f["name"], len(orders)))
+    return [names.index(nm) for nm in orders.pop()]
+
 def emit_container_make(f, kind, info, rb, k=None):
     """The body of #shape_container_make. The by-value form reads every argument per row as
     #emit_nary_scalars does, and passes the SQL default of each argument past the first `k`. The
@@ -3817,12 +3830,16 @@ def emit_container_make(f, kind, info, rb, k=None):
         sfx = "" if k == n else "_a%d" % k
         defs = next((s.get("argDefaults") for s in f.get("sqlSignatures") or []
                      if s.get("argDefaults")), None) or [None] * n
+        # SQL argument j fills the C parameter at[j], which the catalog's sqlArgParams states
+        # where the two orders differ, as #shape_sig_call reads it: stboxX(xmin, ymin, xmax,
+        # ymax, srid) fills stbox_make's srid last and its ymin before its xmax
+        at = sql_arg_positions(f)
         L = [f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{",
              "    EnsureMeosThreadInitialized();",
              "    const idx_t rows = args.size();",
              f"    for (idx_t c = 0; c < {k}; c++) args.data[c].Flatten(rows);"]
-        for c in range(k):
-            L.append(f"    auto in{c} = FlatVector::GetData<{info[c][1]}>(args.data[{c}]);")
+        for j in range(k):
+            L.append(f"    auto in{j} = FlatVector::GetData<{info[at[j]][1]}>(args.data[{j}]);")
         L += ["    auto out = FlatVector::GetData<string_t>(result);",
               "    auto &outv = FlatVector::Validity(result);",
               "    for (idx_t i = 0; i < rows; i++) {",
@@ -3830,8 +3847,9 @@ def emit_container_make(f, kind, info, rb, k=None):
               f"        for (idx_t c = 0; c < {k}; c++)",
               "            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }",
               "        if (!valid) { outv.SetInvalid(i); continue; }"]
-        call = [info[c][2].replace("a2", f"in{c}[i]") for c in range(k)]
-        call += [forward_literal(ps[c], defs[c]) for c in range(k, n)]
+        sql = {c: j for j, c in enumerate(at)}
+        call = [info[c][2].replace("a2", f"in{sql[c]}[i]") if sql[c] < k
+                else forward_literal(ps[c], defs[sql[c]]) for c in range(n)]
         decl, call, free_ = hoist_span_operands(call, "        ")
         L += decl
         L += [f"        {rb} *r = {name}({', '.join(call)});"] + free_
