@@ -2275,11 +2275,11 @@ static void Gen_stbox_make_geodetic_hasx_hasz_s_zmax_zmin(DataChunk &args, Expre
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
-    auto in4 = FlatVector::GetData<double>(args.data[4]);
+    auto in4 = FlatVector::GetData<int32_t>(args.data[4]);
     auto out = FlatVector::GetData<string_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
@@ -2287,7 +2287,7 @@ static void Gen_stbox_make_geodetic_hasx_hasz_s_zmax_zmin(DataChunk &args, Expre
         for (idx_t c = 0; c < 5; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_hasx_hasz_s_zmax_zmin(in0[i], in1[i], in2[i], in3[i], in4[i]);
+        STBox *r = stbox_make_geodetic_hasx_hasz_s_zmax_zmin(in4[i], in0[i], in2[i], in1[i], in3[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2297,7 +2297,7 @@ static void Gen_stbox_make_geodetic_hasx_hasz_s_zmax_zmin_a4(DataChunk &args, Ex
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
@@ -2308,7 +2308,7 @@ static void Gen_stbox_make_geodetic_hasx_hasz_s_zmax_zmin_a4(DataChunk &args, Ex
         for (idx_t c = 0; c < 4; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_hasx_hasz_s_zmax_zmin(in0[i], in1[i], in2[i], in3[i], 0);
+        STBox *r = stbox_make_geodetic_hasx_hasz_s_zmax_zmin(0, in0[i], in2[i], in1[i], in3[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2318,13 +2318,13 @@ static void Gen_stbox_make_geodetic_false_hasx_true_hasz_true_s_null(DataChunk &
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
     auto in4 = FlatVector::GetData<double>(args.data[4]);
     auto in5 = FlatVector::GetData<double>(args.data[5]);
-    auto in6 = FlatVector::GetData<double>(args.data[6]);
+    auto in6 = FlatVector::GetData<int32_t>(args.data[6]);
     auto out = FlatVector::GetData<string_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
@@ -2332,7 +2332,7 @@ static void Gen_stbox_make_geodetic_false_hasx_true_hasz_true_s_null(DataChunk &
         for (idx_t c = 0; c < 7; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_false_hasx_true_hasz_true_s_null(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i]);
+        STBox *r = stbox_make_geodetic_false_hasx_true_hasz_true_s_null(in6[i], in0[i], in3[i], in1[i], in4[i], in2[i], in5[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2342,7 +2342,7 @@ static void Gen_stbox_make_geodetic_false_hasx_true_hasz_true_s_null_a6(DataChun
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 6; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
@@ -2355,7 +2355,7 @@ static void Gen_stbox_make_geodetic_false_hasx_true_hasz_true_s_null_a6(DataChun
         for (idx_t c = 0; c < 6; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_false_hasx_true_hasz_true_s_null(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], 0);
+        STBox *r = stbox_make_geodetic_false_hasx_true_hasz_true_s_null(0, in0[i], in3[i], in1[i], in4[i], in2[i], in5[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2386,13 +2386,13 @@ static void Gen_stbox_make_geodetic_true_hasx_true_hasz_true_s_null(DataChunk &a
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
     auto in4 = FlatVector::GetData<double>(args.data[4]);
     auto in5 = FlatVector::GetData<double>(args.data[5]);
-    auto in6 = FlatVector::GetData<double>(args.data[6]);
+    auto in6 = FlatVector::GetData<int32_t>(args.data[6]);
     auto out = FlatVector::GetData<string_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
@@ -2400,7 +2400,7 @@ static void Gen_stbox_make_geodetic_true_hasx_true_hasz_true_s_null(DataChunk &a
         for (idx_t c = 0; c < 7; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_true_hasx_true_hasz_true_s_null(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i]);
+        STBox *r = stbox_make_geodetic_true_hasx_true_hasz_true_s_null(in6[i], in0[i], in3[i], in1[i], in4[i], in2[i], in5[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -2410,7 +2410,7 @@ static void Gen_stbox_make_geodetic_true_hasx_true_hasz_true_s_null_a6(DataChunk
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 6; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
     auto in2 = FlatVector::GetData<double>(args.data[2]);
     auto in3 = FlatVector::GetData<double>(args.data[3]);
@@ -2423,7 +2423,7 @@ static void Gen_stbox_make_geodetic_true_hasx_true_hasz_true_s_null_a6(DataChunk
         for (idx_t c = 0; c < 6; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_make_geodetic_true_hasx_true_hasz_true_s_null(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], 4326);
+        STBox *r = stbox_make_geodetic_true_hasx_true_hasz_true_s_null(4326, in0[i], in3[i], in1[i], in4[i], in2[i], in5[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
