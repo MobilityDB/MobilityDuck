@@ -17,7 +17,7 @@
 # vcpkg re-keys its binary cache on the port's content, which embeds the recorded SHA, so
 # advancing the SHA is enough to stop a stale cached libmeos being served.
 #
-name: Refresh generated surface from MobilityDB master
+name: Refresh the UDF surface from MobilityDB master
 
 on:
   schedule:
