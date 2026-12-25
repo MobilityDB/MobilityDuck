@@ -19,10 +19,6 @@ clusterDBSCAN	ret:uint32_t *: geo_cluster_dbscan
 clusterIntersecting	ret:GSERIALIZED **: geo_cluster_intersecting
 clusterKMeans	ret:int *: geo_cluster_kmeans
 clusterWithin	ret:GSERIALIZED **: geo_cluster_within
-contains	arg:GSERIALIZED *: geo_contains
-covers	arg:GSERIALIZED *: geo_covers
-disjoint	arg:GSERIALIZED *: geo_disjoint
-dwithin	arg:GSERIALIZED *: geo_dwithin
 endPose	not emitted: posechain_end_pose
 geoEquals	arg:GSERIALIZED *: geo_equals
 geoPoseFrameIsGeographic	not emitted: geopose_frame_is_geographic
@@ -39,7 +35,6 @@ geometryFromHexWKB	not emitted: geom_from_hexewkb
 geometryFromText	not emitted: geom_from_ewkt
 h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 h3indexFromBinary	arg:uint8_t *: h3index_from_wkb
-intersects	arg:GSERIALIZED *: geo_intersects
 isEmpty	arg:GSERIALIZED *: geo_is_empty
 jsonbFromText	not emitted: jsonb_from_text
 jsonbPathExists	not emitted: jsonb_path_exists
@@ -81,13 +76,11 @@ poses	ret:Pose **: posechain_poses
 quadbinFromBinary	arg:uint8_t *: quadbin_from_wkb
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
-relate	arg:GSERIALIZED *: geo_relate, geo_relate_pattern
 s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
 s2cellFromBinary	arg:uint8_t *: s2cell_from_wkb
 splitEachNTpcboxes	arg:int *: tpointcloud_split_each_n_tpcboxes
 splitNTpcboxes	arg:int *: tpointcloud_split_n_tpcboxes
 startPose	not emitted: posechain_start_pose
-touches	arg:GSERIALIZED *: geo_touches
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX	not emitted: tpcbox_make
 tpcboxes	arg:int *: tpointcloud_tpcboxes

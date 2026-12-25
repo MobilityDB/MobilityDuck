@@ -6613,6 +6613,10 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   "meos_geo_base_bbox",
                   # the coordinate reference systems of the SRIDs (srs_srid, srid_srs)
                   "meos_geo_base_srid",
+                  # the relationships of two geometries or two geographies (contains, covers,
+                  # disjoint, dwithin, intersects, relate, touches): a geometry first operand and a
+                  # second one reach #shape_nary_scalars, as distance(geometry, geometry) does
+                  "meos_geo_base_rel",
                   # the text of an array of geometries (geoarr_as_text, geoarr_as_ewkt)
                   "meos_geo_base_inout",
                   # the version of the MEOS the binding links (meos_version, meos_full_version)
