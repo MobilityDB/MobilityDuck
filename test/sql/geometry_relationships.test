@@ -1,0 +1,55 @@
+# name: test/sql/geometry_relationships.test
+# description: The relationships of two geometries answer as MobilityDB answers them:
+#              contains, covers, disjoint, dwithin, intersects, relate over a pattern
+#              and touches, computed by MEOS, and refused over two different SRIDs.
+# group: [sql]
+
+require mobilityduck
+
+query II
+SELECT contains('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(1 1)'::GEOMETRY),
+       contains('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(4 2)'::GEOMETRY);
+----
+true	false
+
+query II
+SELECT covers('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(4 2)'::GEOMETRY),
+       covers('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(5 2)'::GEOMETRY);
+----
+true	false
+
+query II
+SELECT disjoint('LINESTRING(0 0,1 1)'::GEOMETRY, 'POINT(2 2)'::GEOMETRY),
+       disjoint('LINESTRING(0 0,2 2)'::GEOMETRY, 'POINT(1 1)'::GEOMETRY);
+----
+true	false
+
+query II
+SELECT dwithin('POINT(0 0)'::GEOMETRY, 'POINT(3 4)'::GEOMETRY, 5),
+       dwithin('POINT(0 0)'::GEOMETRY, 'POINT(3 4)'::GEOMETRY, 4.9);
+----
+true	false
+
+query II
+SELECT intersects('LINESTRING(0 0,2 2)'::GEOMETRY, 'LINESTRING(0 2,2 0)'::GEOMETRY),
+       intersects('LINESTRING(0 0,1 0)'::GEOMETRY, 'LINESTRING(0 1,1 1)'::GEOMETRY);
+----
+true	false
+
+query III
+SELECT relate('LINESTRING(0 0,2 2)'::GEOMETRY, 'LINESTRING(0 2,2 0)'::GEOMETRY, '0********'),
+       relate('LINESTRING(0 0,2 2)'::GEOMETRY, 'LINESTRING(0 2,2 0)'::GEOMETRY, 'T********'),
+       relate('LINESTRING(0 0,1 0)'::GEOMETRY, 'LINESTRING(0 1,1 1)'::GEOMETRY, 'FF*FF****');
+----
+true	true	true
+
+query II
+SELECT touches('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(4 2)'::GEOMETRY),
+       touches('POLYGON((0 0,4 0,4 4,0 4,0 0))'::GEOMETRY, 'POINT(1 1)'::GEOMETRY);
+----
+true	false
+
+statement error
+SELECT intersects(CAST('POINT(0 0)' AS GEOMETRY('EPSG:3857')), CAST('POINT(0 0)' AS GEOMETRY('EPSG:4326')));
+----
+Operation on mixed SRID

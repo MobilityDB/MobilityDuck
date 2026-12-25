@@ -306,6 +306,7 @@ void RegisterGenerated_meos_geo_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_bbox(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_dist(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_inout(ExtensionLoader &loader);
+void RegisterGenerated_meos_geo_base_rel(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_spatial(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_srid(ExtensionLoader &loader);
 void RegisterGenerated_meos_geo_base_transf(ExtensionLoader &loader);
@@ -586,6 +587,7 @@ void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_geo_base_bbox(loader);
     RegisterGenerated_meos_geo_base_dist(loader);
     RegisterGenerated_meos_geo_base_inout(loader);
+    RegisterGenerated_meos_geo_base_rel(loader);
     RegisterGenerated_meos_geo_base_spatial(loader);
     RegisterGenerated_meos_geo_base_srid(loader);
     RegisterGenerated_meos_geo_base_transf(loader);
