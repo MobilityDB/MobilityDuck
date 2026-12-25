@@ -4,7 +4,6 @@
 # functions. Written by codegen_duck_udfs.py --rebaseline-gaps; a name missing from it
 # fails the generation, and so does a name it lists that a registration reaches.
 appendPose	not emitted: posechain_append
-asGeoJSON	arg:GSERIALIZED *: geo_as_geojson
 asGeoPoseStreamElement	not emitted: tpose_as_geopose_stream_element
 atTpcbox	not emitted: tpcpatch_at_tpcbox, tpcpoint_at_tpcbox
 atTpcboxFine	not emitted: tpcpatch_at_tpcbox_fine

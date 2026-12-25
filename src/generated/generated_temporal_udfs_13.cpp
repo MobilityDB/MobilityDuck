@@ -737,13 +737,13 @@ inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p
     return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
 }
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
-    return ::geo_as_geojson(p0, p1, p2, NULL);
+    return ::geo_as_geojson(p0, p2, p1, NULL);
 }
-inline char * geo_as_geojson_maxdd_8_option_9_srs_null(const GSERIALIZED * p0) {
-    return ::geo_as_geojson(p0, 9, 8, NULL);
+inline char * geo_as_geojson_maxdd_9_option_8_srs_null(const GSERIALIZED * p0) {
+    return ::geo_as_geojson(p0, 8, 9, NULL);
 }
-inline char * geo_as_geojson_maxdd_0_option_9_srs_null(const GSERIALIZED * p0) {
-    return ::geo_as_geojson(p0, 9, 0, NULL);
+inline char * geo_as_geojson_maxdd_9_option_0_srs_null(const GSERIALIZED * p0) {
+    return ::geo_as_geojson(p0, 0, 9, NULL);
 }
 inline GSERIALIZED * geo_affine_c_f_g_h_i_zoff(const GSERIALIZED * p0, double p1, double p2, double p3, double p4, double p5, double p6) {
     return ::geo_affine(p0, p1, p2, 0, p3, p4, 0, 0, 0, 1, p5, p6, 0);
@@ -1147,6 +1147,34 @@ static void Gen_geo_intersects(DataChunk &args, ExpressionState &state, Vector &
         meos_free(p1);
         meos_free(x0);
         out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_relate(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    const int32_t crs_any = crs0 ? crs0 : crs1 ? crs1 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs_any);
+        char *r = geo_relate(x0, p1);
+        meos_free(p1);
+        meos_free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StringVector::AddString(result, r);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -5185,6 +5213,7 @@ void RegisterGenerated_meos_geo_base_rel(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("disjoint", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_disjoint));
     RegisterMeosFunction(loader, ScalarFunction("dwithin", {MobilityDuckGeometryType(), MobilityDuckGeometryType(), LogicalType::DOUBLE}, LogicalType::BOOLEAN, Gen_geo_dwithin));
     RegisterMeosFunction(loader, ScalarFunction("intersects", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_intersects));
+    RegisterMeosFunction(loader, ScalarFunction("relate", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::VARCHAR, Gen_geo_relate));
     RegisterMeosFunction(loader, ScalarFunction("relate", {MobilityDuckGeometryType(), MobilityDuckGeometryType(), LogicalType::VARCHAR}, LogicalType::BOOLEAN, Gen_geo_relate_pattern));
     RegisterMeosFunction(loader, ScalarFunction("touches", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_touches));
 }

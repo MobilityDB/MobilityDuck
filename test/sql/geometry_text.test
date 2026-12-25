@@ -1,0 +1,40 @@
+# name: test/sql/geometry_text.test
+# description: The functions of a geometry that answer text answer as MobilityDB answers
+#              them: relate(geometry, geometry), asText, asEWKT, asHexWKB, asHexEWKB and
+#              asGeoJSON, each with and without its trailing arguments.
+# group: [sql]
+
+require mobilityduck
+
+query I
+SELECT relate('LINESTRING(0 0,2 2)'::GEOMETRY, 'LINESTRING(0 2,2 0)'::GEOMETRY);
+----
+0F1FF0102
+
+query II
+SELECT asText('POINT(1.123456 2)'::GEOMETRY), asText('POINT(1.123456 2)'::GEOMETRY, 2);
+----
+POINT(1.123456 2)	POINT(1.12 2)
+
+query II
+SELECT asEWKT(CAST('POINT(1.5 2)' AS GEOMETRY('EPSG:3857'))),
+       asEWKT(CAST('POINT(1.123456 2)' AS GEOMETRY('EPSG:3857')), 2);
+----
+SRID=3857;POINT(1.5 2)	SRID=3857;POINT(1.12 2)
+
+query II
+SELECT asHexWKB('POINT(1 2)'::GEOMETRY), asHexWKB('POINT(1 2)'::GEOMETRY, 'XDR');
+----
+0101000000000000000000F03F0000000000000040	00000000013FF00000000000004000000000000000
+
+query II
+SELECT asHexEWKB(CAST('POINT(1 2)' AS GEOMETRY('EPSG:3857'))),
+       asHexEWKB(CAST('POINT(1 2)' AS GEOMETRY('EPSG:3857')), 'XDR');
+----
+0101000020110F0000000000000000F03F0000000000000040	002000000100000F113FF00000000000004000000000000000
+
+query III
+SELECT asGeoJSON('POINT(1.123456 2)'::GEOMETRY), asGeoJSON('POINT(1.123456 2)'::GEOMETRY, 2),
+       asGeoJSON('POINT(1.123456 2)'::GEOMETRY, 2, 0);
+----
+{"type":"Point","coordinates":[1.123456,2]}	{"type":"Point","coordinates":[1.12,2]}	{"type":"Point","coordinates":[1.12,2]}
