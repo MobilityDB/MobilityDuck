@@ -1755,10 +1755,22 @@ def project_signature_forms(f):
     whole = shape.get("boundArgs") or {}
     if whole and (shape_bound_tail(f) or shape_text_array(f) or shape_outparam(f)):
         whole = {}
+
+    def sql_order(ps):
+        # the parameters in the order the SQL arguments fill them, where the function states one
+        # order for all its signatures (`shape.sqlArgParams`): asGeoJSON(geometry,
+        # maxdecimaldigits, options) fills geo_as_geojson's maxdd before its option, so its
+        # defaults 9 and 8 are maxdd's and option's. An order a signature states is read where
+        # the call is emitted (#sql_arg_positions: stboxX)
+        order = shape.get("sqlArgParams") or []
+        if not {p["name"] for p in ps} <= set(order):
+            return ps
+        return sorted(ps, key=lambda p: order.index(p["name"]))
+
     forms, keep = {}, []
     for s in sigs:
         bound = {**whole, **(s.get("boundArgs") or {})}
-        sqlin = [p for p in inputs if p["name"] not in bound]
+        sqlin = sql_order([p for p in inputs if p["name"] not in bound])
         if len(sqlin) != len(s["args"]):
             return [f]
         defs = s.get("argDefaults") or [None] * len(s["args"])
@@ -1822,7 +1834,9 @@ def project_signature_forms(f):
             suffix = "_".join("%s_%s" % (k, re.sub(r"\W", "", str(v)).lower()) for k, v in key)
         # A subtype operand (appendInstant's `const TInstant *inst`) is taken as the temporal
         # value the shapes read and cast to its subtype in the forwarded call
-        kept = [p for p in params if p["name"] not in fixed]
+        # the forwarding overload takes its arguments in their SQL order and calls the function
+        # in its C order
+        kept = sql_order([p for p in params if p["name"] not in fixed])
         sub = {p["name"] for p in kept if base(p["canonical"]) in TEMPORAL_CBASES - {"Temporal"}
                and norm(p["canonical"]).endswith("*")}
         g = dict(f, name="%s_%s" % (f["name"], suffix), sqlfn=fsigs[0]["sqlName"],
@@ -5016,8 +5030,10 @@ def shape_nary_scalars(f):
     elif rb in CONT_BLOBTO and first == "geo":
         # the box of a geometry (stbox(geometry)), typed by the signature as a container is
         ret = "cont:" + rb
-    elif rb == "char" and first == "temporal":
-        # the text of a temporal value (asMFJSON(tfloat, integer, integer, integer))
+    elif rb == "char" and first in ("temporal", "geo"):
+        # the text of a temporal value (asMFJSON(tfloat, integer, integer, integer)) or of a
+        # geometry (asText(geometry, integer), relate(geometry, geometry)), the size of a sized
+        # writer folded by #fold_string_sizes as asMFJSON's is
         ret = "text"
     else:
         return None
@@ -5105,7 +5121,13 @@ def emit_nary_scalars(f, first, tail, ret, dval=None):
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = TemporalToBlob(result, r);"]
     elif ret == "text":
-        L += [f"        char *r = {name}({call});"] + free_ + free_x0 + [
+        # a writer keeping its size (#fold_string_sizes leaves a hex writer's, asHexWKB(geometry,
+        # text)) is handed a slot it fills and no one reads, as raster_band_pixel_type is
+        ps_ = f.get("params") or []
+        sized = (ps_ and "const" not in ps_[-1]["canonical"]
+                 and norm(ps_[-1]["canonical"]) == "size_t *")
+        call_ = call + (", UnreadSize()" if sized else "")
+        L += [f"        char *r = {name}({call_});"] + free_ + free_x0 + [
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = StringVector::AddString(result, r);",
               f"        {RELEASE}(r);"]
@@ -9237,7 +9259,8 @@ def gen_cpp(fns, out_path, aliases=None):
             elif first in ("geo", "geoarr"):
                 # the signatures over a geometry, under their own names and results: a
                 # temporal value typed by the signature (tgeompoint(geometry)), a by-value result
-                # as #scalar_ret4 registers it (numPoints(geometry), distance(geometry, geometry));
+                # as #scalar_ret4 registers it (numPoints(geometry), distance(geometry, geometry)),
+                # a text as the temporal arm below types one (asText(geometry, integer));
                 # the geography signatures read a geodetic value DuckDB's GEOMETRY does not carry
                 a0 = ("MobilityDuckGeometryType()" if first == "geo"
                       else "LogicalType::LIST(MobilityDuckGeometryType())")
@@ -9246,7 +9269,9 @@ def gen_cpp(fns, out_path, aliases=None):
                     if (s.get("args") or [None])[0] != ("geometry" if first == "geo" else "geometry[]") \
                             or len(s["args"]) != 1 + len(tail):
                         continue
-                    r = (scalar_ret4(f)[0] if ret == "scalar" else SIG_TEMPORAL_ACC.get(s.get("ret")))
+                    r = (scalar_ret4(f)[0] if ret == "scalar" else
+                         "LogicalType::VARCHAR" if ret == "text" else
+                         SIG_TEMPORAL_ACC.get(s.get("ret")))
                     nm0 = s.get("sqlName") or f["sqlfn"]
                     if r and (nm0, r) not in seen_:
                         seen_.add((nm0, r))
@@ -11020,7 +11045,7 @@ struct SizedString {
     operator char *() const { return s; }
 };
 
-// The size a string writer of MEOS states and a hand-written call does not read: MEOS refuses a
+// The size a string writer of MEOS states and a call does not read: MEOS refuses a
 // null size, and this slot lasts for the expression calling the writer.
 struct UnreadSize {
     size_t size = 0;

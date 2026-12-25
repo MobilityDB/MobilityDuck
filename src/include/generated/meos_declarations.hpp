@@ -5545,7 +5545,7 @@ struct SizedString {
     operator char *() const { return s; }
 };
 
-// The size a string writer of MEOS states and a hand-written call does not read: MEOS refuses a
+// The size a string writer of MEOS states and a call does not read: MEOS refuses a
 // null size, and this slot lasts for the expression calling the writer.
 struct UnreadSize {
     size_t size = 0;
