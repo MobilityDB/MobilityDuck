@@ -1,0 +1,119 @@
+# name: test/sql/srid_boundary.test
+# description: A spatial type of MobilityDuck states a coordinate reference system
+#              as its modifier, TGEOMPOINT('EPSG:3857'); a geometry a function
+#              answers from a value of that type is a GEOMETRY of the same CRS,
+#              and a value of another SRID raises where it is read
+#              (doc/srid-boundary.md).
+# group: [sql]
+
+require mobilityduck
+
+load __TEST_DIR__/srid_boundary.db
+
+statement ok
+SET TimeZone = 'UTC';
+
+# ── the type and its modifier ────────────────────────────────────────────────
+
+# An EPSG code, as text or alone, names one type; OGC:CRS84 is kept as named.
+statement ok
+CREATE TABLE trips (id INTEGER, trip TGEOMPOINT('EPSG:3857'), code TGEOMPOINT(3857),
+  lonlat TGEOMPOINT('OGC:CRS84'), plain TGEOMPOINT);
+
+statement ok
+INSERT INTO trips VALUES (1,
+  'SRID=3857;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]',
+  'SRID=3857;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]',
+  'SRID=4326;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]',
+  'SRID=3857;[Point(1 1)@2001-01-01, Point(3 3)@2001-01-02]');
+
+query IIII
+SELECT typeof(trip), typeof(code), typeof(lonlat), typeof(plain) FROM trips;
+----
+tgeompoint('EPSG:3857')	tgeompoint('EPSG:3857')	tgeompoint('OGC:CRS84')	tgeompoint
+
+# A CRS that names no EPSG code, and a second modifier, are refused.
+statement error
+SELECT CAST(NULL AS TGEOMPOINT('ESRI:102100'));
+----
+names no EPSG code
+
+statement error
+SELECT CAST(NULL AS TGEOMPOINT('EPSG:3857', 'EPSG:4326'));
+----
+takes one modifier
+
+# The sets and the box take it too.
+query II
+SELECT typeof(CAST(NULL AS GEOMSET('EPSG:4326'))), typeof(CAST(NULL AS STBOX(3857)));
+----
+geomset('EPSG:4326')	stbox('EPSG:3857')
+
+# ── the CRS of what a function answers ───────────────────────────────────────
+
+query IIII
+SELECT typeof(trajectory(trip)), typeof(startValue(trip)),
+  typeof(valueAtTimestamp(trip, TIMESTAMPTZ '2001-01-01')), typeof(trajectory(lonlat))
+FROM trips;
+----
+GEOMETRY('EPSG:3857')	GEOMETRY('EPSG:3857')	GEOMETRY('EPSG:3857')	GEOMETRY('OGC:CRS84')
+
+# An untyped column answers an untyped geometry.
+query I
+SELECT typeof(trajectory(plain)) FROM trips;
+----
+GEOMETRY
+
+# A typed GEOMETRY argument passes no CRS to a geometry setSRID answers.
+query I
+SELECT typeof(setSRID(CAST('POINT(1 1)' AS GEOMETRY('EPSG:4326')), 3857));
+----
+GEOMETRY
+
+# Two typed arguments stating two reference systems are refused at bind time.
+statement error
+SELECT shortestLine(trip, lonlat) FROM trips;
+----
+Operation on mixed SRID
+
+# The geometry keeps its SRID through MEOS's GeoJSON writer.
+query I
+SELECT asGeoJSON(startValue(trip)) FROM trips;
+----
+{"type":"Point","crs":{"type":"name","properties":{"name":"EPSG:3857"}},"coordinates":[1,1]}
+
+# ── where the SRID is checked ────────────────────────────────────────────────
+
+# A cast into the typed type raises on a value of another SRID, from text and
+# in a TRY cast as a NULL.
+statement error
+SELECT 'SRID=4326;Point(1 1)@2001-01-01'::TGEOMPOINT('EPSG:3857');
+----
+Operation on mixed SRID
+
+query I
+SELECT TRY_CAST('SRID=4326;Point(1 1)@2001-01-01' AS TGEOMPOINT('EPSG:3857')) IS NULL;
+----
+true
+
+# A computed value, which states no CRS, is stored without a cast, and its
+# geometry raises when read.
+statement ok
+INSERT INTO trips (id, trip) SELECT 2, tgeompoint 'SRID=4326;Point(1 1)@2001-01-01';
+
+statement error
+SELECT trajectory(trip) FROM trips WHERE id = 2;
+----
+Operation on mixed SRID
+
+statement ok
+DELETE FROM trips WHERE id = 2;
+
+# ── the type survives the database file ──────────────────────────────────────
+
+restart
+
+query II
+SELECT typeof(trip), typeof(trajectory(trip)) FROM trips;
+----
+tgeompoint('EPSG:3857')	GEOMETRY('EPSG:3857')

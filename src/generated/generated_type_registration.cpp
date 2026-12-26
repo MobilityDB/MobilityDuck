@@ -185,16 +185,16 @@ void SetTypes::RegisterTypes(ExtensionLoader &loader) {
     loader.RegisterType("bigintset", bigintset());
     loader.RegisterType("textset", textset());
     loader.RegisterType("tstzset", tstzset());
-    loader.RegisterType("npointset", npointset());
-    loader.RegisterType("poseset", poseset());
-    loader.RegisterType("cbufferset", cbufferset());
+    loader.RegisterType("npointset", npointset(), BindSpatialCrsType);
+    loader.RegisterType("poseset", poseset(), BindSpatialCrsType);
+    loader.RegisterType("cbufferset", cbufferset(), BindSpatialCrsType);
     loader.RegisterType("jsonbset", jsonbset());
-    loader.RegisterType("h3indexset", h3indexset());
-    loader.RegisterType("quadbinset", quadbinset());
-    loader.RegisterType("pcpointset", pcpointset());
-    loader.RegisterType("pcpatchset", pcpatchset());
-    loader.RegisterType("posechainset", posechainset());
-    loader.RegisterType("s2cellset", s2cellset());
+    loader.RegisterType("h3indexset", h3indexset(), BindSpatialCrsType);
+    loader.RegisterType("quadbinset", quadbinset(), BindSpatialCrsType);
+    loader.RegisterType("pcpointset", pcpointset(), BindSpatialCrsType);
+    loader.RegisterType("pcpatchset", pcpatchset(), BindSpatialCrsType);
+    loader.RegisterType("posechainset", posechainset(), BindSpatialCrsType);
+    loader.RegisterType("s2cellset", s2cellset(), BindSpatialCrsType);
 }
 
 const std::vector<LogicalType> &SetTypes::AllTypes() {
