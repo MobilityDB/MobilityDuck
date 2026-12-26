@@ -406,41 +406,38 @@ inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) 
 }}
 
 /**
- * The SRID the coordinate reference system of a GEOMETRY argument's type states, or 0 when the
- * type states none. DuckDB keeps a CRS on the type, never on a value, so a typed
- * GEOMETRY('EPSG:n') states n for every row, and the caller passes it to GeometryToGSerialized
- * in place of the SRID it would otherwise take, for MEOS to test against the other values of the
- * call. A CRS naming no EPSG code (another authority, a definition with no identifier) states no
- * SRID MEOS reads, and is refused rather than read as none.
+ * The SRID the coordinate reference system of a type states, or 0 when the type states none:
+ * the CRS of a GEOMETRY, of a list of geometries, or of a spatial type of MobilityDuck. DuckDB
+ * keeps a CRS on the type, never on a value, so a typed GEOMETRY('EPSG:n') states n for every
+ * row, and the caller passes it to GeometryToGSerialized in place of the SRID it would otherwise
+ * take, for MEOS to test against the other values of the call. A CRS naming no EPSG code
+ * (another authority, a definition with no identifier) states no SRID MEOS reads, and is refused
+ * rather than read as none.
  */
 inline int32_t GeometryCrsSrid(const LogicalType &type) {{
     // a list of geometries states the CRS of its element type
     if (type.id() == LogicalTypeId::LIST) {{
         return GeometryCrsSrid(ListType::GetChildType(type));
     }}
+    if (type.id() == LogicalTypeId::BLOB) {{
+        const string crs = SpatialTypeCrs(type);
+        return crs.empty() ? 0 : CrsIdentifierSrid(crs, type.GetAlias());
+    }}
     if (type.id() != LogicalTypeId::GEOMETRY || !GeoType::HasCRS(type)) {{
         return 0;
     }}
-    const string &id = GeoType::GetCRS(type).GetIdentifier();
-    const string upper = StringUtil::Upper(id);
-    string code;
-    if (StringUtil::StartsWith(upper, "EPSG:")) {{
-        code = id.substr(5);
-    }} else if (upper == "OGC:CRS84") {{
-        return 4326;
-    }} else {{
-        code = id;
-    }}
-    if (!code.empty() && code.size() <= 9 &&
-        std::all_of(code.begin(), code.end(), [](char c) {{ return c >= '0' && c <= '9'; }})) {{
-        return (int32_t) std::stoi(code);
-    }}
-    throw InvalidInputException("The coordinate reference system '%s' of a GEOMETRY names no EPSG code", id);
+    return CrsIdentifierSrid(GeoType::GetCRS(type).GetIdentifier(), "GEOMETRY");
 }}
 
 inline string_t GSerializedToGeometry(const GSERIALIZED *gs, ArenaAllocator &arena, Vector &result) {{
     if (!gs) {{
         throw InvalidInputException("Null GSERIALIZED input");
+    }}
+    // a result whose type states a CRS holds geometries of its SRID alone
+    const int32_t crs = GeometryCrsSrid(result.GetType());
+    if (crs != 0 && geo_srid(gs) != crs) {{
+        throw InvalidInputException("Operation on mixed SRID: a geometry of SRID %d where its type states %s",
+                                    geo_srid(gs), result.GetType().ToString());
     }}
 
     size_t ewkb_size = 0;
@@ -487,6 +484,7 @@ def gen_convert(catalog, out_path):
         "#pragma once\n\n"
         "#include <algorithm>\n"
         '#include "generated/meos_declarations.hpp"\n'
+        '#include "generated/meos_types.hpp"\n'
         '#include "duckdb/common/allocator.hpp"\n'
         '#include "duckdb/common/string_util.hpp"\n'
         '#include "duckdb/common/types/date.hpp"\n'
@@ -10699,8 +10697,9 @@ def emit_typereg_family(fam, enum_names):
     L.append(f"#undef {macro}")
     L.append("")
     L.append(f"void {cls}::RegisterTypes(ExtensionLoader &loader) {{")
+    crs = crs_types(CATALOG)
     for n in names:
-        L.append(f'    loader.RegisterType("{n}", {n}());')
+        L.append(register_type_line(n, f"{n}()", crs))
     L.append("}")
     L.append("")
     L.append(f"const std::vector<LogicalType> &{cls}::AllTypes() {{")
@@ -10820,9 +10819,98 @@ def gen_own_types(catalog, out_path):
     which the entry unit carries beside RegisterGeneratedCasts: that unit names every class of
     #gen_type_structs already."""
     types = own_types(catalog)
+    crs = crs_types(catalog)
     return ("void RegisterGeneratedTypes(ExtensionLoader &loader) {\n"
-            + "".join('    loader.RegisterType("%s", %s::%s());\n' % (t, c, t) for t, c, _ in types)
+            + "".join(register_type_line(t, "%s::%s()" % (c, t), crs) + "\n" for t, c, _ in types)
             + "}\n")
+
+def crs_types(catalog):
+    """The types that take a coordinate reference system as their modifier,
+    TGEOMPOINT('EPSG:25832'): the types that carry an SRID (#srid_types), but not the geometry and
+    geography whose CRS is DuckDB's own modifier."""
+    return srid_types(catalog) - set(catalog["typeRelations"]["predicates"]["geo_basetype"])
+
+def register_type_line(t, accessor, crs):
+    """The registration of the type t under its SQL name, as #gen_own_types writes it, binding the
+    CRS modifier (#BindSpatialCrsType) of a type of #crs_types."""
+    return '    loader.RegisterType("%s", %s%s);' % (t, accessor, ", BindSpatialCrsType" if t in crs else "")
+
+# The helpers of a type stating a coordinate reference system, which #gen_type_structs writes into
+# meos_types.hpp for every unit registering a type: DuckDB keeps a CRS on the type, never on a
+# value, so a column of type TGEOMPOINT('EPSG:25832') states EPSG:25832 for every row. The CRS of a
+# GEOMETRY is read by #CONVERT_TEMPLATE's GeometryCrsSrid, which calls these.
+CRS_TYPE_HELPERS = r'''/**
+ * The SRID a coordinate reference system names, EPSG:n or OGC:CRS84. A CRS naming no EPSG code
+ * (another authority, a definition with no identifier) states no SRID MEOS reads, and is refused
+ * rather than read as none.
+ */
+inline int32_t CrsIdentifierSrid(const string &id, const string &type_name) {
+    const string upper = StringUtil::Upper(id);
+    string code;
+    if (StringUtil::StartsWith(upper, "EPSG:")) {
+        code = id.substr(5);
+    } else if (upper == "OGC:CRS84") {
+        return 4326;
+    } else {
+        code = id;
+    }
+    if (!code.empty() && code.size() <= 9 &&
+        std::all_of(code.begin(), code.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+        return (int32_t) std::stoi(code);
+    }
+    throw InvalidInputException("The coordinate reference system '%s' of a %s names no EPSG code", id, type_name);
+}
+
+/**
+ * The coordinate reference system the type of a spatial value of MobilityDuck states as its
+ * modifier, or the empty string when the type states none.
+ */
+inline string SpatialTypeCrs(const LogicalType &type) {
+    if (type.id() != LogicalTypeId::BLOB || !type.HasAlias() || !type.HasExtensionInfo()) {
+        return string();
+    }
+    const auto &modifiers = type.GetExtensionInfo()->modifiers;
+    if (modifiers.size() != 1 || modifiers[0].value.IsNull()) {
+        return string();
+    }
+    return StringValue::Get(modifiers[0].value);
+}
+
+/**
+ * The type of a spatial value of MobilityDuck stating the coordinate reference system its
+ * modifier names, TGEOMPOINT('EPSG:25832') or TGEOMPOINT(25832), and with no modifier the type
+ * itself. An EPSG code is kept as EPSG:n, so that both spellings name one type.
+ */
+inline LogicalType BindSpatialCrsType(BindLogicalTypeInput &input) {
+    const string &name = input.base_type.GetAlias();
+    if (input.modifiers.empty()) {
+        return input.base_type;
+    }
+    if (input.modifiers.size() != 1) {
+        throw BinderException("The type %s takes one modifier, its coordinate reference system", name);
+    }
+    const Value &modifier = input.modifiers[0].GetValue();
+    string crs;
+    if (modifier.type().IsIntegral()) {
+        crs = "EPSG:" + modifier.ToString();
+    } else if (modifier.type().id() == LogicalTypeId::VARCHAR) {
+        crs = StringValue::Get(modifier);
+    } else {
+        throw BinderException("The modifier of the type %s is a coordinate reference system, not a %s",
+                              name, modifier.type().ToString());
+    }
+    const int32_t srid = CrsIdentifierSrid(crs, name);
+    crs = StringUtil::Upper(crs) == "OGC:CRS84" ? string("OGC:CRS84") : "EPSG:" + std::to_string(srid);
+    // a copy sharing the catalog's type information would stamp the CRS on the plain type itself
+    LogicalType type = input.base_type.DeepCopy();
+    auto info = make_uniq<ExtensionTypeInfo>();
+    info->modifiers.emplace_back(Value(crs));
+    // the type prints as it is written, tgeompoint('EPSG:25832')
+    info->modifiers.back().label = "'" + crs + "'";
+    type.SetExtensionInfo(std::move(info));
+    return type;
+}
+'''
 
 def gen_type_structs(catalog, enum, out_path):
     """Write src/include/generated/meos_types.hpp: the class of every type the binding registers,
@@ -10846,10 +10934,14 @@ def gen_type_structs(catalog, enum, out_path):
          '#include "duckdb/function/scalar_function.hpp"',
          '#include "duckdb/main/extension/extension_loader.hpp"',
          "#include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>",
+         "#include <algorithm>",
+         '#include "duckdb/common/extension_type_info.hpp"',
+         '#include "duckdb/parser/parsed_data/create_type_info.hpp"',
          '#include "generated/meos_declarations.hpp"',
          "",
          "namespace duckdb {",
          ""]
+    L += CRS_TYPE_HELPERS.split("\n")
     for fam in TYPEREG_FAMILIES:
         names = [b + fam["suffix"] for b in typereg_members(enum_names, fam["suffix"])]
         L.append("struct %s {" % fam["cls"])

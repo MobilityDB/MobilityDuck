@@ -34,6 +34,7 @@
 
 #include <algorithm>
 #include "generated/meos_declarations.hpp"
+#include "generated/meos_types.hpp"
 #include "duckdb/common/allocator.hpp"
 #include "duckdb/common/string_util.hpp"
 #include "duckdb/common/types/date.hpp"
@@ -169,41 +170,38 @@ inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) 
 }
 
 /**
- * The SRID the coordinate reference system of a GEOMETRY argument's type states, or 0 when the
- * type states none. DuckDB keeps a CRS on the type, never on a value, so a typed
- * GEOMETRY('EPSG:n') states n for every row, and the caller passes it to GeometryToGSerialized
- * in place of the SRID it would otherwise take, for MEOS to test against the other values of the
- * call. A CRS naming no EPSG code (another authority, a definition with no identifier) states no
- * SRID MEOS reads, and is refused rather than read as none.
+ * The SRID the coordinate reference system of a type states, or 0 when the type states none:
+ * the CRS of a GEOMETRY, of a list of geometries, or of a spatial type of MobilityDuck. DuckDB
+ * keeps a CRS on the type, never on a value, so a typed GEOMETRY('EPSG:n') states n for every
+ * row, and the caller passes it to GeometryToGSerialized in place of the SRID it would otherwise
+ * take, for MEOS to test against the other values of the call. A CRS naming no EPSG code
+ * (another authority, a definition with no identifier) states no SRID MEOS reads, and is refused
+ * rather than read as none.
  */
 inline int32_t GeometryCrsSrid(const LogicalType &type) {
     // a list of geometries states the CRS of its element type
     if (type.id() == LogicalTypeId::LIST) {
         return GeometryCrsSrid(ListType::GetChildType(type));
     }
+    if (type.id() == LogicalTypeId::BLOB) {
+        const string crs = SpatialTypeCrs(type);
+        return crs.empty() ? 0 : CrsIdentifierSrid(crs, type.GetAlias());
+    }
     if (type.id() != LogicalTypeId::GEOMETRY || !GeoType::HasCRS(type)) {
         return 0;
     }
-    const string &id = GeoType::GetCRS(type).GetIdentifier();
-    const string upper = StringUtil::Upper(id);
-    string code;
-    if (StringUtil::StartsWith(upper, "EPSG:")) {
-        code = id.substr(5);
-    } else if (upper == "OGC:CRS84") {
-        return 4326;
-    } else {
-        code = id;
-    }
-    if (!code.empty() && code.size() <= 9 &&
-        std::all_of(code.begin(), code.end(), [](char c) { return c >= '0' && c <= '9'; })) {
-        return (int32_t) std::stoi(code);
-    }
-    throw InvalidInputException("The coordinate reference system '%s' of a GEOMETRY names no EPSG code", id);
+    return CrsIdentifierSrid(GeoType::GetCRS(type).GetIdentifier(), "GEOMETRY");
 }
 
 inline string_t GSerializedToGeometry(const GSERIALIZED *gs, ArenaAllocator &arena, Vector &result) {
     if (!gs) {
         throw InvalidInputException("Null GSERIALIZED input");
+    }
+    // a result whose type states a CRS holds geometries of its SRID alone
+    const int32_t crs = GeometryCrsSrid(result.GetType());
+    if (crs != 0 && geo_srid(gs) != crs) {
+        throw InvalidInputException("Operation on mixed SRID: a geometry of SRID %d where its type states %s",
+                                    geo_srid(gs), result.GetType().ToString());
     }
 
     size_t ewkb_size = 0;

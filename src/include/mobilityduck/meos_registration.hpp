@@ -49,6 +49,7 @@
 #include "duckdb/planner/expression/bound_constant_expression.hpp"
 
 #include "mobilityduck/meos_thread.hpp"
+#include "generated/meos_types.hpp"
 
 namespace duckdb {
 
@@ -65,14 +66,44 @@ inline bool IsGeometryOrGeometryList(const LogicalType &t) {
 	       (t.id() == LogicalTypeId::LIST && ListType::GetChildType(t).id() == LogicalTypeId::GEOMETRY);
 }
 
+/**
+ * A spatial value of MobilityDuck keeps the coordinate reference system its column's type states
+ * (TGEOMPOINT('EPSG:25832'), SpatialTypeCrs in generated/meos_types.hpp), and a function answering
+ * a GEOMETRY from it answers a GEOMETRY of that CRS, fixed at bind as DuckDB fixes every result
+ * type. Two such arguments stating different CRSs are refused here, as MEOS refuses operands of
+ * mixed SRID. A typed GEOMETRY argument passes no CRS to the result: a function from geometries to
+ * a geometry (setSRID, transform) may answer another SRID than its argument's.
+ */
+inline bool IsSpatialTypeWithCrs(const LogicalType &t) {
+	return !SpatialTypeCrs(t).empty();
+}
+
 inline unique_ptr<FunctionData> BindGeometryArgumentTypes(ClientContext &, ScalarFunction &bound_function,
                                                           vector<unique_ptr<Expression>> &arguments) {
+	string crs;
 	for (idx_t k = 0; k < arguments.size() && k < bound_function.arguments.size(); k++) {
 		const LogicalType &declared = bound_function.arguments[k];
 		const LogicalType &given = arguments[k]->return_type;
 		if (IsGeometryOrGeometryList(declared) && IsGeometryOrGeometryList(given) &&
 		    declared.id() == given.id()) {
 			bound_function.arguments[k] = given;
+		} else if (IsSpatialTypeWithCrs(given) && declared.id() == given.id() &&
+		           declared.GetAlias() == given.GetAlias()) {
+			bound_function.arguments[k] = given;
+			const string given_crs = SpatialTypeCrs(given);
+			if (!crs.empty() && crs != given_crs) {
+				throw BinderException("Operation on mixed SRID: %s and %s in a call of %s", crs, given_crs,
+				                      bound_function.name);
+			}
+			crs = given_crs;
+		}
+	}
+	if (!crs.empty()) {
+		const LogicalType &ret = bound_function.return_type;
+		if (ret.id() == LogicalTypeId::GEOMETRY) {
+			bound_function.return_type = LogicalType::GEOMETRY(crs);
+		} else if (ret.id() == LogicalTypeId::LIST && ListType::GetChildType(ret).id() == LogicalTypeId::GEOMETRY) {
+			bound_function.return_type = LogicalType::LIST(LogicalType::GEOMETRY(crs));
 		}
 	}
 	return nullptr;
@@ -99,7 +130,8 @@ inline scalar_function_t FollowingSessionTimezone(scalar_function_t orig) {
 
 inline ScalarFunction FollowingSessionTimezone(ScalarFunction sf) {
 	if (!sf.HasBindCallback() &&
-	    std::any_of(sf.arguments.begin(), sf.arguments.end(), IsGeometryOrGeometryList)) {
+	    (IsGeometryOrGeometryList(sf.return_type) ||
+	     std::any_of(sf.arguments.begin(), sf.arguments.end(), IsGeometryOrGeometryList))) {
 		sf.SetBindCallback(BindGeometryArgumentTypes);
 	}
 	sf.function = FollowingSessionTimezone(std::move(sf.function));
@@ -178,13 +210,49 @@ inline void RegisterMeosCastFunction(ExtensionLoader &loader, const LogicalType 
  * over the source column, with the context of the query from which it reads the time zone.
  */
 struct MeosCatalogCastData : BoundCastData {
-	explicit MeosCatalogCastData(scalar_function_t function_p) : function(std::move(function_p)) {
+	explicit MeosCatalogCastData(scalar_function_t function_p, scalar_function_t srid_p = nullptr)
+	    : function(std::move(function_p)), srid(std::move(srid_p)) {
 	}
 	scalar_function_t function;
+	//! SRID(<target>), when the target's values carry an SRID its type may state (SpatialTypeCrs)
+	scalar_function_t srid;
 	unique_ptr<BoundCastData> Copy() const override {
-		return make_uniq<MeosCatalogCastData>(function);
+		return make_uniq<MeosCatalogCastData>(function, srid);
 	}
 };
+
+/**
+ * A cast into a type stating a coordinate reference system, TGEOMPOINT('EPSG:25832'), answers
+ * values of its SRID alone: the SRID of each value the cast answers, read by SRID(<target>), is
+ * tested against the type's, and a value of another SRID raises, as MEOS raises on operands of
+ * mixed SRID.
+ */
+inline void CheckCastSrid(const MeosCatalogCastData &data, Vector &result, idx_t count, ExpressionState &state) {
+	if (!data.srid) {
+		return;
+	}
+	const string crs_id = SpatialTypeCrs(result.GetType());
+	if (crs_id.empty()) {
+		return;
+	}
+	const int32_t crs = CrsIdentifierSrid(crs_id, result.GetType().GetAlias());
+	DataChunk args;
+	args.InitializeEmpty({result.GetType()});
+	args.data[0].Reference(result);
+	args.SetCardinality(count);
+	Vector srids(LogicalType::INTEGER, count);
+	data.srid(args, state, srids);
+	UnifiedVectorFormat fmt;
+	srids.ToUnifiedFormat(count, fmt);
+	const auto *values = UnifiedVectorFormat::GetData<int32_t>(fmt);
+	for (idx_t i = 0; i < count; i++) {
+		const idx_t k = fmt.sel->get_index(i);
+		if (fmt.validity.RowIsValid(k) && values[k] != crs) {
+			throw InvalidInputException("Operation on mixed SRID: a value of SRID %d where its type states %s",
+			                            values[k], result.GetType().ToString());
+		}
+	}
+}
 
 /* The local state of a catalog cast: an expression executor over the context of the query,
  * through which the scalar function it runs reads the session's time zone, as
@@ -218,6 +286,7 @@ inline bool MeosCatalogCast(Vector &source, Vector &result, idx_t count, CastPar
 		args.data[0].Reference(source);
 		args.SetCardinality(count);
 		data.function(args, state, result);
+		CheckCastSrid(data, result, count, state);
 		return true;
 	}
 	/* A TRY cast, and the optimizer folding a constant (`CAST(cell AS BIGINT) < 0`), pass an
@@ -236,6 +305,7 @@ inline bool MeosCatalogCast(Vector &source, Vector &result, idx_t count, CastPar
 		try {
 			Vector one(result.GetType(), 1);
 			data.function(row, state, one);
+			CheckCastSrid(data, one, 1, state);
 			VectorOperations::Copy(one, result, 1, 0, i);
 		} catch (std::exception &ex) {
 			HandleCastError::AssignError(ErrorData(ex).RawMessage(), parameters);
@@ -251,11 +321,36 @@ inline bool MeosCatalogCast(Vector &source, Vector &result, idx_t count, CastPar
  * column, as #MeosCatalogCast runs it
  */
 inline void RegisterScalarCast(ExtensionLoader &loader, const LogicalType &source, const LogicalType &target,
-                               scalar_function_t function) {
-	loader.RegisterCastFunction(
-	    source, target,
-	    BoundCastInfo(MeosCatalogCast, make_uniq<MeosCatalogCastData>(std::move(function)), MeosCatalogCastInitLocal),
-	    -1);
+                               scalar_function_t function, scalar_function_t srid = nullptr) {
+	loader.RegisterCastFunction(source, target,
+	                            BoundCastInfo(MeosCatalogCast,
+	                                          make_uniq<MeosCatalogCastData>(std::move(function), std::move(srid)),
+	                                          MeosCatalogCastInitLocal),
+	                            -1);
+}
+
+/**
+ * The scalar overload of the given name registered over the type `arg` and answering `ret`, or
+ * none: the function a catalog cast runs, and SRID(<type>) for a type whose values carry an SRID
+ */
+inline scalar_function_t FindScalarCallback(ExtensionLoader &loader, const string &name, const LogicalType &arg,
+                                            const LogicalType &ret) {
+	auto &db = loader.GetDatabaseInstance();
+	auto transaction = CatalogTransaction::GetSystemTransaction(db);
+	auto &schema = Catalog::GetSystemCatalog(db).GetSchema(transaction, DEFAULT_SCHEMA);
+	auto entry = schema.GetEntry(transaction, CatalogType::SCALAR_FUNCTION_ENTRY, name);
+	if (!entry) {
+		return nullptr;
+	}
+	auto &set = entry->Cast<ScalarFunctionCatalogEntry>().functions;
+	for (idx_t i = 0; i < set.Size(); i++) {
+		auto function = set.GetFunctionByOffset(i);
+		if (function.arguments.size() == 1 && function.arguments[0] == arg && function.return_type == ret &&
+		    function.HasFunctionCallback()) {
+			return function.GetFunctionCallback();
+		}
+	}
+	return nullptr;
 }
 
 /**
@@ -266,23 +361,13 @@ inline void RegisterScalarCast(ExtensionLoader &loader, const LogicalType &sourc
  */
 inline bool RegisterCatalogCast(ExtensionLoader &loader, const LogicalType &source, const LogicalType &target,
                                 const string &name) {
-	auto &db = loader.GetDatabaseInstance();
-	auto transaction = CatalogTransaction::GetSystemTransaction(db);
-	auto &schema = Catalog::GetSystemCatalog(db).GetSchema(transaction, DEFAULT_SCHEMA);
-	auto entry = schema.GetEntry(transaction, CatalogType::SCALAR_FUNCTION_ENTRY, name);
-	if (!entry) {
+	auto function = FindScalarCallback(loader, name, source, target);
+	if (!function) {
 		return false;
 	}
-	auto &set = entry->Cast<ScalarFunctionCatalogEntry>().functions;
-	for (idx_t i = 0; i < set.Size(); i++) {
-		auto function = set.GetFunctionByOffset(i);
-		if (function.arguments.size() == 1 && function.arguments[0] == source && function.return_type == target &&
-		    function.HasFunctionCallback()) {
-			RegisterScalarCast(loader, source, target, function.GetFunctionCallback());
-			return true;
-		}
-	}
-	return false;
+	RegisterScalarCast(loader, source, target, std::move(function),
+	                   FindScalarCallback(loader, "SRID", target, LogicalType::INTEGER));
+	return true;
 }
 
 } // namespace duckdb

@@ -41,9 +41,84 @@
 #include "duckdb/function/scalar_function.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>
+#include <algorithm>
+#include "duckdb/common/extension_type_info.hpp"
+#include "duckdb/parser/parsed_data/create_type_info.hpp"
 #include "generated/meos_declarations.hpp"
 
 namespace duckdb {
+
+/**
+ * The SRID a coordinate reference system names, EPSG:n or OGC:CRS84. A CRS naming no EPSG code
+ * (another authority, a definition with no identifier) states no SRID MEOS reads, and is refused
+ * rather than read as none.
+ */
+inline int32_t CrsIdentifierSrid(const string &id, const string &type_name) {
+    const string upper = StringUtil::Upper(id);
+    string code;
+    if (StringUtil::StartsWith(upper, "EPSG:")) {
+        code = id.substr(5);
+    } else if (upper == "OGC:CRS84") {
+        return 4326;
+    } else {
+        code = id;
+    }
+    if (!code.empty() && code.size() <= 9 &&
+        std::all_of(code.begin(), code.end(), [](char c) { return c >= '0' && c <= '9'; })) {
+        return (int32_t) std::stoi(code);
+    }
+    throw InvalidInputException("The coordinate reference system '%s' of a %s names no EPSG code", id, type_name);
+}
+
+/**
+ * The coordinate reference system the type of a spatial value of MobilityDuck states as its
+ * modifier, or the empty string when the type states none.
+ */
+inline string SpatialTypeCrs(const LogicalType &type) {
+    if (type.id() != LogicalTypeId::BLOB || !type.HasAlias() || !type.HasExtensionInfo()) {
+        return string();
+    }
+    const auto &modifiers = type.GetExtensionInfo()->modifiers;
+    if (modifiers.size() != 1 || modifiers[0].value.IsNull()) {
+        return string();
+    }
+    return StringValue::Get(modifiers[0].value);
+}
+
+/**
+ * The type of a spatial value of MobilityDuck stating the coordinate reference system its
+ * modifier names, TGEOMPOINT('EPSG:25832') or TGEOMPOINT(25832), and with no modifier the type
+ * itself. An EPSG code is kept as EPSG:n, so that both spellings name one type.
+ */
+inline LogicalType BindSpatialCrsType(BindLogicalTypeInput &input) {
+    const string &name = input.base_type.GetAlias();
+    if (input.modifiers.empty()) {
+        return input.base_type;
+    }
+    if (input.modifiers.size() != 1) {
+        throw BinderException("The type %s takes one modifier, its coordinate reference system", name);
+    }
+    const Value &modifier = input.modifiers[0].GetValue();
+    string crs;
+    if (modifier.type().IsIntegral()) {
+        crs = "EPSG:" + modifier.ToString();
+    } else if (modifier.type().id() == LogicalTypeId::VARCHAR) {
+        crs = StringValue::Get(modifier);
+    } else {
+        throw BinderException("The modifier of the type %s is a coordinate reference system, not a %s",
+                              name, modifier.type().ToString());
+    }
+    const int32_t srid = CrsIdentifierSrid(crs, name);
+    crs = StringUtil::Upper(crs) == "OGC:CRS84" ? string("OGC:CRS84") : "EPSG:" + std::to_string(srid);
+    // a copy sharing the catalog's type information would stamp the CRS on the plain type itself
+    LogicalType type = input.base_type.DeepCopy();
+    auto info = make_uniq<ExtensionTypeInfo>();
+    info->modifiers.emplace_back(Value(crs));
+    // the type prints as it is written, tgeompoint('EPSG:25832')
+    info->modifiers.back().label = "'" + crs + "'";
+    type.SetExtensionInfo(std::move(info));
+    return type;
+}
 
 struct SpansetTypes {
     static LogicalType datespanset();
