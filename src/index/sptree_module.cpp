@@ -809,28 +809,23 @@ vector<row_t> TSPTreeIndex::Search(const void *query_box, IndexSearchOp op) cons
         return results;
     }
 
-    MeosArray *ids = meos_array_create(sizeof(int64));
+    // Owned here, so that the array is released when MEOS refuses the search and its error,
+    // which the MEOS error handler throws, goes on to the query.
+    const std::unique_ptr<MeosArray, decltype(&meos_array_destroy)> ids(
+        meos_array_create(sizeof(int64)), &meos_array_destroy);
 
-    try {
-        int count = TreeSearch(op, query_box, ids);
-
-        if (count > 0) {
-            results.reserve(count);
-            for (int i = 0; i < count; i++) {
-                const auto row_id = static_cast<row_t>(*(int64 *) meos_array_get(ids, i));
-                // Deleted rows are still in the tree; they are filtered here.
-                if (deleted_.find(row_id) != deleted_.end()) {
-                    continue;
-                }
-                results.push_back(row_id);
-            }
-        }
-    } catch (...) {
-        fprintf(stderr, "Exception during sptree_search\n");
+    const int count = TreeSearch(op, query_box, ids.get());
+    if (count > 0) {
+        results.reserve(count);
     }
-
-    meos_array_destroy(ids);
-    
+    for (int i = 0; i < count; i++) {
+        const auto row_id = static_cast<row_t>(*(int64 *) meos_array_get(ids.get(), i));
+        // Deleted rows are still in the tree; they are filtered here.
+        if (deleted_.find(row_id) != deleted_.end()) {
+            continue;
+        }
+        results.push_back(row_id);
+    }
     return results;
 }
 //------------------------------------------------------------------------------
