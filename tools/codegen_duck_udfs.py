@@ -79,6 +79,13 @@ def is_type_support(f):
     the surface reaches it through its portable reader or writer alone."""
     return any(s.get("typeSupport") for s in (f or {}).get("sqlSignatures") or [])
 
+def is_aggregate_support(f):
+    """Whether catalog function `f` is a step an aggregate is built from, its transition, combine,
+    final, serialize or deserialize function (a signature's aggregateSupport), as #is_type_support
+    reads a type's. The surface reaches it through its aggregate (#gen_aggregates), never as a
+    scalar."""
+    return any(s.get("aggregateSupport") for s in (f or {}).get("sqlSignatures") or [])
+
 # The SQL names of the type support functions (a signature's typeSupport), which the surface
 # never registers: the names a CREATE TYPE binds as its input, output, receive and send.
 TYPE_SUPPORT_NAMES = {s.get("sqlName") or f.get("sqlfn") for f in CATALOG["functions"]
@@ -2037,7 +2044,7 @@ def shape_set(f):
       - name-scoped (set_reg_scope): unary (Set)->Set|scalar, binary (Set,Set)->bool|Set"""
     if supported(f) is not None: return None
     # aggregate transition/final/combine internals are NOT scalar UDFs (separate shape)
-    if re.search(r'_(transfn|finalfn|combinefn)$', f["name"]): return None
+    if is_aggregate_support(f): return None
     # a cell id a set answers (startValue(quadbinset)) is the static cell surface's, which types
     # it as its cell; claiming it here as well would emit its body twice
     if shape_static_cell(f): return None
@@ -6182,7 +6189,7 @@ BASEVAL_C = [dict(cbase=BASE_CBASE[b], blobto="BlobTo" + b.capitalize(),
              for b in BASE_ORDER + BASE_ONLY if b in BASE_CBASE]
 def shape_span(f, C=SPAN_C):
     if supported(f) is not None: return None
-    if re.search(r'_(transfn|finalfn|combinefn)$', f["name"]): return None
+    if is_aggregate_support(f): return None
     ins, out = classify(f)
     if out is not None: return None
     cb = C["cbase"]
