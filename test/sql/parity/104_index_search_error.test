@@ -1,0 +1,39 @@
+# name: test/sql/parity/104_index_search_error.test
+# description: A search of an index that MEOS refuses raises the error a scan raises
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+CREATE TABLE points(t tgeompoint);
+
+statement ok
+INSERT INTO points VALUES
+  ('Point(0 0)@2000-01-01'::tgeompoint),
+  ('Point(10 10)@2001-01-01'::tgeompoint);
+
+# The points and the box have no Z dimension for an operator that orders it
+
+statement error
+SELECT count(*) FROM points WHERE t <</ 'STBOX X((5,5),(6,6))'::stbox;
+----
+Z dimension
+
+statement ok
+CREATE INDEX points_rtree ON points USING TRTREE (t);
+
+statement error
+SELECT count(*) FROM points WHERE t <</ 'STBOX X((5,5),(6,6))'::stbox;
+----
+Z dimension
+
+statement ok
+DROP INDEX points_rtree;
+
+statement ok
+CREATE INDEX points_sptree ON points USING TSPTREE (t);
+
+statement error
+SELECT count(*) FROM points WHERE t <</ 'STBOX X((5,5),(6,6))'::stbox;
+----
+Z dimension
