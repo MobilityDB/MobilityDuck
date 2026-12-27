@@ -244,6 +244,50 @@ void TRTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
     ReplayEntries();
 }
 
+bool TRTreeIndex::TreeInsert(const void *box, row_t row_id) {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return rtree_insert_stbox(rtree_, static_cast<const STBox *>(box), row_id);
+    case T_TBOX:
+        return rtree_insert_tbox(rtree_, static_cast<const TBox *>(box), row_id);
+    default:
+        return rtree_insert_span(rtree_, static_cast<const Span *>(box), row_id);
+    }
+}
+
+bool TRTreeIndex::TreeLoad(const void *boxes, const int64_t *ids, int count) {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return rtree_load_stbox(rtree_, static_cast<const STBox *>(boxes), ids, count);
+    case T_TBOX:
+        return rtree_load_tbox(rtree_, static_cast<const TBox *>(boxes), ids, count);
+    default:
+        return rtree_load_span(rtree_, static_cast<const Span *>(boxes), ids, count);
+    }
+}
+
+int TRTreeIndex::TreeSearch(IndexSearchOp op, const void *query_box, MeosArray *ids) const {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return rtree_search_stbox(rtree_, op, static_cast<const STBox *>(query_box), ids);
+    case T_TBOX:
+        return rtree_search_tbox(rtree_, op, static_cast<const TBox *>(query_box), ids);
+    default:
+        return rtree_search_span(rtree_, op, static_cast<const Span *>(query_box), ids);
+    }
+}
+
+RTreeNNCursor *TRTreeIndex::TreeOpenCursor(const void *query_box) const {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return rtree_nn_cursor_open_stbox(rtree_, static_cast<const STBox *>(query_box));
+    case T_TBOX:
+        return rtree_nn_cursor_open_tbox(rtree_, static_cast<const TBox *>(query_box));
+    default:
+        return rtree_nn_cursor_open_span(rtree_, static_cast<const Span *>(query_box));
+    }
+}
+
 void TRTreeIndex::ReplayEntries() {
     // The persisted entries reach the tree in one call. A bulk load packs the nodes
     // fuller than repeated insertion does, so the first query after a reopen answers
@@ -292,7 +336,7 @@ void TRTreeIndex::ReplayEntries() {
         throw SerializationException("TRTREE index \"%s\" holds %llu entries, at most %d load at once",
                                      name, ids.size(), NumericLimits<int32_t>::Maximum());
     }
-    if (!rtree_load(rtree_, boxes.data(), ids.data(), static_cast<int>(ids.size()))) {
+    if (!TreeLoad(boxes.data(), ids.data(), static_cast<int>(ids.size()))) {
         throw SerializationException("TRTREE index \"%s\" did not load its %llu persisted entries", name,
                                      ids.size());
     }
@@ -514,7 +558,7 @@ void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifier
             memcpy(bulk_boxes_.data() + offset, box.data(), bbox_size_);
             bulk_ids_.push_back(row_data[i]);
         } else {
-            rtree_insert(rtree_, box.data(), row_data[i]);
+            TreeInsert(box.data(), row_data[i]);
         }
         RecordEntry(box.data(), row_data[i]);
     }
@@ -540,7 +584,7 @@ ErrorData TRTreeIndex::FinishBulkConstruct() {
             "TRTREE index \"%s\" holds %llu entries, at most %d build at once", name,
             bulk_ids_.size(), NumericLimits<int32_t>::Maximum()));
     }
-    const auto built = rtree_load(rtree_, bulk_boxes_.data(), bulk_ids_.data(),
+    const auto built = TreeLoad(bulk_boxes_.data(), bulk_ids_.data(),
                           static_cast<int>(bulk_ids_.size()));
     bulk_boxes_.clear();
     bulk_boxes_.shrink_to_fit();
@@ -559,7 +603,7 @@ ErrorData TRTreeIndex::BulkConstruct(STBox* boxes, const row_t* row_ids, idx_t c
     }
 
     for (idx_t i = 0; i < count; i++) {
-        rtree_insert(rtree_, &boxes[i], row_ids[i]);
+        TreeInsert(&boxes[i], row_ids[i]);
         RecordEntry(&boxes[i], row_ids[i]);
     }
 
@@ -739,7 +783,7 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeNNScan(const void *query_blob,
     }
 
     if (rtree_) {
-        state->cursor = rtree_nn_cursor_open(rtree_, state->query_box);
+        state->cursor = TreeOpenCursor(state->query_box);
     }
     return std::move(state);
 }
@@ -769,7 +813,7 @@ vector<row_t> TRTreeIndex::Search(const void *query_box, IndexSearchOp op) const
     MeosArray *ids = meos_array_create(sizeof(int64));
 
     try {
-        int count = rtree_search(rtree_, op, query_box, ids);
+        int count = TreeSearch(op, query_box, ids);
 
         if (count > 0) {
             results.reserve(count);
