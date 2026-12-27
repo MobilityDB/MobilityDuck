@@ -154,8 +154,8 @@ OperatorResultType PhysicalSPTreeIndexJoin::Execute(ExecutionContext &context, D
 			string_t blob = probe_data[state.probe_row];
 			/* Probe with the value converted exactly as the index converted the
 			 * rows it holds (sptree_module.cpp): a Temporal column is indexed by
-			 * its derived stbox with the SRID normalized away, so probing with
-			 * the raw Temporal bytes would read them as a box. */
+			 * its derived stbox, so probing with the raw Temporal bytes would
+			 * read them as a box. */
 			if (probe_is_temporal) {
 				auto temp = reinterpret_cast<const Temporal *>(blob.GetData());
 				STBox *box = tspatial_to_stbox(temp);
@@ -163,32 +163,10 @@ OperatorResultType PhysicalSPTreeIndexJoin::Execute(ExecutionContext &context, D
 					state.probe_row++;
 					continue;
 				}
-				if (stbox_srid(box) != 0) {
-					STBox *normalized = stbox_set_srid(box, 0);
-					if (normalized) {
-						meos_free(box);
-						box = normalized;
-					}
-				}
 				state.matches = index.Search(box, INDEX_OVERLAPS);
 				meos_free(box);
 			} else {
-				/* An stbox column already holds the box, but the index stores its
-				 * rows with the SRID normalized away and MEOS refuses to compare
-				 * boxes whose SRIDs differ — so the probe box is normalized too,
-				 * as the scan path does for its query box. */
-				auto probe_box = reinterpret_cast<const STBox *>(blob.GetData());
-				if (MEOS_FLAGS_GET_X(probe_box->flags) && stbox_srid(probe_box) != 0) {
-					STBox *normalized = stbox_set_srid(probe_box, 0);
-					if (! normalized) {
-						state.probe_row++;
-						continue;
-					}
-					state.matches = index.Search(normalized, INDEX_OVERLAPS);
-					meos_free(normalized);
-				} else {
-					state.matches = index.Search(probe_box, INDEX_OVERLAPS);
-				}
+				state.matches = index.Search(blob.GetData(), INDEX_OVERLAPS);
 			}
 			if (state.matches.empty()) {
 				state.probe_row++;
