@@ -1,0 +1,89 @@
+# name: test/sql/parity/105_index_srid.test
+# description: An index answers a query of another SRID as a scan does, with an error
+# group: [sql]
+
+require mobilityduck
+
+# Two SRIDs are two reference systems, so no operator orders or compares their boxes
+
+statement ok
+CREATE TABLE points(t tgeompoint);
+
+statement ok
+INSERT INTO points VALUES
+  ('SRID=3812;Point(0 0)@2000-01-01'::tgeompoint),
+  ('SRID=3812;Point(10 10)@2001-01-01'::tgeompoint);
+
+statement ok
+CREATE TABLE boxes(b stbox);
+
+statement ok
+INSERT INTO boxes VALUES ('SRID=4326;STBOX X((0,0),(6,6))'::stbox);
+
+statement error
+SELECT count(*) FROM points WHERE t && 'SRID=4326;STBOX X((0,0),(6,6))'::stbox;
+----
+Operation on mixed SRID
+
+foreach tree TRTREE TSPTREE
+
+statement ok
+CREATE INDEX points_${tree} ON points USING ${tree} (t);
+
+query I
+SELECT count(*) FROM points WHERE t && 'SRID=3812;STBOX X((0,0),(6,6))'::stbox;
+----
+1
+
+statement error
+SELECT count(*) FROM points WHERE t && 'SRID=4326;STBOX X((0,0),(6,6))'::stbox;
+----
+Operation on mixed SRID
+
+statement error
+SELECT count(*) FROM points WHERE t && 'STBOX X((0,0),(6,6))'::stbox;
+----
+Operation on mixed SRID
+
+# A join probes the index with the box of each row
+
+statement error
+SELECT count(*) FROM points, boxes WHERE t && b;
+----
+Operation on mixed SRID
+
+# A box that states a time alone states no SRID to disagree about
+
+query I
+SELECT count(*) FROM points WHERE t && 'STBOX T([2000-01-01, 2000-01-02])'::stbox;
+----
+1
+
+# An index built row by row, as an insert after its creation does
+
+statement ok
+CREATE TABLE later(t tgeompoint);
+
+statement ok
+CREATE INDEX later_${tree} ON later USING ${tree} (t);
+
+statement ok
+INSERT INTO later SELECT t FROM points;
+
+statement error
+SELECT count(*) FROM later WHERE t && 'SRID=4326;STBOX X((0,0),(6,6))'::stbox;
+----
+Operation on mixed SRID
+
+query I
+SELECT count(*) FROM later WHERE t && 'SRID=3812;STBOX X((0,0),(6,6))'::stbox;
+----
+1
+
+statement ok
+DROP TABLE later;
+
+statement ok
+DROP INDEX points_${tree};
+
+endloop

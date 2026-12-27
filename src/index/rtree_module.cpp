@@ -520,13 +520,6 @@ void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifier
                 if (!stbox) {
                     continue;
                 }
-                if (stbox_srid(stbox) != 0) {
-                    STBox *normalized = stbox_set_srid(stbox, 0);
-                    if (normalized) {
-                        meos_free(stbox);
-                        stbox = normalized;
-                    }
-                }
                 memcpy(box.data(), stbox, bbox_size_);
                 meos_free(stbox);
             } else {
@@ -539,17 +532,6 @@ void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifier
                 continue;
             }
             memcpy(box.data(), data, bbox_size_);
-
-            if (bbox_type_ == T_STBOX) {
-                STBox *stbox = (STBox *) box.data();
-                if (stbox_srid(stbox) != 0) {
-                    STBox *normalized = stbox_set_srid(stbox, 0);
-                    if (normalized) {
-                        memcpy(box.data(), normalized, bbox_size_);
-                        meos_free(normalized);
-                    }
-                }
-            }
         }
 
         if (bulk_construct_) {
@@ -705,25 +687,6 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeScan(const void* query_blob, s
     } else {
         state->query_box = malloc(blob_size);
         memcpy(state->query_box, data, blob_size);
-
-        // A box with no spatial dimension carries no SRID to normalise, and reading one is not
-        // merely redundant: stbox_srid demands the X dimension, so a time-only query box
-        // raises rather than answering. The scan path answers such a query, so the index
-        // must too.
-        if (bbox_type_ == T_STBOX &&
-            MEOS_FLAGS_GET_X(static_cast<const STBox *>(state->query_box)->flags)) {
-            STBox *stbox = (STBox*)state->query_box;
-            int32_t query_srid = stbox_srid(stbox);
-            if (query_srid != 0) {
-                STBox *normalized_query = stbox_set_srid(stbox, 0);
-                if (normalized_query) {
-                    free(state->query_box);
-                    state->query_box = malloc(blob_size);
-                    memcpy(state->query_box, normalized_query, blob_size);
-                    meos_free(normalized_query);
-                }
-            }
-        }
     }
 
     if (rtree_) {
@@ -767,20 +730,6 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeNNScan(const void *query_blob,
         throw InvalidInputException("Out of memory for the nearest-neighbour query box");
     }
     memcpy(state->query_box, query_blob, blob_size);
-
-    // The index stores its boxes with the SRID cleared, so a query box carrying one would be a
-    // mixed-SRID comparison in MEOS rather than a distance. Probe exactly as the insert stored.
-    if (bbox_type_ == T_STBOX &&
-        MEOS_FLAGS_GET_X(static_cast<const STBox *>(state->query_box)->flags)) {
-        STBox *query = static_cast<STBox *>(state->query_box);
-        if (stbox_srid(query) != 0) {
-            STBox *normalized = stbox_set_srid(query, 0);
-            if (normalized) {
-                memcpy(state->query_box, normalized, blob_size);
-                meos_free(normalized);
-            }
-        }
-    }
 
     if (rtree_) {
         state->cursor = TreeOpenCursor(state->query_box);
