@@ -36,12 +36,12 @@ namespace duckdb {
 
 class DuckTableEntry;
 
-class PhysicalCreateTRTreeIndex final : public PhysicalOperator {
+class PhysicalCreateBoxIndex final : public PhysicalOperator {
 public:
 	static constexpr const PhysicalOperatorType TYPE = PhysicalOperatorType::EXTENSION;
 
 public:
-	PhysicalCreateTRTreeIndex(PhysicalPlan &physical_plan, const vector<LogicalType> &types_p,
+	PhysicalCreateBoxIndex(PhysicalPlan &physical_plan, const vector<LogicalType> &types_p,
 	                        TableCatalogEntry &table, const vector<column_t> &column_ids,
 	                        unique_ptr<CreateIndexInfo> info,
 	                        vector<unique_ptr<Expression>> unbound_expressions, idx_t estimated_cardinality);

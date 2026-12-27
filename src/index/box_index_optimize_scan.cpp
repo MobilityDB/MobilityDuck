@@ -45,8 +45,8 @@
 #include "duckdb/storage/table/data_table_info.hpp"
 #include <algorithm>
 
-#include "index/sptree_module.hpp"
-#include "index/sptree_index_scan.hpp"
+#include "index/box_index.hpp"
+#include "index/box_index_scan.hpp"
 #include "index/index_search_ops.hpp"
 #include "generated/meos_convert.hpp"
 
@@ -54,9 +54,9 @@
 
 namespace duckdb {
 
-class TSPTreeIndexScanOptimizer : public OptimizerExtension {
+class BoxIndexScanOptimizer : public OptimizerExtension {
 public:
-    TSPTreeIndexScanOptimizer() {
+    BoxIndexScanOptimizer() {
         optimize_function = Optimize;
     }
 
@@ -72,31 +72,22 @@ private:
         auto &duck_table = get.GetTable()->Cast<DuckTableEntry>();
         auto &table_info = *get.GetTable()->GetStorage().GetDataTableInfo();
         
-        unique_ptr<TSPTreeIndexScanBindData> bind_data = nullptr;
+        unique_ptr<BoxIndexScanBindData> bind_data = nullptr;
+        vector<reference<Expression>> bindings;
         // The column the matched filter tests, so the filters the index does NOT answer can be
         // told apart from it below and evaluated above the scan.
         optional_idx matched_column;
-        vector<reference<Expression>> bindings;
-
-        // 1.4 replaced TableIndexList::BindAndScan with a two-step pattern:
-        // BindIndexes promotes any unbound TSPTreeIndex entries to bound, and
-        // Scan iterates the bound indexes; the callback returns true to stop.
-        table_info.BindIndexes(context, TSPTreeIndex::TYPE_NAME);
 
         for (auto &filter_pair : get.table_filters.filters) {
             auto &filter = filter_pair.second;
 
-            MobilityDuckScanIndexes(table_info.GetIndexes(), [&](Index &index) -> bool {
-                if (!index.IsBound() || index.GetIndexType() != TSPTreeIndex::TYPE_NAME) {
-                    return false;
-                }
-                auto &sptree_index = index.Cast<TSPTreeIndex>();
+            BoxIndex::ScanTable(context, table_info, [&](BoxIndex &box_index) -> bool {
 
                 // The index bounds the column it was built over and no other. A table can carry
                 // one index per column, every one of them the same type, so a filter matching the
                 // SHAPE this index answers is not enough — it has to read THIS index's column, or
                 // the rows come back from boxes describing a different column entirely.
-                if (sptree_index.GetColumnIds()[0] != filter_pair.first) {
+                if (box_index.GetColumnIds()[0] != filter_pair.first) {
                     return false;
                 }
                 bindings.clear();
@@ -108,7 +99,7 @@ private:
                     return false;
                 }
                 auto &expr_filter = filter->Cast<ExpressionFilter>();
-                if (!sptree_index.TryMatchDistanceFunction(expr_filter.expr, bindings)) {
+                if (!box_index.TryMatchDistanceFunction(expr_filter.expr, bindings)) {
                     return false;
                 }
 
@@ -129,7 +120,7 @@ private:
                 // overlapping ordering with the query on the left (`query &< column`) has none, so
                 // the predicate stays a filter and a scan answers it.
                 IndexSearchOp search_op;
-                if (!IndexSearchOpFromName(function_name, sptree_index.GetBboxType(), query_on_left,
+                if (!IndexSearchOpFromName(function_name, box_index.GetBboxType(), query_on_left,
                                            search_op)) {
                     return false;
                 }
@@ -180,8 +171,8 @@ private:
                     return false;
                 }
 
-                bind_data = make_uniq<TSPTreeIndexScanBindData>(
-                    duck_table, sptree_index, 1000, query_box, box_size, function_name, query_on_left);
+                bind_data = make_uniq<BoxIndexScanBindData>(
+                    duck_table, box_index, 1000, query_box, box_size, function_name, query_on_left);
                 return true;
             });
             
@@ -235,7 +226,7 @@ private:
         }
 
         auto cardinality = get.function.cardinality(context, bind_data.get());
-        get.function = TSPTreeIndexScanFunction::GetFunction();
+        get.function = BoxIndexScanFunction::GetFunction(bind_data->index.TreeName());
         get.has_estimated_cardinality = cardinality->has_estimated_cardinality;
         get.estimated_cardinality = cardinality->estimated_cardinality;
         get.bind_data = std::move(bind_data);
@@ -268,6 +259,11 @@ private:
         return true;
     }
 
+
+    //! The get a TopN reads, and the expression it orders by, as the get itself expresses it.
+    //! An ordering expression the query does not select is computed by a projection of its own
+    //! rather than by the TopN — DuckDB pairs it with the row id there, so the rows are
+    //! materialised only once the k are known — so the get can sit one projection below.
     static LogicalGet *ResolveOrderedGet(LogicalTopN &top_n, Expression *&order_expr) {
         if (top_n.children.size() != 1) {
             return nullptr;
@@ -325,25 +321,20 @@ private:
 
         auto &duck_table = get.GetTable()->Cast<DuckTableEntry>();
         auto &table_info = *get.GetTable()->GetStorage().GetDataTableInfo();
-        table_info.BindIndexes(context, TSPTreeIndex::TYPE_NAME);
 
-        unique_ptr<TSPTreeIndexScanBindData> bind_data = nullptr;
+        unique_ptr<BoxIndexScanBindData> bind_data = nullptr;
         vector<reference<Expression>> bindings;
 
-        MobilityDuckScanIndexes(table_info.GetIndexes(), [&](Index &index) -> bool {
-            if (!index.IsBound() || index.GetIndexType() != TSPTreeIndex::TYPE_NAME) {
-                return false;
-            }
-            auto &sptree_index = index.Cast<TSPTreeIndex>();
+        BoxIndex::ScanTable(context, table_info, [&](BoxIndex &box_index) -> bool {
             bindings.clear();
-            if (!sptree_index.TryMatchNearestFunction(*order_expr, bindings)) {
+            if (!box_index.TryMatchNearestFunction(*order_expr, bindings)) {
                 return false;
             }
 
             // The distance has to be measured from the column THIS index was built over: a second
             // column of the same type would match the shape while the index says nothing about it.
             // The index covers exactly one column, which its own constructor enforces.
-            const auto indexed_column = sptree_index.GetColumnIds()[0];
+            const auto indexed_column = box_index.GetColumnIds()[0];
             optional_idx indexed_position;
             for (idx_t i = 0; i < get.GetColumnIds().size(); i++) {
                 if (get.GetColumnIds()[i].GetPrimaryIndex() == indexed_column) {
@@ -384,9 +375,9 @@ private:
             memcpy(query_box, blob_data.GetDataUnsafe(), box_size);
 
             // The rows the parent skips still have to be found, so the scan answers offset + limit.
-            bind_data = make_uniq<TSPTreeIndexScanBindData>(
-                duck_table, sptree_index, top_n.offset + top_n.limit, query_box, box_size,
-                TSPTreeIndexScanBindData::NN_OPERATION, false);
+            bind_data = make_uniq<BoxIndexScanBindData>(
+                duck_table, box_index, top_n.offset + top_n.limit, query_box, box_size,
+                BoxIndexScanBindData::NN_OPERATION, false);
             return true;
         });
 
@@ -398,7 +389,7 @@ private:
         // exactly and there is no cardinality to estimate.
         get.estimated_cardinality = bind_data->limit;
         get.has_estimated_cardinality = true;
-        get.function = TSPTreeIndexScanFunction::GetFunction();
+        get.function = BoxIndexScanFunction::GetFunction(bind_data->index.TreeName());
         get.bind_data = std::move(bind_data);
         return true;
     }
@@ -413,7 +404,7 @@ public:
 
             case LogicalOperatorType::LOGICAL_TOP_N:
                 return TryOptimizeLogicalTopN(context, plan);
-
+                
             default:
                 return false;
         }
@@ -434,8 +425,8 @@ public:
     }
 };
 
-void TSPTreeModule::RegisterScanOptimizer(ExtensionLoader &loader) {
-    MobilityDuckRegisterOptimizer(loader.GetDatabaseInstance().config, TSPTreeIndexScanOptimizer());
+void BoxIndexModule::RegisterScanOptimizer(ExtensionLoader &loader) {
+    MobilityDuckRegisterOptimizer(loader.GetDatabaseInstance().config, BoxIndexScanOptimizer());
 }
 
 } // namespace duckdb

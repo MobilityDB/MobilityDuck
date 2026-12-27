@@ -27,7 +27,7 @@
  *
  *****************************************************************************/
 
-/* A bounding-box join answered by probing a TRTREE index once per row of the
+/* A bounding-box join answered by probing a box index once per row of the
  * other side.
  *
  * Without this, `WHERE a.g && b.g` plans as a blockwise nested-loop join over
@@ -39,7 +39,7 @@
  * The indexed side is reached through the index and a row fetch rather than a
  * child scan, so this operator carries a single child: the probe side.
  */
-#include "index/rtree_index_join.hpp"
+#include "index/box_index_join.hpp"
 #include "duckdb_version_compat.hpp"
 
 #include "duckdb/execution/physical_plan_generator.hpp"
@@ -66,14 +66,14 @@ namespace duckdb {
 // Logical
 //===--------------------------------------------------------------------===//
 
-void LogicalRTreeIndexJoin::ResolveTypes() {
+void LogicalBoxIndexJoin::ResolveTypes() {
 	types = children[0]->types;
 	for (auto &t : index_types) {
 		types.push_back(t);
 	}
 }
 
-vector<ColumnBinding> LogicalRTreeIndexJoin::GetColumnBindings() {
+vector<ColumnBinding> LogicalBoxIndexJoin::GetColumnBindings() {
 	auto result = children[0]->GetColumnBindings();
 	for (auto &b : index_bindings) {
 		result.push_back(b);
@@ -81,11 +81,11 @@ vector<ColumnBinding> LogicalRTreeIndexJoin::GetColumnBindings() {
 	return result;
 }
 
-PhysicalOperator &LogicalRTreeIndexJoin::CreatePlan(ClientContext &context, PhysicalPlanGenerator &planner) {
+PhysicalOperator &LogicalBoxIndexJoin::CreatePlan(ClientContext &context, PhysicalPlanGenerator &planner) {
 	auto &child = planner.CreatePlan(*children[0]);
-	auto &op = planner.Make<PhysicalRTreeIndexJoin>(types, index_table, index, probe_column, probe_is_temporal,
+	auto &op = planner.Make<PhysicalBoxIndexJoin>(types, index_table, index, probe_column, probe_is_temporal,
 	                                                index_columns, estimated_cardinality);
-	auto &join = op.Cast<PhysicalRTreeIndexJoin>();
+	auto &join = op.Cast<PhysicalBoxIndexJoin>();
 	join.children.push_back(child);
 	return op;
 }
@@ -94,8 +94,8 @@ PhysicalOperator &LogicalRTreeIndexJoin::CreatePlan(ClientContext &context, Phys
 // Physical
 //===--------------------------------------------------------------------===//
 
-PhysicalRTreeIndexJoin::PhysicalRTreeIndexJoin(PhysicalPlan &physical_plan, vector<LogicalType> types_p,
-                                               DuckTableEntry &index_table_p, TRTreeIndex &index_p,
+PhysicalBoxIndexJoin::PhysicalBoxIndexJoin(PhysicalPlan &physical_plan, vector<LogicalType> types_p,
+                                               DuckTableEntry &index_table_p, BoxIndex &index_p,
                                                idx_t probe_column_p, bool probe_is_temporal_p,
                                                vector<idx_t> index_columns_p, idx_t estimated_cardinality)
     : PhysicalOperator(physical_plan, PhysicalOperatorType::EXTENSION, std::move(types_p), estimated_cardinality),
@@ -104,7 +104,7 @@ PhysicalRTreeIndexJoin::PhysicalRTreeIndexJoin(PhysicalPlan &physical_plan, vect
 	probe_column_count = types.size() - index_columns.size();
 }
 
-class RTreeIndexJoinState : public OperatorState {
+class BoxIndexJoinState : public OperatorState {
 public:
 	//! Row of the incoming chunk being probed; carried across calls when one
 	//! probe row matches more rows than fit in a single output chunk.
@@ -121,8 +121,8 @@ public:
 	SelectionVector repeat_sel = SelectionVector(STANDARD_VECTOR_SIZE);
 };
 
-unique_ptr<OperatorState> PhysicalRTreeIndexJoin::GetOperatorState(ExecutionContext &context) const {
-	auto state = make_uniq<RTreeIndexJoinState>();
+unique_ptr<OperatorState> PhysicalBoxIndexJoin::GetOperatorState(ExecutionContext &context) const {
+	auto state = make_uniq<BoxIndexJoinState>();
 	auto &columns = index_table.GetColumns();
 	vector<LogicalType> fetch_types;
 	for (auto &id : index_columns) {
@@ -133,9 +133,9 @@ unique_ptr<OperatorState> PhysicalRTreeIndexJoin::GetOperatorState(ExecutionCont
 	return std::move(state);
 }
 
-OperatorResultType PhysicalRTreeIndexJoin::Execute(ExecutionContext &context, DataChunk &input, DataChunk &chunk,
+OperatorResultType PhysicalBoxIndexJoin::Execute(ExecutionContext &context, DataChunk &input, DataChunk &chunk,
                                                    GlobalOperatorState &, OperatorState &state_p) const {
-	auto &state = state_p.Cast<RTreeIndexJoinState>();
+	auto &state = state_p.Cast<BoxIndexJoinState>();
 	auto &transaction = DuckTransaction::Get(context.client, index_table.catalog);
 	auto &probe_vec = input.data[probe_column];
 	probe_vec.Flatten(input.size());
@@ -153,7 +153,7 @@ OperatorResultType PhysicalRTreeIndexJoin::Execute(ExecutionContext &context, Da
 			}
 			string_t blob = probe_data[state.probe_row];
 			/* Probe with the value converted exactly as the index converted the
-			 * rows it holds (rtree_module.cpp): a Temporal column is indexed by
+			 * rows it holds (box_index.cpp): a Temporal column is indexed by
 			 * its derived stbox, so probing with the raw Temporal bytes would
 			 * read them as a box. */
 			if (probe_is_temporal) {
@@ -222,12 +222,12 @@ OperatorResultType PhysicalRTreeIndexJoin::Execute(ExecutionContext &context, Da
 }
 
 //===--------------------------------------------------------------------===//
-// Optimizer: recognise `a.col && b.col` over a table carrying a TRTREE index
+// Optimizer: recognise `a.col && b.col` over a table carrying a box index
 //===--------------------------------------------------------------------===//
 
-class TRTreeIndexJoinOptimizer : public OptimizerExtension {
+class BoxIndexJoinOptimizer : public OptimizerExtension {
 public:
-	TRTreeIndexJoinOptimizer() {
+	BoxIndexJoinOptimizer() {
 		optimize_function = Optimize;
 	}
 
@@ -247,7 +247,7 @@ private:
 	//! Whether a probe value of this type can be turned into the stbox the index
 	//! holds. An stbox column already is one; the four temporal spatial types
 	//! derive one, exactly as the index did when it inserted its rows
-	//! (rtree_module.cpp:100-107). Everything else is refused: `tspatial_to_stbox`
+	//! (box_index.cpp). Everything else is refused: `tspatial_to_stbox`
 	//! is meaningless on a tint, whose box is a tbox.
 	static bool ProbeYieldsStbox(const LogicalType &type, bool &is_temporal) {
 		if (type == StboxType::stbox()) {
@@ -301,13 +301,8 @@ private:
 		auto storage_id = columns.GetColumn(LogicalIndex(col_ids[indexed_ref.binding.column_index].GetPrimaryIndex()))
 		                      .StorageOid();
 
-		table_info.BindIndexes(context, TRTreeIndex::TYPE_NAME);
-		optional_ptr<TRTreeIndex> found;
-		MobilityDuckScanIndexes(table_info.GetIndexes(), [&](Index &index) -> bool {
-			if (! index.IsBound() || index.GetIndexType() != TRTreeIndex::TYPE_NAME) {
-				return false;
-			}
-			auto &bound = index.Cast<TRTreeIndex>();
+		optional_ptr<BoxIndex> found;
+		BoxIndex::ScanTable(context, table_info, [&](BoxIndex &bound) -> bool {
 			auto &ids = bound.GetColumnIds();
 			if (ids.size() != 1 || ids[0] != storage_id || bound.GetBboxType() != T_STBOX) {
 				return false;
@@ -326,7 +321,7 @@ private:
 
 		auto probe_side = std::move(join.children[1 - indexed_side]);
 		auto estimated = join.estimated_cardinality;
-		auto result = make_uniq<LogicalRTreeIndexJoin>(table, *found, probe_ref.binding.column_index,
+		auto result = make_uniq<LogicalBoxIndexJoin>(table, *found, probe_ref.binding.column_index,
 		                                               probe_is_temporal, std::move(index_types),
 		                                               std::move(index_columns), std::move(index_bindings));
 		result->children.push_back(std::move(probe_side));
@@ -410,8 +405,8 @@ public:
 	}
 };
 
-void TRTreeModule::RegisterJoinOptimizer(ExtensionLoader &loader) {
-	MobilityDuckRegisterOptimizer(loader.GetDatabaseInstance().config, TRTreeIndexJoinOptimizer());
+void BoxIndexModule::RegisterJoinOptimizer(ExtensionLoader &loader) {
+	MobilityDuckRegisterOptimizer(loader.GetDatabaseInstance().config, BoxIndexJoinOptimizer());
 }
 
 } // namespace duckdb

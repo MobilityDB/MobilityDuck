@@ -28,7 +28,7 @@
  *****************************************************************************/
 
 #include "generated/meos_declarations.hpp"
-#include "index/rtree_index_create_physical.hpp"
+#include "index/box_index_create_physical.hpp"
 #include "duckdb/catalog/catalog_entry/duck_index_entry.hpp"
 #include "duckdb/catalog/catalog_entry/duck_table_entry.hpp"
 #include "duckdb/catalog/catalog_entry/table_catalog_entry.hpp"
@@ -39,14 +39,14 @@
 #include "duckdb/storage/table_io_manager.hpp"
 #include "duckdb/parallel/base_pipeline_event.hpp"
 
-#include "index/rtree_module.hpp"
+#include "index/box_index.hpp"
 
 namespace duckdb {
 
 //-------------------------------------------------------------
-// Physical Create RTree Index
+// Physical Create Box Index
 //-------------------------------------------------------------
-PhysicalCreateTRTreeIndex::PhysicalCreateTRTreeIndex(PhysicalPlan &physical_plan,
+PhysicalCreateBoxIndex::PhysicalCreateBoxIndex(PhysicalPlan &physical_plan,
                                                  const vector<LogicalType> &types_p, TableCatalogEntry &table_p,
                                                  const vector<column_t> &column_ids, unique_ptr<CreateIndexInfo> info,
                                                  vector<unique_ptr<Expression>> unbound_expressions,
@@ -65,13 +65,13 @@ PhysicalCreateTRTreeIndex::PhysicalCreateTRTreeIndex(PhysicalPlan &physical_plan
 //-------------------------------------------------------------
 // Global State
 //-------------------------------------------------------------
-class CreateRTreeIndexGlobalState final : public GlobalSinkState {
+class CreateBoxIndexGlobalState final : public GlobalSinkState {
 public:
-	CreateRTreeIndexGlobalState(const PhysicalOperator &op_p) : op(op_p) {
+	CreateBoxIndexGlobalState(const PhysicalOperator &op_p) : op(op_p) {
 	}
 
 	const PhysicalOperator &op;
-	unique_ptr<TRTreeIndex> global_index;
+	unique_ptr<BoxIndex> global_index;
 
 	mutex glock;
 	unique_ptr<ColumnDataCollection> collection;
@@ -83,9 +83,9 @@ public:
 	atomic<idx_t> built_count = {0};
 };
 
-unique_ptr<GlobalSinkState> PhysicalCreateTRTreeIndex::GetGlobalSinkState(ClientContext &context) const {
+unique_ptr<GlobalSinkState> PhysicalCreateBoxIndex::GetGlobalSinkState(ClientContext &context) const {
 
-	auto gstate = make_uniq<CreateRTreeIndexGlobalState>(*this);
+	auto gstate = make_uniq<CreateBoxIndexGlobalState>(*this);
 
 	vector<LogicalType> data_types = {unbound_expressions[0]->return_type, LogicalType::ROW_TYPE};
 	gstate->collection = make_uniq<ColumnDataCollection>(BufferManager::GetBufferManager(context), data_types);
@@ -97,7 +97,7 @@ unique_ptr<GlobalSinkState> PhysicalCreateTRTreeIndex::GetGlobalSinkState(Client
 	auto &constraint_type = info->constraint_type;
 	auto &db = storage.db;
 	gstate->global_index =
-	    make_uniq<TRTreeIndex>(info->index_name, constraint_type, storage_ids, table_manager, unbound_expressions, db,
+	    make_uniq<BoxIndex>(info->index_name, StringUtil::Upper(info->index_type), constraint_type, storage_ids, table_manager, unbound_expressions, db,
 	                         info->options, IndexStorageInfo());
 
 	return std::move(gstate);
@@ -107,14 +107,14 @@ unique_ptr<GlobalSinkState> PhysicalCreateTRTreeIndex::GetGlobalSinkState(Client
 //-------------------------------------------------------------
 // Local State
 //-------------------------------------------------------------
-class CreateRTreeIndexLocalState final : public LocalSinkState {
+class CreateBoxIndexLocalState final : public LocalSinkState {
 public:
 	unique_ptr<ColumnDataCollection> collection;
 	ColumnDataAppendState append_state;
 };
 
-unique_ptr<LocalSinkState> PhysicalCreateTRTreeIndex::GetLocalSinkState(ExecutionContext &context) const {
-	auto state = make_uniq<CreateRTreeIndexLocalState>();
+unique_ptr<LocalSinkState> PhysicalCreateBoxIndex::GetLocalSinkState(ExecutionContext &context) const {
+	auto state = make_uniq<CreateBoxIndexLocalState>();
 
 	vector<LogicalType> data_types = {unbound_expressions[0]->return_type, LogicalType::ROW_TYPE};
 	state->collection = make_uniq<ColumnDataCollection>(BufferManager::GetBufferManager(context.client), data_types);
@@ -126,11 +126,11 @@ unique_ptr<LocalSinkState> PhysicalCreateTRTreeIndex::GetLocalSinkState(Executio
 // Sink
 //-------------------------------------------------------------
 
-SinkResultType PhysicalCreateTRTreeIndex::Sink(ExecutionContext &context, DataChunk &chunk,
+SinkResultType PhysicalCreateBoxIndex::Sink(ExecutionContext &context, DataChunk &chunk,
                                              OperatorSinkInput &input) const {
 
-	auto &lstate = input.local_state.Cast<CreateRTreeIndexLocalState>();
-	auto &gstate = input.global_state.Cast<CreateRTreeIndexGlobalState>();
+	auto &lstate = input.local_state.Cast<CreateBoxIndexLocalState>();
+	auto &gstate = input.global_state.Cast<CreateBoxIndexGlobalState>();
 	lstate.collection->Append(lstate.append_state, chunk);
 	gstate.loaded_count += chunk.size();
 	return SinkResultType::NEED_MORE_INPUT;
@@ -139,10 +139,10 @@ SinkResultType PhysicalCreateTRTreeIndex::Sink(ExecutionContext &context, DataCh
 //-------------------------------------------------------------
 // Combine
 //-------------------------------------------------------------
-SinkCombineResultType PhysicalCreateTRTreeIndex::Combine(ExecutionContext &context,
+SinkCombineResultType PhysicalCreateBoxIndex::Combine(ExecutionContext &context,
                                                        OperatorSinkCombineInput &input) const {
-	auto &gstate = input.global_state.Cast<CreateRTreeIndexGlobalState>();
-	auto &lstate = input.local_state.Cast<CreateRTreeIndexLocalState>();
+	auto &gstate = input.global_state.Cast<CreateBoxIndexGlobalState>();
+	auto &lstate = input.local_state.Cast<CreateBoxIndexLocalState>();
 
 	if (lstate.collection->Count() == 0) {
 		return SinkCombineResultType::FINISHED;
@@ -162,10 +162,10 @@ SinkCombineResultType PhysicalCreateTRTreeIndex::Combine(ExecutionContext &conte
 // Finalize
 //-------------------------------------------------------------
 
-class TRTreeIndexConstructTask final : public ExecutorTask {
+class BoxIndexConstructTask final : public ExecutorTask {
 public:
-	TRTreeIndexConstructTask(shared_ptr<Event> event_p, ClientContext &context, CreateRTreeIndexGlobalState &gstate_p,
-	                       size_t thread_id_p, const PhysicalCreateTRTreeIndex &op_p)
+	BoxIndexConstructTask(shared_ptr<Event> event_p, ClientContext &context, CreateBoxIndexGlobalState &gstate_p,
+	                       size_t thread_id_p, const PhysicalCreateBoxIndex &op_p)
 	    : ExecutorTask(context, std::move(event_p), op_p), gstate(gstate_p), thread_id(thread_id_p),
 	      local_scan_state() {
 		gstate.collection->InitializeScanChunk(scan_chunk);
@@ -212,24 +212,24 @@ public:
 	}
 
 private:
-	CreateRTreeIndexGlobalState &gstate;
+	CreateBoxIndexGlobalState &gstate;
 	size_t thread_id;
 
 	DataChunk scan_chunk;
 	ColumnDataLocalScanState local_scan_state;
 };
 
-class TRTreeIndexConstructionEvent final : public BasePipelineEvent {
+class BoxIndexConstructionEvent final : public BasePipelineEvent {
 public:
-	TRTreeIndexConstructionEvent(const PhysicalCreateTRTreeIndex &op_p, CreateRTreeIndexGlobalState &gstate_p,
+	BoxIndexConstructionEvent(const PhysicalCreateBoxIndex &op_p, CreateBoxIndexGlobalState &gstate_p,
 	                           Pipeline &pipeline_p, CreateIndexInfo &info_p, const vector<column_t> &storage_ids_p,
 	                           DuckTableEntry &table_p)
 	    : BasePipelineEvent(pipeline_p), op(op_p), gstate(gstate_p), info(info_p), storage_ids(storage_ids_p),
 	      table(table_p) {
 	}
 
-	const PhysicalCreateTRTreeIndex &op;
-	CreateRTreeIndexGlobalState &gstate;
+	const PhysicalCreateBoxIndex &op;
+	CreateBoxIndexGlobalState &gstate;
 	CreateIndexInfo &info;
 	const vector<column_t> &storage_ids;
 	DuckTableEntry &table;
@@ -248,7 +248,7 @@ public:
 
 		vector<shared_ptr<Task>> construct_tasks;
 		for (size_t tnum = 0; tnum < num_threads; tnum++) {
-			construct_tasks.push_back(make_uniq<TRTreeIndexConstructTask>(shared_from_this(), context, gstate, tnum, op));
+			construct_tasks.push_back(make_uniq<BoxIndexConstructTask>(shared_from_this(), context, gstate, tnum, op));
 		}
 		SetTasks(std::move(construct_tasks));
 	}
@@ -286,11 +286,11 @@ public:
 	}
 };
 
-SinkFinalizeType PhysicalCreateTRTreeIndex::Finalize(Pipeline &pipeline, Event &event, ClientContext &context,
+SinkFinalizeType PhysicalCreateBoxIndex::Finalize(Pipeline &pipeline, Event &event, ClientContext &context,
                                                    OperatorSinkFinalizeInput &input) const {
 	
 
-	auto &gstate = input.global_state.Cast<CreateRTreeIndexGlobalState>();
+	auto &gstate = input.global_state.Cast<CreateBoxIndexGlobalState>();
 	auto &collection = gstate.collection;
 
 	gstate.is_building = true;
@@ -298,17 +298,17 @@ SinkFinalizeType PhysicalCreateTRTreeIndex::Finalize(Pipeline &pipeline, Event &
 	auto &ts = TaskScheduler::GetScheduler(context);
 	collection->InitializeScan(gstate.scan_state, ColumnDataScanProperties::ALLOW_ZERO_COPY);
 
-	auto new_event = make_shared_ptr<TRTreeIndexConstructionEvent>(*this, gstate, pipeline, *info, storage_ids, table);
+	auto new_event = make_shared_ptr<BoxIndexConstructionEvent>(*this, gstate, pipeline, *info, storage_ids, table);
 	event.InsertEvent(std::move(new_event));
 
 	return SinkFinalizeType::READY;
 }
 
-ProgressData PhysicalCreateTRTreeIndex::GetSinkProgress(ClientContext &context, GlobalSinkState &gstate,
+ProgressData PhysicalCreateBoxIndex::GetSinkProgress(ClientContext &context, GlobalSinkState &gstate,
                                                       ProgressData source_progress) const {
 	ProgressData res;
 
-	const auto &state = gstate.Cast<CreateRTreeIndexGlobalState>();
+	const auto &state = gstate.Cast<CreateBoxIndexGlobalState>();
 	// First half of the progress is appending to the collection
 	if (!state.is_building) {
 		res.done = state.loaded_count + 0.0;
