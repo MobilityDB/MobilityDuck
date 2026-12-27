@@ -1318,6 +1318,7 @@ static void Gen_geoarr_as_ewkt(DataChunk &args, ExpressionState &, Vector &resul
     ch0.Flatten(ListVector::GetListSize(args.data[0]));
     auto ch0d = FlatVector::GetData<string_t>(ch0);
     auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
     auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
@@ -1332,7 +1333,7 @@ static void Gen_geoarr_as_ewkt(DataChunk &args, ExpressionState &, Vector &resul
                 for (auto *e : v0) meos_free(e);
                 throw InvalidInputException("null array element not allowed in this context");
             }
-            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], 0));
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
         }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? geoarr_as_ewkt((const GSERIALIZED **) v0.data(), (int) v0.size(), in1[i]) : NULL;
@@ -1361,6 +1362,7 @@ static void Gen_geoarr_as_ewkt_v1(DataChunk &args, ExpressionState &, Vector &re
     ch0.Flatten(ListVector::GetListSize(args.data[0]));
     auto ch0d = FlatVector::GetData<string_t>(ch0);
     auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
@@ -1373,7 +1375,7 @@ static void Gen_geoarr_as_ewkt_v1(DataChunk &args, ExpressionState &, Vector &re
                 for (auto *e : v0) meos_free(e);
                 throw InvalidInputException("null array element not allowed in this context");
             }
-            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], 0));
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
         }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? geoarr_as_ewkt((const GSERIALIZED **) v0.data(), (int) v0.size(), 15) : NULL;
@@ -1402,6 +1404,7 @@ static void Gen_geoarr_as_text(DataChunk &args, ExpressionState &, Vector &resul
     ch0.Flatten(ListVector::GetListSize(args.data[0]));
     auto ch0d = FlatVector::GetData<string_t>(ch0);
     auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
     auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
@@ -1416,7 +1419,7 @@ static void Gen_geoarr_as_text(DataChunk &args, ExpressionState &, Vector &resul
                 for (auto *e : v0) meos_free(e);
                 throw InvalidInputException("null array element not allowed in this context");
             }
-            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], 0));
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
         }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? geoarr_as_text((const GSERIALIZED **) v0.data(), (int) v0.size(), in1[i]) : NULL;
@@ -1445,6 +1448,7 @@ static void Gen_geoarr_as_text_v1(DataChunk &args, ExpressionState &, Vector &re
     ch0.Flatten(ListVector::GetListSize(args.data[0]));
     auto ch0d = FlatVector::GetData<string_t>(ch0);
     auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
@@ -1457,7 +1461,7 @@ static void Gen_geoarr_as_text_v1(DataChunk &args, ExpressionState &, Vector &re
                 for (auto *e : v0) meos_free(e);
                 throw InvalidInputException("null array element not allowed in this context");
             }
-            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], 0));
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
         }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? geoarr_as_text((const GSERIALIZED **) v0.data(), (int) v0.size(), 15) : NULL;

@@ -6829,10 +6829,6 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
 # stboxX: the catalog gives stbox_make, whose eleven parameters the SQL constructor fills from
 # five arguments, the flags through boundArgs and the SRID read last in SQL and fourth in C; no
 # shape reads that mapping, and no hand registration answers stboxX either.
-# The clusters of a geometry array
-# (clusterKMeans, clusterDBSCAN, clusterIntersecting, clusterWithin) answer an array, of integers
-# or of geometries, with its count through an out-parameter, which no shape returns from an
-# array of geometries; no hand registration answers them either.
 # setValues reads its values as a two-dimensional array whose dimensions give the width and height
 # of the block, which no SQL argument of its signature fills, so the catalog places none of
 # raster_set_values's C parameters width, height and noset; the JVM surfaces leave it out too.
@@ -6841,7 +6837,6 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
 # as PostGIS answers them for MobilityDB; meos_geo_base_inout is retired for the text of an array
 # of geometries (geoarr_as_text, geoarr_as_ewkt), which neither answers.
 RETIRE_UNCOVERED_OK = {"unnest", "box2d", "box3d", "stboxX",
-                       "clusterKMeans", "clusterDBSCAN", "clusterIntersecting", "clusterWithin",
                        "setValues",
                        "asGeoJSON", "geometryFromText", "geographyFromText",
                        "geometryFromBinary", "geographyFromBinary", "geometryFromHexWKB",
@@ -8042,8 +8037,9 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         if (eb in TEMPORAL_CBASES and elem.endswith("*") and tacc) or \
                 (eb == "GSERIALIZED" and elem.endswith("*") and t == "geometry[]"):
             geo = eb == "GSERIALIZED"
-            read = ("GeometryToGSerialized(ch%dd[le%d.offset + j], 0)" if geo
-                    else "BlobToTemporal(ch%dd[le%d.offset + j])") % (k, k)
+            # the geometries of a list share the CRS the type of the list states
+            read = ("GeometryToGSerialized(ch%dd[le%d.offset + j], crs%d)" % (k, k, k) if geo
+                    else "BlobToTemporal(ch%dd[le%d.offset + j])" % (k, k))
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s *> v%d;" % ("GSERIALIZED" if geo else "Temporal", k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
@@ -8055,7 +8051,7 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                    "    }",
                    "    v%d.push_back(%s);" % (k, read),
                    "}"]
-            return dict(kind="list", cpp="list_entry_t", pre=pre,
+            return dict(kind="list", cpp="list_entry_t", pre=pre, crs=geo,
                         dt="LogicalType::LIST(%s)" % ("MobilityDuckGeometryType()" if geo else tacc),
                         post=["for (auto *e : v%%d) %s(e);" % release_of(read) % k],
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
@@ -8497,6 +8493,57 @@ def sig_call_mapped(f, s, outs, cexpr):
               f"{RELEASE}(r);"]
     return ("LogicalType::LIST(%s)" % dt, "list_entry_t", rcall, rwrite, {})
 
+def sig_call_counted(f, s, outs, cexpr):
+    """(DuckDB type, C++ type of the result vector, the call and result lines, out-parameter
+    expressions) for a signature answering a SQL array of integers or of geometries from the C
+    array the function returns, its length written through the one out-parameter
+    `arrayReturn.lengthFrom` names, the sibling of #sig_call_mapped for a length MEOS writes back:
+    the number of the cluster of each geometry (clusterKMeans, clusterDBSCAN) or one collection
+    per cluster (clusterIntersecting, clusterWithin). An element equal to the `nullElement` its
+    `arrayShape` states is NULL, as clusterDBSCAN answers a noise point; an unsigned element is
+    read as an integer only where that value is stated, since MEOS marks a missing one with the
+    greatest uint32_t. An empty list answers NULL without the call, as MobilityDB's wrappers answer
+    an empty array, and so does a NULL array. A geometry is written with the state of the call
+    (#sig_call_rows) and freed after. None for another result or layout."""
+    shp = f.get("shape") or {}
+    ar = shp.get("arrayReturn") or {}
+    lf = (ar.get("lengthFrom") or {}).get("name")
+    layout = s.get("arrayShape") or {}
+    lens = [a["lengthFrom"]["name"] for a in shp.get("inputArrays") or []
+            if (a.get("lengthFrom") or {}).get("kind") == "param"]
+    if (not lf or [p["name"] for p in outs] != [lf] or set(layout) - {"nullElement"}
+            or len(lens) != 1 or lens[0] not in cexpr):
+        return None
+    elem = norm((ar.get("element") or {}).get("canonical") or "")
+    rn, marker = norm(f["returnType"]["canonical"]), layout.get("nullElement")
+    if (base(elem) in ("int32_t", "uint32_t") and "*" not in elem and s.get("ret") == "integer[]"
+            and (base(elem) == "int32_t" or marker is not None)):
+        dt = "LogicalType::INTEGER"
+        suffix = "U" if base(elem) == "uint32_t" else ""
+        writes = (["    if (r[j] == %s%s) FlatVector::SetNull(ent, off + j, true);" % (marker, suffix),
+                   "    else FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);"]
+                  if marker is not None else
+                  ["    FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);"])
+    elif rn == "GSERIALIZED **" and s.get("ret") == "geometry[]" and marker is None:
+        dt = "MobilityDuckGeometryType()"
+        writes = ["    FlatVector::GetData<string_t>(ent)[off + j] = "
+                  "GSerializedToGeometry(r[j], state, ent);",
+                  f"    {RELEASE}(r[j]);"]
+    else:
+        return None
+    rcall = ["int cnt = 0;",
+             "%s r = %s > 0 ? CALL : NULL;" % (rn, cexpr[lens[0]])]
+    rwrite = (["if (!r) { outv.SetInvalid(i); continue; }",
+               "const idx_t off = ListVector::GetListSize(result);",
+               "ListVector::Reserve(result, off + cnt);",
+               "auto &ent = ListVector::GetEntry(result);",
+               "for (int j = 0; j < cnt; j++) {"] + writes +
+              ["}",
+               "ListVector::SetListSize(result, off + cnt);",
+               "out[i] = list_entry_t{off, idx_t(cnt)};",
+               f"{RELEASE}(r);"])
+    return ("LogicalType::LIST(%s)" % dt, "list_entry_t", rcall, rwrite, {lf: "&cnt"})
+
 def sig_call_ret(f, s, outs, cexpr=None):
     """(DuckDB type, C++ type of the result vector, the call and result lines, where `CALL` stands
     for the call) for the result of `f` declared as `s["ret"]`, its out-parameters `outs` read back;
@@ -8506,6 +8553,9 @@ def sig_call_ret(f, s, outs, cexpr=None):
         return sig_call_rows(f, s, outs) or sig_call_set(f, s, outs)
     if s.get("retSet"):
         return sig_call_set(f, s, outs)
+    counted = sig_call_counted(f, s, outs, cexpr or {})
+    if counted:
+        return counted
     if s.get("arrayShape"):
         return sig_call_shaped(f, s, outs, cexpr or {})
     mapped = sig_call_mapped(f, s, outs, cexpr or {})
@@ -8880,7 +8930,7 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
                       f"    auto &sf{k}_{j}v = FlatVector::Validity(*se{k}[{j}]);"]
         else:
             L.append(f"    auto in{k} = FlatVector::GetData<{a['cpp']}>(args.data[{k}]);")
-        if a["kind"] == "geo":
+        if a["kind"] == "geo" or a.get("crs"):
             L.append(f"    const int32_t crs{k} = GeometryCrsSrid(args.data[{k}].GetType());")
     # a row of a structure has no vector of its own to write (#sig_call_ret), and a NULL row
     # takes its fields with it

@@ -14,10 +14,6 @@ cbufferDisjoint	not emitted: disjoint_cbuffer_cbuffer
 cbufferDwithin	not emitted: dwithin_cbuffer_cbuffer
 cbufferIntersects	not emitted: intersects_cbuffer_cbuffer
 cbufferTouches	not emitted: touches_cbuffer_cbuffer
-clusterDBSCAN	ret:uint32_t *: geo_cluster_dbscan
-clusterIntersecting	ret:GSERIALIZED **: geo_cluster_intersecting
-clusterKMeans	ret:int *: geo_cluster_kmeans
-clusterWithin	ret:GSERIALIZED **: geo_cluster_within
 endPose	not emitted: posechain_end_pose
 geoEquals	arg:GSERIALIZED *: geo_equals
 geoPoseFrameIsGeographic	not emitted: geopose_frame_is_geographic

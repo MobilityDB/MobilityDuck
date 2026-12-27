@@ -1,0 +1,138 @@
+# name: test/sql/geometry_clusters.test
+# description: The clusters of a list of geometries answer as MobilityDB answers them:
+#              clusterKMeans and clusterDBSCAN the number of the cluster of each
+#              geometry, clusterIntersecting and clusterWithin one collection a cluster.
+# group: [sql]
+
+require mobilityduck
+
+# ── the number of the cluster of each geometry ───────────────────────────────
+
+statement ok
+CREATE TABLE g(id INTEGER, geom GEOMETRY);
+
+statement ok
+INSERT INTO g VALUES
+  (1, 'POINT(0 0)'), (2, 'POINT(1 0)'), (3, 'POINT(0 1)'),
+  (4, 'POINT(10 10)'), (5, 'POINT(11 10)'), (6, 'POINT(10 11)'),
+  (7, 'POINT(20 0)'), (8, 'LINESTRING(21 0,22 1)'),
+  (9, 'POLYGON((30 30,31 30,31 31,30 31,30 30))'), (10, 'POINT EMPTY');
+
+# An empty geometry is in cluster -1.
+query I
+SELECT clusterKMeans(list(geom ORDER BY id), 3) FROM g;
+----
+[1, 1, 1, 1, 1, 1, 2, 2, 0, -1]
+
+# A noise point is in no cluster, and its number is NULL.
+query I
+SELECT clusterDBSCAN(list(geom ORDER BY id), 1.5, 2) FROM g;
+----
+[0, 0, 0, 1, 1, 1, 2, 2, NULL, NULL]
+
+query II
+SELECT typeof(clusterKMeans(list(geom), 1)), typeof(clusterDBSCAN(list(geom), 1.5, 2)) FROM g WHERE id < 4;
+----
+INTEGER[]	INTEGER[]
+
+# ── the collection of the geometries of each cluster ─────────────────────────
+
+statement ok
+CREATE TABLE h(id INTEGER, geom GEOMETRY);
+
+statement ok
+INSERT INTO h VALUES
+  (1, 'LINESTRING(0 0,1 1)'), (2, 'LINESTRING(1 1,2 0)'), (3, 'POINT(5 5)'),
+  (4, 'POLYGON((4 4,6 4,6 6,4 6,4 4))'), (5, 'POINT(10 10)');
+
+query I
+SELECT unnest(asText(clusterIntersecting(list(geom ORDER BY id)))) FROM h;
+----
+GEOMETRYCOLLECTION(LINESTRING(0 0,1 1),LINESTRING(1 1,2 0))
+GEOMETRYCOLLECTION(POINT(5 5),POLYGON((4 4,6 4,6 6,4 6,4 4)))
+GEOMETRYCOLLECTION(POINT(10 10))
+
+query I
+SELECT unnest(asText(clusterWithin(list(geom ORDER BY id), 4))) FROM h;
+----
+GEOMETRYCOLLECTION(LINESTRING(0 0,1 1),LINESTRING(1 1,2 0))
+GEOMETRYCOLLECTION(POINT(5 5),POLYGON((4 4,6 4,6 6,4 6,4 4)))
+GEOMETRYCOLLECTION(POINT(10 10))
+
+# The lines and the polygon are sqrt(18) apart, the polygon and the last point sqrt(32).
+query I
+SELECT unnest(asText(clusterWithin(list(geom ORDER BY id), 5))) FROM h;
+----
+GEOMETRYCOLLECTION(LINESTRING(0 0,1 1),LINESTRING(1 1,2 0),POINT(5 5),POLYGON((4 4,6 4,6 6,4 6,4 4)))
+GEOMETRYCOLLECTION(POINT(10 10))
+
+query I
+SELECT typeof(clusterWithin(list(geom), 4)) FROM h;
+----
+GEOMETRY[]
+
+# ── several lists in one query ───────────────────────────────────────────────
+
+query II
+SELECT id % 2 AS part, clusterDBSCAN(list(geom ORDER BY id), 2, 2) FROM g WHERE id < 8 GROUP BY part ORDER BY part;
+----
+0	[NULL, 0, 0]
+1	[0, 0, NULL, NULL]
+
+query II
+SELECT k, len(clusterWithin(l, 1)) FROM (VALUES
+  (1, ['POINT(0 0)'::GEOMETRY, 'POINT(1 0)'::GEOMETRY]),
+  (2, NULL),
+  (3, []),
+  (4, ['POINT(0 0)'::GEOMETRY, 'POINT(5 0)'::GEOMETRY])) AS t(k, l) ORDER BY k;
+----
+1	1
+2	NULL
+3	NULL
+4	2
+
+# ── an empty list, a NULL list, a NULL geometry ──────────────────────────────
+
+query IIII
+SELECT clusterKMeans([]::GEOMETRY[], 1) IS NULL, clusterDBSCAN([]::GEOMETRY[], 1, 1) IS NULL,
+  clusterIntersecting([]::GEOMETRY[]) IS NULL, clusterWithin([]::GEOMETRY[], 1) IS NULL;
+----
+true	true	true	true
+
+query II
+SELECT clusterKMeans(NULL::GEOMETRY[], 1) IS NULL, clusterDBSCAN(['POINT(0 0)'::GEOMETRY], NULL, 1) IS NULL;
+----
+true	true
+
+statement error
+SELECT clusterDBSCAN(['POINT(0 0)'::GEOMETRY, NULL], 1, 1);
+----
+null array element not allowed in this context
+
+# ── the errors of MEOS ───────────────────────────────────────────────────────
+
+statement error
+SELECT clusterKMeans(['POINT(0 0)'::GEOMETRY, 'POINT(1 1)'::GEOMETRY], 3);
+----
+K (3) must be smaller than the number of input geometries (2)
+
+statement error
+SELECT clusterDBSCAN(['POINT(0 0)'::GEOMETRY], -1, 2);
+----
+Tolerance must be a positive number, got -1
+
+# ── the reference system of the list ─────────────────────────────────────────
+
+# The type of a list states the reference system of its geometries.
+query I
+SELECT unnest(asEWKT([CAST('POINT(1 1)' AS GEOMETRY('EPSG:3857')), CAST('POINT(2 2)' AS GEOMETRY('EPSG:3857'))]));
+----
+SRID=3857;POINT(1 1)
+SRID=3857;POINT(2 2)
+
+query I
+SELECT unnest(asText(clusterWithin([CAST('POINT(1 1)' AS GEOMETRY('EPSG:3857')),
+  CAST('POINT(2 2)' AS GEOMETRY('EPSG:3857')), CAST('POINT(9 9)' AS GEOMETRY('EPSG:3857'))], 2)));
+----
+GEOMETRYCOLLECTION(POINT(1 1),POINT(2 2))
+GEOMETRYCOLLECTION(POINT(9 9))
