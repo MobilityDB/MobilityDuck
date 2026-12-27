@@ -261,6 +261,50 @@ void TSPTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
     ReplayEntries();
 }
 
+bool TSPTreeIndex::TreeInsert(const void *box, row_t row_id) {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return sptree_insert_stbox(sptree_, static_cast<const STBox *>(box), row_id);
+    case T_TBOX:
+        return sptree_insert_tbox(sptree_, static_cast<const TBox *>(box), row_id);
+    default:
+        return sptree_insert_span(sptree_, static_cast<const Span *>(box), row_id);
+    }
+}
+
+bool TSPTreeIndex::TreeLoad(const void *boxes, const int64_t *ids, int count) {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return sptree_load_stbox(sptree_, static_cast<const STBox *>(boxes), ids, count);
+    case T_TBOX:
+        return sptree_load_tbox(sptree_, static_cast<const TBox *>(boxes), ids, count);
+    default:
+        return sptree_load_span(sptree_, static_cast<const Span *>(boxes), ids, count);
+    }
+}
+
+int TSPTreeIndex::TreeSearch(IndexSearchOp op, const void *query_box, MeosArray *ids) const {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return sptree_search_stbox(sptree_, op, static_cast<const STBox *>(query_box), ids);
+    case T_TBOX:
+        return sptree_search_tbox(sptree_, op, static_cast<const TBox *>(query_box), ids);
+    default:
+        return sptree_search_span(sptree_, op, static_cast<const Span *>(query_box), ids);
+    }
+}
+
+SPNNCursor *TSPTreeIndex::TreeOpenCursor(const void *query_box) const {
+    switch (bbox_type_) {
+    case T_STBOX:
+        return sptree_nn_cursor_open_stbox(sptree_, static_cast<const STBox *>(query_box));
+    case T_TBOX:
+        return sptree_nn_cursor_open_tbox(sptree_, static_cast<const TBox *>(query_box));
+    default:
+        return sptree_nn_cursor_open_span(sptree_, static_cast<const Span *>(query_box));
+    }
+}
+
 void TSPTreeIndex::ReplayEntries() {
     vector<data_t> box(bbox_size_);
 
@@ -287,7 +331,7 @@ void TSPTreeIndex::ReplayEntries() {
                 continue;
             }
             memcpy(box.data(), entry + sizeof(row_t), bbox_size_);
-            sptree_insert(sptree_, box.data(), row_id);
+            TreeInsert(box.data(), row_id);
         }
 
         entry_count_ += count;
@@ -513,7 +557,7 @@ void TSPTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifie
             memcpy(bulk_boxes_.data() + offset, box.data(), bbox_size_);
             bulk_ids_.push_back(row_data[i]);
         } else {
-            sptree_insert(sptree_, box.data(), row_data[i]);
+            TreeInsert(box.data(), row_data[i]);
         }
         RecordEntry(box.data(), row_data[i]);
     }
@@ -539,7 +583,7 @@ ErrorData TSPTreeIndex::FinishBulkConstruct() {
             "TSPTREE index \"%s\" holds %llu entries, at most %d build at once", name,
             bulk_ids_.size(), NumericLimits<int32_t>::Maximum()));
     }
-    const auto built = sptree_load(sptree_, bulk_boxes_.data(), bulk_ids_.data(),
+    const auto built = TreeLoad(bulk_boxes_.data(), bulk_ids_.data(),
                           static_cast<int>(bulk_ids_.size()));
     bulk_boxes_.clear();
     bulk_boxes_.shrink_to_fit();
@@ -558,7 +602,7 @@ ErrorData TSPTreeIndex::BulkConstruct(STBox* boxes, const row_t* row_ids, idx_t 
     }
 
     for (idx_t i = 0; i < count; i++) {
-        sptree_insert(sptree_, &boxes[i], row_ids[i]);
+        TreeInsert(&boxes[i], row_ids[i]);
         RecordEntry(&boxes[i], row_ids[i]);
     }
 
@@ -738,7 +782,7 @@ unique_ptr<IndexScanState> TSPTreeIndex::InitializeNNScan(const void *query_blob
     }
 
     if (sptree_) {
-        state->cursor = sptree_nn_cursor_open(sptree_, state->query_box);
+        state->cursor = TreeOpenCursor(state->query_box);
     }
     return std::move(state);
 }
@@ -768,7 +812,7 @@ vector<row_t> TSPTreeIndex::Search(const void *query_box, IndexSearchOp op) cons
     MeosArray *ids = meos_array_create(sizeof(int64));
 
     try {
-        int count = sptree_search(sptree_, op, query_box, ids);
+        int count = TreeSearch(op, query_box, ids);
 
         if (count > 0) {
             results.reserve(count);

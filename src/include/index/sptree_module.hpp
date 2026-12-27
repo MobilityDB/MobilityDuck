@@ -164,6 +164,12 @@ private:
     //! Sets up the entry allocator and, if info holds a previously serialized
     //! chain, replays the entries into the (empty) MEOS tree.
     void InitEntryStorage(const IndexStorageInfo &info);
+    //! The entry points of the MEOS tree for the bounding box type of the index, which
+    //! the column type fixes: an stbox, a tbox, or a span of any base type.
+    bool TreeInsert(const void *box, row_t row_id);
+    bool TreeLoad(const void *boxes, const int64_t *ids, int count);
+    int TreeSearch(IndexSearchOp op, const void *query_box, MeosArray *ids) const;
+    SPNNCursor *TreeOpenCursor(const void *query_box) const;
     //! Appends one (bounding box, row id) pair to the segment chain.
     void RecordEntry(const void *box, row_t row_id);
     //! Re-inserts all serialized entries into the MEOS tree.
