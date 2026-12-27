@@ -45,22 +45,22 @@
 #include <queue>
 #include <utility>
 
-#include "index/sptree_module.hpp"
+#include "index/box_index.hpp"
 #include "generated/meos_marshallers.hpp"
-#include "index/sptree_index_scan.hpp"
+#include "index/box_index_scan.hpp"
 #include "mobilityduck/meos_registration.hpp"
 
 namespace duckdb {
 
-BindInfo TSPTreeIndexScanBindInfo(const optional_ptr<FunctionData> bind_data_p) {
-	auto &bind_data = bind_data_p->Cast<TSPTreeIndexScanBindData>();
+BindInfo BoxIndexScanBindInfo(const optional_ptr<FunctionData> bind_data_p) {
+	auto &bind_data = bind_data_p->Cast<BoxIndexScanBindData>();
 	return BindInfo(bind_data.table);
 }
 
 //-------------------------------------------------------------------------
 // Global State
 //-------------------------------------------------------------------------
-struct SPTreeIndexScanGlobalState : public GlobalTableFunctionState {
+struct BoxIndexScanGlobalState : public GlobalTableFunctionState {
 	DataChunk all_columns;
 	vector<idx_t> projection_ids;
 	ColumnFetchState fetch_state;
@@ -116,15 +116,15 @@ static double ExactDistance(MeosType bbox_type, const string_t &value, const voi
 //! The k nearest rows, in order. The cursor yields candidates by a bound on the distance, so a
 //! candidate is ranked by recomputing the distance to the value the row holds, and reading stops
 //! once the bound passes the k-th distance held — every unread candidate is at least that far.
-static void GatherNearest(ClientContext &context, const TSPTreeIndexScanBindData &bind_data,
-                          SPTreeIndexScanGlobalState &state) {
-	auto &sptree_index = bind_data.index.Cast<TSPTreeIndex>();
+static void GatherNearest(ClientContext &context, const BoxIndexScanBindData &bind_data,
+                          BoxIndexScanGlobalState &state) {
+	auto &box_index = bind_data.index.Cast<BoxIndex>();
 	auto &transaction = DuckTransaction::Get(context, bind_data.table.catalog);
 	const idx_t k = bind_data.limit;
 
 	// The recheck reads the INDEXED column, which the query need not select, so it fetches on its
 	// own column list rather than through the plan's projection.
-	const auto indexed_column = sptree_index.GetColumnIds()[0];
+	const auto indexed_column = box_index.GetColumnIds()[0];
 	vector<StorageIndex> fetch_columns;
 	fetch_columns.emplace_back(
 	    bind_data.table.GetColumn(LogicalIndex(indexed_column)).StorageOid());
@@ -138,7 +138,7 @@ static void GatherNearest(ClientContext &context, const TSPTreeIndexScanBindData
 	std::priority_queue<std::pair<double, row_t>> best;
 	row_t row_id = 0;
 	double bound = 0;
-	while (k > 0 && sptree_index.NNScanNext(*state.index_state, row_id, bound)) {
+	while (k > 0 && box_index.NNScanNext(*state.index_state, row_id, bound)) {
 		if (best.size() >= k && bound >= best.top().first) {
 			break;
 		}
@@ -150,7 +150,7 @@ static void GatherNearest(ClientContext &context, const TSPTreeIndexScanBindData
 			continue;
 		}
 		const auto value = FlatVector::GetData<string_t>(value_chunk.data[0])[0];
-		best.emplace(ExactDistance(sptree_index.GetBboxType(), value, bind_data.query_box.get()),
+		best.emplace(ExactDistance(box_index.GetBboxType(), value, bind_data.query_box.get()),
 		             row_id);
 		if (best.size() > k) {
 			best.pop();
@@ -165,11 +165,11 @@ static void GatherNearest(ClientContext &context, const TSPTreeIndexScanBindData
 	state.nearest_gathered = true;
 }
 
-static unique_ptr<GlobalTableFunctionState> SPTreeIndexScanInitGlobal(ClientContext &context,
+static unique_ptr<GlobalTableFunctionState> BoxIndexScanInitGlobal(ClientContext &context,
                                                                     TableFunctionInitInput &input) {												
-	auto &bind_data = input.bind_data->Cast<TSPTreeIndexScanBindData>();
+	auto &bind_data = input.bind_data->Cast<BoxIndexScanBindData>();
 
-	auto result = make_uniq<SPTreeIndexScanGlobalState>();
+	auto result = make_uniq<BoxIndexScanGlobalState>();
 
 	
 	auto &local_storage = LocalStorage::Get(context, bind_data.table.catalog);
@@ -211,31 +211,31 @@ static unique_ptr<GlobalTableFunctionState> SPTreeIndexScanInitGlobal(ClientCont
 
 	// Initialize index scan - works for both stbox and tstzspan
 	if (bind_data.query_box) {
-        auto &sptree_index = bind_data.index.Cast<TSPTreeIndex>();
-        // A nearest-neighbour query reads the tree incrementally; every other operation
-        // materialises its hits up front.
-        result->index_state = bind_data.operation == TSPTreeIndexScanBindData::NN_OPERATION
-            ? sptree_index.InitializeNNScan(bind_data.query_box.get(), bind_data.query_box_size)
-            : sptree_index.InitializeScan(bind_data.query_box.get(), bind_data.query_box_size,
-                                          bind_data.operation, bind_data.query_on_left);
-    }
-    
+		auto &box_index = bind_data.index.Cast<BoxIndex>();
+		// A nearest-neighbour query reads the tree incrementally; every other operation
+		// materialises its hits up front.
+		result->index_state = bind_data.operation == BoxIndexScanBindData::NN_OPERATION
+		    ? box_index.InitializeNNScan(bind_data.query_box.get(), bind_data.query_box_size)
+		    : box_index.InitializeScan(bind_data.query_box.get(), bind_data.query_box_size,
+		                                 bind_data.operation, bind_data.query_on_left);
+	}
+
 	return std::move(result);
 }
 
 //-------------------------------------------------------------------------
 // Execute
 //-------------------------------------------------------------------------
-static void SPTreeIndexScanExecute(ClientContext &context, TableFunctionInput &data_p, DataChunk &output) {
+static void BoxIndexScanExecute(ClientContext &context, TableFunctionInput &data_p, DataChunk &output) {
 
-	auto &bind_data = data_p.bind_data->Cast<TSPTreeIndexScanBindData>();
+	auto &bind_data = data_p.bind_data->Cast<BoxIndexScanBindData>();
 
-	auto &state = data_p.global_state->Cast<SPTreeIndexScanGlobalState>();
+	auto &state = data_p.global_state->Cast<BoxIndexScanGlobalState>();
 
 	auto &transaction = DuckTransaction::Get(context, bind_data.table.catalog);
 
 	idx_t row_count = 0;
-	if (bind_data.operation == TSPTreeIndexScanBindData::NN_OPERATION) {
+	if (bind_data.operation == BoxIndexScanBindData::NN_OPERATION) {
 		if (!state.nearest_gathered) {
 			GatherNearest(context, bind_data, state);
 		}
@@ -244,7 +244,7 @@ static void SPTreeIndexScanExecute(ClientContext &context, TableFunctionInput &d
 			row_ids[row_count++] = state.nearest[state.nearest_position++];
 		}
 	} else {
-		row_count = bind_data.index.Cast<TSPTreeIndex>().Scan(*state.index_state, state.row_ids);
+		row_count = bind_data.index.Cast<BoxIndex>().Scan(*state.index_state, state.row_ids);
 	}
 
 	if (row_count == 0) {
@@ -270,11 +270,11 @@ static void SPTreeIndexScanExecute(ClientContext &context, TableFunctionInput &d
 //-------------------------------------------------------------------------
 // Get Function
 //-------------------------------------------------------------------------
-TableFunction TSPTreeIndexScanFunction::GetFunction() {
-	TableFunction func("mobility sptree index", {}, SPTreeIndexScanExecute);
-	func.init_global = SPTreeIndexScanInitGlobal;
+TableFunction BoxIndexScanFunction::GetFunction(const string &tree_name) {
+	TableFunction func("mobility " + tree_name + " index", {}, BoxIndexScanExecute);
+	func.init_global = BoxIndexScanInitGlobal;
     
-    func.get_bind_info = TSPTreeIndexScanBindInfo;
+    func.get_bind_info = BoxIndexScanBindInfo;
     
     func.projection_pushdown = true;
     func.filter_pushdown = false; 
@@ -284,8 +284,9 @@ TableFunction TSPTreeIndexScanFunction::GetFunction() {
 // -------------------------------------------------------------------------
 // Register
 // -------------------------------------------------------------------------
-void TSPTreeModule::RegisterIndexScan(ExtensionLoader &loader) {
-	RegisterMeosFunction(loader, TSPTreeIndexScanFunction::GetFunction());
+void BoxIndexModule::RegisterIndexScan(ExtensionLoader &loader) {
+	RegisterMeosFunction(loader, BoxIndexScanFunction::GetFunction("rtree"));
+	RegisterMeosFunction(loader, BoxIndexScanFunction::GetFunction("sptree"));
 }
 
 } 

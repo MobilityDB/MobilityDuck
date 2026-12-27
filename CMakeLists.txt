@@ -122,16 +122,12 @@ set(EXTENSION_SOURCES
     src/temporal/meos_collation.cpp
     src/raster/raster_boundary.cpp
     src/raster/raster_datacube.cpp
-    src/index/rtree_module.cpp
-    src/index/rtree_index_create_physical.cpp
-    src/index/rtree_index_scan.cpp
-    src/index/rtree_optimize_scan.cpp
-    src/index/rtree_index_join.cpp
-    src/index/sptree_index_join.cpp
-    src/index/sptree_module.cpp
-    src/index/sptree_index_create_physical.cpp
-    src/index/sptree_index_scan.cpp
-    src/index/sptree_optimize_scan.cpp
+    src/index/box_tree.cpp
+    src/index/box_index.cpp
+    src/index/box_index_create_physical.cpp
+    src/index/box_index_scan.cpp
+    src/index/box_index_optimize_scan.cpp
+    src/index/box_index_join.cpp
     src/temporal/temporal_parquet.cpp
 )
 

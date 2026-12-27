@@ -42,8 +42,7 @@
 #include "duckdb/main/extension_helper.hpp"
 #include "duckdb/main/extension/extension_loader.hpp"
 #include <duckdb/parser/parsed_data/create_scalar_function_info.hpp>
-#include "index/rtree_module.hpp"
-#include "index/sptree_module.hpp"
+#include "index/box_index.hpp"
 #include "temporal/temporal_parquet.hpp"
 
 #include <mutex>
@@ -310,15 +309,10 @@ static void LoadInternal(ExtensionLoader &loader) {
 	SpansetTypes::RegisterTypes(loader);
 
 
-	TRTreeModule::RegisterRTreeIndex(loader);
-	TRTreeModule::RegisterIndexScan(loader);
-	TRTreeModule::RegisterScanOptimizer(loader);
-	TRTreeModule::RegisterJoinOptimizer(loader);
-
-	TSPTreeModule::RegisterSPTreeIndex(loader);
-	TSPTreeModule::RegisterIndexScan(loader);
-	TSPTreeModule::RegisterScanOptimizer(loader);
-	TSPTreeModule::RegisterJoinOptimizer(loader);
+	BoxIndexModule::RegisterIndexTypes(loader);
+	BoxIndexModule::RegisterIndexScan(loader);
+	BoxIndexModule::RegisterScanOptimizer(loader);
+	BoxIndexModule::RegisterJoinOptimizer(loader);
 
 	// Catalog-driven scalar UDFs generated from the MEOS-API catalog, organized by
 	// doxygen @ingroup group. Registered last, after every type accessor exists.

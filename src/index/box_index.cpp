@@ -55,28 +55,28 @@
 #include "duckdb/execution/operator/filter/physical_filter.hpp"
 #include "duckdb/common/case_insensitive_map.hpp"
 #include "duckdb/optimizer/matcher/expression_matcher.hpp"
-#include "index/rtree_module.hpp"
+#include "index/box_index.hpp"
 #include "index/index_search_ops.hpp"
-#include "index/rtree_index_scan.hpp"
+#include "index/box_index_scan.hpp"
 #include "generated/meos_types.hpp"
-#include "index/rtree_index_create_physical.hpp"
+#include "index/box_index_create_physical.hpp"
 #include "generated/meos_convert.hpp"
 
 
 namespace duckdb {
 
 //------------------------------------------------------------------------------
-// RTreeIndex Implementation with MEOS RTree Integration
+// The index over a MEOS tree
 //------------------------------------------------------------------------------
 
-TRTreeIndex::TRTreeIndex(const string &name, IndexConstraintType constraint_type,
+BoxIndex::BoxIndex(const string &name, const string &index_type, IndexConstraintType constraint_type,
                        const vector<column_t> &column_ids, TableIOManager &table_io_manager,
                        const vector<unique_ptr<Expression>> &unbound_expressions,
                        AttachedDatabase &db,
                        const case_insensitive_map_t<Value> &options,
                        const IndexStorageInfo &info)
-    : BoundIndex(name, TYPE_NAME, constraint_type, column_ids, table_io_manager, 
-                unbound_expressions, db), options_(options), rtree_(nullptr) {
+    : BoundIndex(name, index_type, constraint_type, column_ids, table_io_manager, 
+                unbound_expressions, db), options_(options) {
     
     
     // The tree holds ONE bounding box per row and takes it from the first indexed expression, so
@@ -84,53 +84,44 @@ TRTreeIndex::TRTreeIndex(const string &name, IndexConstraintType constraint_type
     // answered from a box that says nothing about it, and the answer is wrong rather than slow.
     if (unbound_expressions.size() != 1) {
         throw BinderException(
-            "A TRTREE index covers a single column, and this one names " +
+            "A " + index_type + " index covers a single column, and this one names " +
             std::to_string(unbound_expressions.size()) + ". Create one index per column.");
     }
 
     auto &type = unbound_expressions[0]->return_type;
     column_type_ = type;
 
-    // R-tree's bbox type is determined by the type of the indexed column
+    // The box type of the tree is determined by the type of the indexed column
     
     if (type == StboxType::stbox()) {
         bbox_type_ = T_STBOX;
         bbox_size_ = sizeof(STBox);
-        rtree_ = rtree_create_stbox();
     } else if (type == SpanTypes::tstzspan()) {
         bbox_type_ = T_TSTZSPAN;
         bbox_size_ = sizeof(Span);  
-        rtree_ = rtree_create_tstzspan();
     } else if (type == TboxType::tbox()) {
         bbox_type_ = T_TBOX;
         bbox_size_ = sizeof(TBox);
-        rtree_ = rtree_create_tbox();
     } else if (type == SpanTypes::intspan()) {
         bbox_type_ = T_INTSPAN;
         bbox_size_ = sizeof(Span);
-        rtree_ = rtree_create_intspan();
     } else if (type == SpanTypes::bigintspan()) {
         bbox_type_ = T_BIGINTSPAN;
         bbox_size_ = sizeof(Span);
-        rtree_ = rtree_create_bigintspan();
     } else if (type == SpanTypes::floatspan()) {
         bbox_type_ = T_FLOATSPAN;
         bbox_size_ = sizeof(Span);
-        rtree_ = rtree_create_floatspan();
     } else if (type == SpanTypes::datespan()) {
         bbox_type_ = T_DATESPAN;
         bbox_size_ = sizeof(Span);
-        rtree_ = rtree_create_datespan();
     } else if (type == TemporalTypes::tint() || type == TemporalTypes::tfloat()) {
         // Temporal numbers: the bounding box is a tbox.
         bbox_type_ = T_TBOX;
         bbox_size_ = sizeof(TBox);
-        rtree_ = rtree_create_tbox();
     } else if (type == TemporalTypes::tbool() || type == TemporalTypes::ttext()) {
         // Non-numeric, non-spatial temporals: the bounding box is the time span.
         bbox_type_ = T_TSTZSPAN;
         bbox_size_ = sizeof(Span);
-        rtree_ = rtree_create_tstzspan();
     } else if (type == TgeompointType::tgeompoint() ||
                type == TGeometryTypes::tgeometry() ||
                type == TGeographyTypes::tgeography() ||
@@ -138,41 +129,32 @@ TRTreeIndex::TRTreeIndex(const string &name, IndexConstraintType constraint_type
         // Temporal spatial types: the bounding box is an stbox.
         bbox_type_ = T_STBOX;
         bbox_size_ = sizeof(STBox);
-        rtree_ = rtree_create_stbox();
     } else {
         throw BinderException(
-            "TRTREE index supports stbox, tbox, the five span types, and the "
+            index_type + " index supports stbox, tbox, the five span types, and the "
             "temporal types (tint, tfloat, tbool, ttext, tgeompoint, tgeogpoint, "
             "tgeometry, tgeography). Got: " + type.ToString());
     }
     
-    if (!rtree_) {
-        throw InternalException("Failed to create MEOS RTree");
-    }
+    tree_ = index_type == RTREE_TYPE_NAME ? BoxTree::CreateRTree(bbox_type_)
+                                          : BoxTree::CreateSPTree(bbox_type_, options_);
 
     // Set up the storage backing the tree, and rebuild the tree if this index
-    // is being bound from a persisted database or from the WAL. The destructor
-    // does not run when a constructor throws, so free the tree ourselves.
-    try {
-        InitEntryStorage(info);
-    } catch (...) {
-        rtree_free(rtree_);
-        rtree_ = nullptr;
-        throw;
-    }
+    // is being bound from a persisted database or from the WAL.
+    InitEntryStorage(info);
 
     function_matcher = MakeFunctionMatcher();
     nearest_matcher = MakeNearestMatcher();
 }
 
-class TRTreeIndexScanState final : public IndexScanState {
+class BoxIndexScanState final : public IndexScanState {
 public:
     void* query_box = nullptr;
     vector<row_t> search_results;
     idx_t current_position = 0;
     bool initialized = false;
 
-    ~TRTreeIndexScanState() {
+    ~BoxIndexScanState() {
         if (query_box) {
             free(query_box);
             query_box = nullptr;
@@ -182,16 +164,12 @@ public:
 
 //! A nearest-neighbour scan holds the tree open: the cursor keeps the priority queue of the
 //! best-first traversal, so each call resumes where the last stopped instead of restarting.
-class TRTreeNNScanState final : public IndexScanState {
+class BoxIndexNNScanState final : public IndexScanState {
 public:
     void *query_box = nullptr;
-    RTreeNNCursor *cursor = nullptr;
+    unique_ptr<BoxTreeCursor> cursor;
 
-    ~TRTreeNNScanState() {
-        if (cursor) {
-            rtree_nn_cursor_close(cursor);
-            cursor = nullptr;
-        }
+    ~BoxIndexNNScanState() {
         if (query_box) {
             free(query_box);
             query_box = nullptr;
@@ -199,19 +177,13 @@ public:
     }
 };
 
-TRTreeIndex::~TRTreeIndex() {
-    if (rtree_) {
-        rtree_free(rtree_);
-        rtree_ = nullptr;
-    }
-
-}
+BoxIndex::~BoxIndex() = default;
 
 //------------------------------------------------------------------------------
 // Persistence of the indexed (bounding box, row id) entries
 //------------------------------------------------------------------------------
 
-void TRTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
+void BoxIndex::InitEntryStorage(const IndexStorageInfo &info) {
     entry_size_ = sizeof(row_t) + bbox_size_;
     entries_per_segment_ =
         MaxValue<idx_t>(1, (ENTRY_SEGMENT_TARGET_SIZE - ENTRY_SEGMENT_HEADER_SIZE) / entry_size_);
@@ -225,7 +197,7 @@ void TRTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
         return;
     }
     if (info.allocator_infos.size() != 1) {
-        throw SerializationException("TRTREE index \"%s\" holds %llu allocators, expected exactly one", name,
+        throw SerializationException("%s index \"%s\" holds %llu allocators, expected exactly one", GetIndexType(), name,
                                      info.allocator_infos.size());
     }
 
@@ -235,7 +207,7 @@ void TRTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
     // that wrote the database differs from the one of this build.
     if (info.allocator_infos[0].segment_size != segment_size_) {
         throw SerializationException(
-            "TRTREE index \"%s\" was written with a segment size of %llu, but this build uses %llu", name,
+            "%s index \"%s\" was written with a segment size of %llu, but this build uses %llu", GetIndexType(), name,
             info.allocator_infos[0].segment_size, segment_size_);
     }
 
@@ -244,51 +216,7 @@ void TRTreeIndex::InitEntryStorage(const IndexStorageInfo &info) {
     ReplayEntries();
 }
 
-bool TRTreeIndex::TreeInsert(const void *box, row_t row_id) {
-    switch (bbox_type_) {
-    case T_STBOX:
-        return rtree_insert_stbox(rtree_, static_cast<const STBox *>(box), row_id);
-    case T_TBOX:
-        return rtree_insert_tbox(rtree_, static_cast<const TBox *>(box), row_id);
-    default:
-        return rtree_insert_span(rtree_, static_cast<const Span *>(box), row_id);
-    }
-}
-
-bool TRTreeIndex::TreeLoad(const void *boxes, const int64_t *ids, int count) {
-    switch (bbox_type_) {
-    case T_STBOX:
-        return rtree_load_stbox(rtree_, static_cast<const STBox *>(boxes), ids, count);
-    case T_TBOX:
-        return rtree_load_tbox(rtree_, static_cast<const TBox *>(boxes), ids, count);
-    default:
-        return rtree_load_span(rtree_, static_cast<const Span *>(boxes), ids, count);
-    }
-}
-
-int TRTreeIndex::TreeSearch(IndexSearchOp op, const void *query_box, MeosArray *ids) const {
-    switch (bbox_type_) {
-    case T_STBOX:
-        return rtree_search_stbox(rtree_, op, static_cast<const STBox *>(query_box), ids);
-    case T_TBOX:
-        return rtree_search_tbox(rtree_, op, static_cast<const TBox *>(query_box), ids);
-    default:
-        return rtree_search_span(rtree_, op, static_cast<const Span *>(query_box), ids);
-    }
-}
-
-RTreeNNCursor *TRTreeIndex::TreeOpenCursor(const void *query_box) const {
-    switch (bbox_type_) {
-    case T_STBOX:
-        return rtree_nn_cursor_open_stbox(rtree_, static_cast<const STBox *>(query_box));
-    case T_TBOX:
-        return rtree_nn_cursor_open_tbox(rtree_, static_cast<const TBox *>(query_box));
-    default:
-        return rtree_nn_cursor_open_span(rtree_, static_cast<const Span *>(query_box));
-    }
-}
-
-void TRTreeIndex::ReplayEntries() {
+void BoxIndex::ReplayEntries() {
     // The persisted entries reach the tree in one call. A bulk load packs the nodes
     // fuller than repeated insertion does, so the first query after a reopen answers
     // from tighter boxes as well as arriving sooner.
@@ -305,8 +233,8 @@ void TRTreeIndex::ReplayEntries() {
         memcpy(&count, segment + sizeof(idx_t), sizeof(idx_t));
 
         if (count > entries_per_segment_) {
-            throw SerializationException("TRTREE index \"%s\" holds a segment with %llu entries, at most %llu fit",
-                                         name, count, entries_per_segment_);
+            throw SerializationException("%s index \"%s\" holds a segment with %llu entries, at most %llu fit",
+                                         GetIndexType(), name, count, entries_per_segment_);
         }
 
         for (idx_t i = 0; i < count; i++) {
@@ -333,16 +261,16 @@ void TRTreeIndex::ReplayEntries() {
         return;
     }
     if (ids.size() > static_cast<idx_t>(NumericLimits<int32_t>::Maximum())) {
-        throw SerializationException("TRTREE index \"%s\" holds %llu entries, at most %d load at once",
-                                     name, ids.size(), NumericLimits<int32_t>::Maximum());
+        throw SerializationException("%s index \"%s\" holds %llu entries, at most %d load at once",
+                                     GetIndexType(), name, ids.size(), NumericLimits<int32_t>::Maximum());
     }
-    if (!TreeLoad(boxes.data(), ids.data(), static_cast<int>(ids.size()))) {
-        throw SerializationException("TRTREE index \"%s\" did not load its %llu persisted entries", name,
+    if (!tree_->Load(boxes.data(), ids.data(), static_cast<int>(ids.size()))) {
+        throw SerializationException("%s index \"%s\" did not load its %llu persisted entries", GetIndexType(), name,
                                      ids.size());
     }
 }
 
-void TRTreeIndex::RecordEntry(const void *box, row_t row_id) {
+void BoxIndex::RecordEntry(const void *box, row_t row_id) {
     if (!entry_tail_.HasMetadata() || tail_count_ == entries_per_segment_) {
         auto ptr = entry_allocator_->New();
         // The metadata byte is what distinguishes a segment pointer from the
@@ -377,7 +305,7 @@ void TRTreeIndex::RecordEntry(const void *box, row_t row_id) {
     entry_count_++;
 }
 
-IndexStorageInfo TRTreeIndex::PrepareSerialize(const case_insensitive_map_t<Value> &options) {
+IndexStorageInfo BoxIndex::PrepareSerialize(const case_insensitive_map_t<Value> &options) {
     IndexStorageInfo info(name);
     info.root = entry_head_.Get();
     info.options = options;
@@ -386,7 +314,7 @@ IndexStorageInfo TRTreeIndex::PrepareSerialize(const case_insensitive_map_t<Valu
     return info;
 }
 
-IndexStorageInfo TRTreeIndex::SerializeToDisk(QueryContext context, const case_insensitive_map_t<Value> &options) {
+IndexStorageInfo BoxIndex::SerializeToDisk(QueryContext context, const case_insensitive_map_t<Value> &options) {
     auto info = PrepareSerialize(options);
 
     // Write the segments to the database file as partial blocks.
@@ -399,7 +327,7 @@ IndexStorageInfo TRTreeIndex::SerializeToDisk(QueryContext context, const case_i
     return info;
 }
 
-IndexStorageInfo TRTreeIndex::SerializeToWAL(const case_insensitive_map_t<Value> &options) {
+IndexStorageInfo BoxIndex::SerializeToWAL(const case_insensitive_map_t<Value> &options) {
     auto info = PrepareSerialize(options);
 
     // Hand the raw buffers over to the WAL.
@@ -408,7 +336,7 @@ IndexStorageInfo TRTreeIndex::SerializeToWAL(const case_insensitive_map_t<Value>
     return info;
 }
 
-PhysicalOperator &TRTreeIndex::CreatePlan(PlanIndexInput &input) {
+PhysicalOperator &BoxIndex::CreatePlan(PlanIndexInput &input) {
     auto &create_index = input.op;
     auto &planner = input.planner;
 
@@ -430,7 +358,7 @@ PhysicalOperator &TRTreeIndex::CreatePlan(PlanIndexInput &input) {
                                                        create_index.estimated_cardinality);
     projection.children.push_back(input.table_scan);
 
-    auto &physical_create_index = planner.Make<PhysicalCreateTRTreeIndex>(
+    auto &physical_create_index = planner.Make<PhysicalCreateBoxIndex>(
         create_index.types, create_index.table, create_index.info->column_ids,
         std::move(create_index.info), std::move(create_index.unbound_expressions),
         create_index.estimated_cardinality);
@@ -440,15 +368,15 @@ PhysicalOperator &TRTreeIndex::CreatePlan(PlanIndexInput &input) {
 }
 
 //------------------------------------------------------------------------------
-// Core RTree Operations using MEOS
+// Insertion and deletion
 //------------------------------------------------------------------------------
-ErrorData TRTreeIndex::Insert(IndexLock &lock, DataChunk &data, Vector &row_ids) {
+ErrorData BoxIndex::Insert(IndexLock &lock, DataChunk &data, Vector &row_ids) {
     // Inserting and appending are the same operation for this index: both add
     // the bounding boxes of the chunk to the tree.
     return Append(lock, data, row_ids);
 }
 
-ErrorData TRTreeIndex::Append(IndexLock &lock, DataChunk &appended_data, Vector &row_identifiers) {
+ErrorData BoxIndex::Append(IndexLock &lock, DataChunk &appended_data, Vector &row_identifiers) {
     
     DataChunk expression_result;
     expression_result.Initialize(Allocator::DefaultAllocator(), logical_types);
@@ -460,9 +388,9 @@ ErrorData TRTreeIndex::Append(IndexLock &lock, DataChunk &appended_data, Vector 
     return ErrorData();
 }
 
-void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifiers) {
-    if (!rtree_) {
-        throw InternalException("RTree not initialized");
+void BoxIndex::Construct(DataChunk &expression_result, Vector &row_identifiers) {
+    if (!tree_) {
+        throw InternalException("The tree of the index is not initialized");
     }
 
     if (expression_result.size() == 0 || expression_result.ColumnCount() == 0) {
@@ -523,7 +451,7 @@ void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifier
                 memcpy(box.data(), stbox, bbox_size_);
                 meos_free(stbox);
             } else {
-                // The bounding box rtree_insert_temporal would have computed.
+                // The bounding box MEOS computes when it inserts a temporal value itself.
                 memset(box.data(), 0, bbox_size_);
                 temporal_set_bbox(temp, box.data());
             }
@@ -540,20 +468,20 @@ void TRTreeIndex::Construct(DataChunk &expression_result, Vector &row_identifier
             memcpy(bulk_boxes_.data() + offset, box.data(), bbox_size_);
             bulk_ids_.push_back(row_data[i]);
         } else {
-            TreeInsert(box.data(), row_data[i]);
+            tree_->Insert(box.data(), row_data[i]);
         }
         RecordEntry(box.data(), row_data[i]);
     }
 }
 
 
-void TRTreeIndex::BeginBulkConstruct() {
+void BoxIndex::BeginBulkConstruct() {
     bulk_construct_ = true;
     bulk_boxes_.clear();
     bulk_ids_.clear();
 }
 
-ErrorData TRTreeIndex::FinishBulkConstruct() {
+ErrorData BoxIndex::FinishBulkConstruct() {
     if (! bulk_construct_) {
         return ErrorData();
     }
@@ -563,10 +491,10 @@ ErrorData TRTreeIndex::FinishBulkConstruct() {
     }
     if (bulk_ids_.size() > static_cast<idx_t>(NumericLimits<int32_t>::Maximum())) {
         return ErrorData(StringUtil::Format(
-            "TRTREE index \"%s\" holds %llu entries, at most %d build at once", name,
+            "%s index \"%s\" holds %llu entries, at most %d build at once", GetIndexType(), name,
             bulk_ids_.size(), NumericLimits<int32_t>::Maximum()));
     }
-    const auto built = TreeLoad(bulk_boxes_.data(), bulk_ids_.data(),
+    const auto built = tree_->Load(bulk_boxes_.data(), bulk_ids_.data(),
                           static_cast<int>(bulk_ids_.size()));
     bulk_boxes_.clear();
     bulk_boxes_.shrink_to_fit();
@@ -574,25 +502,12 @@ ErrorData TRTreeIndex::FinishBulkConstruct() {
     bulk_ids_.shrink_to_fit();
     if (! built) {
         return ErrorData(StringUtil::Format(
-            "TRTREE index \"%s\" did not build from its entries", name));
+            "%s index \"%s\" did not build from its entries", GetIndexType(), name));
     }
     return ErrorData();
 }
 
-ErrorData TRTreeIndex::BulkConstruct(STBox* boxes, const row_t* row_ids, idx_t count) {
-    if (!rtree_) {
-        return ErrorData("RTree not initialized");
-    }
-
-    for (idx_t i = 0; i < count; i++) {
-        TreeInsert(&boxes[i], row_ids[i]);
-        RecordEntry(&boxes[i], row_ids[i]);
-    }
-
-    return ErrorData();
-}
-
-void TRTreeIndex::Delete(IndexLock &lock, DataChunk &entries, Vector &row_identifiers) {
+void BoxIndex::Delete(IndexLock &lock, DataChunk &entries, Vector &row_identifiers) {
     if (entries.size() == 0) {
         return;
     }
@@ -619,7 +534,7 @@ void TRTreeIndex::Delete(IndexLock &lock, DataChunk &entries, Vector &row_identi
     TombstoneEntries(removed);
 }
 
-void TRTreeIndex::TombstoneEntries(const unordered_set<row_t> &removed) {
+void BoxIndex::TombstoneEntries(const unordered_set<row_t> &removed) {
     // One pass over the chain per DELETE statement, rather than keeping a row
     // id to slot map: deletes are far rarer than searches on this index, and
     // the map would cost memory for every indexed row to speed up the rare one.
@@ -645,17 +560,17 @@ void TRTreeIndex::TombstoneEntries(const unordered_set<row_t> &removed) {
     }
 }
 //------------------------------------------------------------------------------
-// RTree Search Operations
+// Searches
 //------------------------------------------------------------------------------
-unique_ptr<IndexScanState> TRTreeIndex::InitializeScan(const void* query_blob, size_t blob_size,
+unique_ptr<IndexScanState> BoxIndex::InitializeScan(const void* query_blob, size_t blob_size,
                                                  const string &operation, bool query_on_left) const {
     const uint8_t *data = reinterpret_cast<const uint8_t*>(query_blob);
 
-    auto state = make_uniq<TRTreeIndexScanState>();
+    auto state = make_uniq<BoxIndexScanState>();
 
     IndexSearchOp search_op;
     if (!IndexSearchOpFromName(operation, bbox_type_, query_on_left, search_op)) {
-        throw InvalidInputException("Unsupported R-Tree operation: " + operation +
+        throw InvalidInputException("Unsupported " + GetIndexType() + " operation: " + operation +
                                     " for bbox_type: " + std::to_string(bbox_type_));
     }
 
@@ -689,7 +604,7 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeScan(const void* query_blob, s
         memcpy(state->query_box, data, blob_size);
     }
 
-    if (rtree_) {
+    if (tree_) {
         state->search_results = Search(state->query_box, search_op);
         state->initialized = true;
     }
@@ -699,8 +614,8 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeScan(const void* query_blob, s
     return std::move(state);
 }
 
-idx_t TRTreeIndex::Scan(IndexScanState &state, Vector &result) const {
-    auto &sstate = state.Cast<TRTreeIndexScanState>();
+idx_t BoxIndex::Scan(IndexScanState &state, Vector &result) const {
+    auto &sstate = state.Cast<BoxIndexScanState>();
     
     if (!sstate.initialized || sstate.search_results.empty()) {
         return 0;
@@ -722,8 +637,8 @@ idx_t TRTreeIndex::Scan(IndexScanState &state, Vector &result) const {
     return output_idx;
 }
 
-unique_ptr<IndexScanState> TRTreeIndex::InitializeNNScan(const void *query_blob, size_t blob_size) const {
-    auto state = make_uniq<TRTreeNNScanState>();
+unique_ptr<IndexScanState> BoxIndex::InitializeNNScan(const void *query_blob, size_t blob_size) const {
+    auto state = make_uniq<BoxIndexNNScanState>();
 
     state->query_box = malloc(blob_size);
     if (!state->query_box) {
@@ -731,20 +646,20 @@ unique_ptr<IndexScanState> TRTreeIndex::InitializeNNScan(const void *query_blob,
     }
     memcpy(state->query_box, query_blob, blob_size);
 
-    if (rtree_) {
-        state->cursor = TreeOpenCursor(state->query_box);
+    if (tree_) {
+        state->cursor = tree_->OpenCursor(state->query_box);
     }
     return std::move(state);
 }
 
-bool TRTreeIndex::NNScanNext(IndexScanState &state, row_t &row_id, double &lower_bound) const {
-    auto &nstate = state.Cast<TRTreeNNScanState>();
+bool BoxIndex::NNScanNext(IndexScanState &state, row_t &row_id, double &lower_bound) const {
+    auto &nstate = state.Cast<BoxIndexNNScanState>();
     if (!nstate.cursor) {
         return false;
     }
-    int64 id = 0;
+    int64_t id = 0;
     double distance = 0;
-    if (!rtree_nn_cursor_next(nstate.cursor, &id, &distance)) {
+    if (!nstate.cursor->Next(id, distance)) {
         return false;
     }
     row_id = static_cast<row_t>(id);
@@ -752,10 +667,10 @@ bool TRTreeIndex::NNScanNext(IndexScanState &state, row_t &row_id, double &lower
     return true;
 }
 
-vector<row_t> TRTreeIndex::Search(const void *query_box, IndexSearchOp op) const {
+vector<row_t> BoxIndex::Search(const void *query_box, IndexSearchOp op) const {
     vector<row_t> results;
     
-    if (!rtree_ || !query_box) {
+    if (!tree_ || !query_box) {
         return results;
     }
 
@@ -764,7 +679,7 @@ vector<row_t> TRTreeIndex::Search(const void *query_box, IndexSearchOp op) const
     const std::unique_ptr<MeosArray, decltype(&meos_array_destroy)> ids(
         meos_array_create(sizeof(int64)), &meos_array_destroy);
 
-    const int count = TreeSearch(op, query_box, ids.get());
+    const int count = tree_->Search(op, query_box, ids.get());
     if (count > 0) {
         results.reserve(count);
     }
@@ -778,15 +693,32 @@ vector<row_t> TRTreeIndex::Search(const void *query_box, IndexSearchOp op) const
     }
     return results;
 }
+
+void BoxIndex::ScanTable(ClientContext &context, DataTableInfo &table_info,
+                         const std::function<bool(BoxIndex &)> &callback) {
+    bool found = false;
+    for (const string type_name : {RTREE_TYPE_NAME, SPTREE_TYPE_NAME}) {
+        // Binding promotes the unbound entries of the type; the scan then visits the bound ones.
+        table_info.BindIndexes(context, type_name.c_str());
+        MobilityDuckScanIndexes(table_info.GetIndexes(), [&](Index &index) -> bool {
+            if (!index.IsBound() || index.GetIndexType() != type_name) {
+                return false;
+            }
+            found = callback(index.Cast<BoxIndex>());
+            return found;
+        });
+        if (found) {
+            return;
+        }
+    }
+}
+
 //------------------------------------------------------------------------------
 // Required BoundIndex Interface Methods
 //------------------------------------------------------------------------------
 
-void TRTreeIndex::ResetStorage(IndexLock &index_lock) {
-    if (rtree_) {
-        rtree_free(rtree_);
-        rtree_ = nullptr;
-    }
+void BoxIndex::ResetStorage(IndexLock &index_lock) {
+    tree_.reset();
     if (entry_allocator_) {
         entry_allocator_->Reset();
     }
@@ -797,39 +729,39 @@ void TRTreeIndex::ResetStorage(IndexLock &index_lock) {
     entry_count_ = 0;
 }
 
-bool TRTreeIndex::MergeIndexes(IndexLock &state, BoundIndex &other_index) {
+bool BoxIndex::MergeIndexes(IndexLock &state, BoundIndex &other_index) {
     return false;
 }
 
-void TRTreeIndex::Vacuum(IndexLock &lock) {
+void BoxIndex::Vacuum(IndexLock &lock) {
 }
 
-idx_t TRTreeIndex::GetInMemorySize(IndexLock &state) {
-    return rtree_ ? 1024 : 0;
+idx_t BoxIndex::GetInMemorySize(IndexLock &state) {
+    return tree_ ? 1024 : 0;
 }
 
-void TRTreeIndex::Verify(IndexLock &state) {}
+void BoxIndex::Verify(IndexLock &state) {}
 
-string TRTreeIndex::ToString(IndexLock &state, bool display_ascii) {
-    if (!rtree_) {
-        return "Stbox R-tree Index (not initialized)";
+string BoxIndex::ToString(IndexLock &state, bool display_ascii) {
+    if (!tree_) {
+        return GetIndexType() + " index (not initialized)";
     }
 
-    return "Stbox R-tree Index (MEOS-based)";
+    return GetIndexType() + " index (MEOS-based)";
 }
 
-void TRTreeIndex::VerifyAllocations(IndexLock &lock) {}
+void BoxIndex::VerifyAllocations(IndexLock &lock) {}
 
-void TRTreeIndex::VerifyBuffers(IndexLock &lock) {
+void BoxIndex::VerifyBuffers(IndexLock &lock) {
     entry_allocator_->VerifyBuffers();
 }
 
-string TRTreeIndex::GetConstraintViolationMessage(VerifyExistenceType verify_type, idx_t failed_index,
+string BoxIndex::GetConstraintViolationMessage(VerifyExistenceType verify_type, idx_t failed_index,
                                                DataChunk &input) {
-    return "Stbox R-tree constraint violation (interval index does not support constraints)";
+    return GetIndexType() + " constraint violation (a bounding box index does not support constraints)";
 }
 
-bool TRTreeIndex::TryMatchDistanceFunction(const unique_ptr<Expression> &expr,
+bool BoxIndex::TryMatchDistanceFunction(const unique_ptr<Expression> &expr,
                                          vector<reference<Expression>> &bindings) const {
 
     bool match_result = function_matcher->Match(*expr, bindings);
@@ -837,12 +769,12 @@ bool TRTreeIndex::TryMatchDistanceFunction(const unique_ptr<Expression> &expr,
     return match_result;
 }
 
-bool TRTreeIndex::TryMatchNearestFunction(Expression &expr,
+bool BoxIndex::TryMatchNearestFunction(Expression &expr,
                                           vector<reference<Expression>> &bindings) const {
     return nearest_matcher && nearest_matcher->Match(expr, bindings);
 }
 
-unique_ptr<ExpressionMatcher> TRTreeIndex::MakeNearestMatcher() const {
+unique_ptr<ExpressionMatcher> BoxIndex::MakeNearestMatcher() const {
     // `|=|` measures a distance to a box, and only the two box kinds below are boxes it is
     // defined against; an index over a span stores no box a distance can be taken from.
     LogicalType box_type;
@@ -855,7 +787,7 @@ unique_ptr<ExpressionMatcher> TRTreeIndex::MakeNearestMatcher() const {
     }
 
     auto matcher = make_uniq<FunctionExpressionMatcher>();
-    matcher->function = make_uniq<SpecificFunctionMatcher>(TRTreeIndexScanBindData::NN_OPERATION);
+    matcher->function = make_uniq<SpecificFunctionMatcher>(BoxIndexScanBindData::NN_OPERATION);
     matcher->expr_type = make_uniq<SpecificExpressionTypeMatcher>(ExpressionType::BOUND_FUNCTION);
     matcher->policy = SetMatcher::Policy::UNORDERED;
 
@@ -874,7 +806,7 @@ unique_ptr<ExpressionMatcher> TRTreeIndex::MakeNearestMatcher() const {
     return std::move(matcher);
 }
 
-unique_ptr<ExpressionMatcher> TRTreeIndex::MakeFunctionMatcher() const {
+unique_ptr<ExpressionMatcher> BoxIndex::MakeFunctionMatcher() const {
     unordered_set<string> supported_functions = IndexOperatorNames(bbox_type_);
 
     auto matcher = make_uniq<FunctionExpressionMatcher>();
@@ -907,15 +839,20 @@ unique_ptr<ExpressionMatcher> TRTreeIndex::MakeFunctionMatcher() const {
 // Module Registration
 //------------------------------------------------------------------------------
 
-void TRTreeModule::RegisterRTreeIndex(ExtensionLoader &loader) {
+void BoxIndexModule::RegisterIndexTypes(ExtensionLoader &loader) {
+    auto &index_types = loader.GetDatabaseInstance().config.GetIndexTypes();
 
-    IndexType index_type;
+    IndexType rtree;
+    rtree.name = BoxIndex::RTREE_TYPE_NAME;
+    rtree.create_instance = BoxIndex::CreateRTree;
+    rtree.create_plan = BoxIndex::CreatePlan;
+    index_types.RegisterIndexType(rtree);
 
-    index_type.name = TRTreeIndex::TYPE_NAME;
-    index_type.create_instance = TRTreeIndex::Create;
-    index_type.create_plan = TRTreeIndex::CreatePlan;
-
-    loader.GetDatabaseInstance().config.GetIndexTypes().RegisterIndexType(index_type);
+    IndexType sptree;
+    sptree.name = BoxIndex::SPTREE_TYPE_NAME;
+    sptree.create_instance = BoxIndex::CreateSPTree;
+    sptree.create_plan = BoxIndex::CreatePlan;
+    index_types.RegisterIndexType(sptree);
 }
 
 } 

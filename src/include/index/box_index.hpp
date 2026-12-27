@@ -37,34 +37,47 @@
 #include "duckdb/common/case_insensitive_map.hpp"
 #include "duckdb/optimizer/matcher/expression_matcher.hpp"
 #include "generated/meos_declarations.hpp"
+#include "index/box_tree.hpp"
 
 
 namespace duckdb {
 
-class TSPTreeIndex : public BoundIndex {
+//! A DuckDB index over the bounding box of one column. Its two index types, TRTREE and
+//! TSPTREE, differ in the MEOS tree that holds the boxes and in nothing else.
+class BoxIndex : public BoundIndex {
 public:
-    static constexpr const char *TYPE_NAME = "TSPTREE";
+    static constexpr const char *RTREE_TYPE_NAME = "TRTREE";
+    static constexpr const char *SPTREE_TYPE_NAME = "TSPTREE";
 
-    TSPTreeIndex(const string &name, IndexConstraintType constraint_type,
+    BoxIndex(const string &name, const string &index_type, IndexConstraintType constraint_type,
                const vector<column_t> &column_ids, TableIOManager &table_io_manager,
                const vector<unique_ptr<Expression>> &unbound_expressions,
                AttachedDatabase &db,
                const case_insensitive_map_t<Value> &options,
                const IndexStorageInfo &info);
 
-    ~TSPTreeIndex();
+    ~BoxIndex();
 
-    static unique_ptr<BoundIndex> Create(CreateIndexInput &input) {
-		auto res = make_uniq<TSPTreeIndex>(input.name, input.constraint_type, input.column_ids, input.table_io_manager,
-		                                 input.unbound_expressions, input.db, input.options, input.storage_info);
-		return std::move(res);
-	}
+    static unique_ptr<BoundIndex> CreateRTree(CreateIndexInput &input) {
+        return Create(RTREE_TYPE_NAME, input);
+    }
+    static unique_ptr<BoundIndex> CreateSPTree(CreateIndexInput &input) {
+        return Create(SPTREE_TYPE_NAME, input);
+    }
+
+    //! Binds the indexes of a table and visits those of this class, the TRTREE ones first,
+    //! until the callback answers true.
+    static void ScanTable(ClientContext &context, DataTableInfo &table_info,
+                          const std::function<bool(BoxIndex &)> &callback);
+
+    //! The name of the tree in a query plan: rtree or sptree.
+    string TreeName() const {
+        return GetIndexType() == RTREE_TYPE_NAME ? "rtree" : "sptree";
+    }
 
     static PhysicalOperator &CreatePlan(PlanIndexInput &input);
 
     ErrorData Insert(IndexLock &lock, DataChunk &data, Vector &row_ids) override;
-
-    ErrorData BulkConstruct(STBox* boxes, const row_t* row_ids, idx_t count) ;
 
     void Delete(IndexLock &lock, DataChunk &entries, Vector &row_identifiers) override;
 
@@ -116,6 +129,9 @@ public:
 
     vector<row_t> Search(const void *query_box, IndexSearchOp op) const;
 
+
+    idx_t Scan(IndexScanState &state, Vector &result) const;
+
     //! Open a nearest-neighbour scan of the index around `query_blob`. Unlike InitializeScan,
     //! which materialises every hit up front, this reads the tree incrementally: the caller
     //! stops when it has enough, and the rest of the tree is never visited.
@@ -127,9 +143,6 @@ public:
     //! recompute the distance and keep reading while `lower_bound` stays below the k-th exact
     //! distance it holds. Returns false once the index is exhausted.
     bool NNScanNext(IndexScanState &state, row_t &row_id, double &lower_bound) const;
-
-
-    idx_t Scan(IndexScanState &state, Vector &result) const;
 
     bool TryMatchDistanceFunction(const unique_ptr<Expression> &expr, vector<reference<Expression>> &bindings) const;
 
@@ -146,7 +159,13 @@ public:
 
 
 private:
-    //! The MEOS space-partitioning tree is an opaque C structure without a (de)serialization
+    static unique_ptr<BoundIndex> Create(const string &index_type, CreateIndexInput &input) {
+        return make_uniq<BoxIndex>(input.name, index_type, input.constraint_type, input.column_ids,
+                                   input.table_io_manager, input.unbound_expressions, input.db, input.options,
+                                   input.storage_info);
+    }
+
+    //! A MEOS tree is an opaque C structure without a (de)serialization
     //! API, so the index cannot be persisted node by node the way the ART is.
     //! Instead, we keep the (bounding box, row id) pairs that were fed to the tree
     //! in a chain of fixed-size segments allocated through DuckDB's own
@@ -164,12 +183,6 @@ private:
     //! Sets up the entry allocator and, if info holds a previously serialized
     //! chain, replays the entries into the (empty) MEOS tree.
     void InitEntryStorage(const IndexStorageInfo &info);
-    //! The entry points of the MEOS tree for the bounding box type of the index, which
-    //! the column type fixes: an stbox, a tbox, or a span of any base type.
-    bool TreeInsert(const void *box, row_t row_id);
-    bool TreeLoad(const void *boxes, const int64_t *ids, int count);
-    int TreeSearch(IndexSearchOp op, const void *query_box, MeosArray *ids) const;
-    SPNNCursor *TreeOpenCursor(const void *query_box) const;
     //! Appends one (bounding box, row id) pair to the segment chain.
     void RecordEntry(const void *box, row_t row_id);
     //! Re-inserts all serialized entries into the MEOS tree.
@@ -189,11 +202,7 @@ private:
     unique_ptr<ExpressionMatcher> nearest_matcher;
     unique_ptr<ExpressionMatcher> MakeNearestMatcher() const;
 
-    SPTree *sptree_;
-    //! Which space-partitioning structure the tree uses, from the `kind` create
-    //! option: quadtree divides on every dimension at once, kdtree on one
-    //! dimension per level. Both answer the same queries over the same boxes.
-    SPTreeKind kind_;
+    unique_ptr<BoxTree> tree_;
 
     MeosType bbox_type_;
     size_t bbox_size_;
@@ -225,8 +234,8 @@ private:
 
 };
 
-struct TSPTreeModule {
-	static void RegisterSPTreeIndex(ExtensionLoader &loader);
+struct BoxIndexModule {
+    static void RegisterIndexTypes(ExtensionLoader &loader);
     static void RegisterIndexScan(ExtensionLoader &loader);
     static void RegisterScanOptimizer(ExtensionLoader &loader);
     static void RegisterJoinOptimizer(ExtensionLoader &loader);

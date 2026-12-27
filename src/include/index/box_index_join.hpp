@@ -34,18 +34,18 @@
 #include "duckdb/planner/operator/logical_extension_operator.hpp"
 #include "duckdb/catalog/catalog_entry/duck_table_entry.hpp"
 
-#include "index/sptree_module.hpp"
+#include "index/box_index.hpp"
 
 namespace duckdb {
 
-//! A join whose bounding-box condition is answered by probing a TSPTREE index
+//! A join whose bounding-box condition is answered by probing the index
 //! once per row of the other side, rather than comparing every pair.
 //!
 //! The indexed side is NOT a child: it is reached through the index and a row
 //! fetch, so this carries a single child — the side supplying probe rows.
-struct LogicalSPTreeIndexJoin : public LogicalExtensionOperator {
+struct LogicalBoxIndexJoin : public LogicalExtensionOperator {
 public:
-	LogicalSPTreeIndexJoin(DuckTableEntry &index_table_p, TSPTreeIndex &index_p, idx_t probe_column_p,
+	LogicalBoxIndexJoin(DuckTableEntry &index_table_p, BoxIndex &index_p, idx_t probe_column_p,
 	                      bool probe_is_temporal_p, vector<LogicalType> index_types_p,
 	                      vector<idx_t> index_columns_p, vector<ColumnBinding> index_bindings_p)
 	    : index_table(index_table_p), index(index_p), probe_column(probe_column_p),
@@ -56,7 +56,7 @@ public:
 	//! The table the index belongs to; its rows are fetched by row id.
 	DuckTableEntry &index_table;
 	//! The index probed once per incoming row.
-	TSPTreeIndex &index;
+	BoxIndex &index;
 	//! Which column of the incoming chunk carries the query bounding box.
 	idx_t probe_column;
 	//! Whether that column holds a Temporal, whose box must be derived before
@@ -74,22 +74,22 @@ public:
 	vector<ColumnBinding> GetColumnBindings() override;
 	void ResolveTypes() override;
 	string GetExtensionName() const override {
-		return "mobilityduck_sptree_index_join";
+		return "mobilityduck_" + index.TreeName() + "_index_join";
 	}
 };
 
 //! Emits, for each incoming row, that row joined with every row of the indexed
 //! table whose bounding box satisfies the operation.
-class PhysicalSPTreeIndexJoin : public PhysicalOperator {
+class PhysicalBoxIndexJoin : public PhysicalOperator {
 public:
 	static constexpr const PhysicalOperatorType TYPE = PhysicalOperatorType::EXTENSION;
 
-	PhysicalSPTreeIndexJoin(PhysicalPlan &physical_plan, vector<LogicalType> types, DuckTableEntry &index_table,
-	                       TSPTreeIndex &index, idx_t probe_column, bool probe_is_temporal,
+	PhysicalBoxIndexJoin(PhysicalPlan &physical_plan, vector<LogicalType> types, DuckTableEntry &index_table,
+	                       BoxIndex &index, idx_t probe_column, bool probe_is_temporal,
 	                       vector<idx_t> index_columns, idx_t estimated_cardinality);
 
 	DuckTableEntry &index_table;
-	TSPTreeIndex &index;
+	BoxIndex &index;
 	idx_t probe_column;
 	bool probe_is_temporal;
 	vector<idx_t> index_columns;
@@ -104,7 +104,7 @@ public:
 		return false;
 	}
 	string GetName() const override {
-		return "MOBILITY SPTREE INDEX JOIN";
+		return "MOBILITY " + StringUtil::Upper(index.TreeName()) + " INDEX JOIN";
 	}
 };
 
