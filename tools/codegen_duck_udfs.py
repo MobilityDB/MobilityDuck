@@ -8201,11 +8201,11 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                         post=["for (auto *e : v%%d) %s(e);" % release_of(read) % k],
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
-        # a list of boxes handed over as the C array of their values (stboxarr_round), each
-        # element the bytes of one box as StboxToBlob writes them, the NULL elements left out as
+        # a list of boxes or spans handed over as the C array of their values (stboxarr_round, the
+        # periods of raster_value_series), each element the bytes StboxToBlob or SpanToBlob writes, the NULL elements left out as
         # the list of base values above leaves them out
         bacc = SQL_CONTAINER_ACC.get(t[:-2]) if t.endswith("[]") else None
-        if "*" not in elem and eb in BOX_BYVAL and bacc:
+        if "*" not in elem and (eb in BOX_BYVAL or eb == "Span") and bacc:
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s> v%d;" % (eb, k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
@@ -9052,8 +9052,36 @@ def shape_sig_call(f):
         ret = sig_call_ret(f, s, outs, {cn: e for a in args for cn, e in a["cexpr"].items()})
         if ret is None:
             continue
+        paired = sig_call_paired(f, order, args, arrays)
+        if paired:
+            args[0] = dict(args[0], pre=paired + args[0]["pre"])
         plans.append((s, order, args, bound, nb, ret))
     return plans or None
+
+def sig_call_paired(f, order, args, arrays):
+    """The lines a call reading two arrays of one length opens with (the rasters of a series and
+    their periods, raster_value_series): the elements are paired by position, so a NULL element
+    raises PostgreSQL's message for it, rather than being left out, and two lengths that differ
+    are refused, as MobilityDB's raster_series_spans refuses them. They precede every argument
+    read, so nothing is held when one raises."""
+    pairs, L = defaultdict(list), []
+    for k, nm in enumerate(order):
+        if args[k]["kind"] == "list" and nm in arrays:
+            pairs[arrays[nm]["lengthFrom"]["name"]].append(k)
+    for ks in pairs.values():
+        if len(ks) < 2:
+            continue
+        for k in ks:
+            L += ["for (idx_t j = 0; j < in%d[i].length; j++)" % k,
+                  "    if (!ch%dv.RowIsValid(in%d[i].offset + j))" % (k, k),
+                  "        throw InvalidInputException(\"null array element not allowed in "
+                  "this context\");"]
+        for k in ks[1:]:
+            L += ["if (in%d[i].length != in%d[i].length)" % (ks[0], k),
+                  "    throw InvalidInputException(\"%s: the arrays %s and %s state one element "
+                  "each per position: %%d and %%d elements\", (int) in%d[i].length, "
+                  "(int) in%d[i].length);" % (f["sqlfn"], order[ks[0]], order[k], ks[0], k)]
+    return L
 
 def sig_call_forms(f, plan):
     """[(number of arguments, {C parameter: literal} of the omitted ones)] a signature registers:

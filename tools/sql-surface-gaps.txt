@@ -34,9 +34,6 @@ aNotEqual(geography, tgeogpoint)	no DuckDB type: geography: always_ne_geo_tgeo
 aNotEqual(geography, tgeography)	no DuckDB type: geography: always_ne_geo_tgeo
 aNotEqual(tgeogpoint, geography)	no DuckDB type: geography: always_ne_tgeo_geo
 aNotEqual(tgeography, geography)	no DuckDB type: geography: always_ne_tgeo_geo
-aRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: araster_tile_value_series
-aRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: araster_value_series
-aRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: araster_value_series
 aTouches(geography, tgeogpoint)	no DuckDB type: geography: atouches_geo_tpoint
 aTouches(tgeogpoint, geography)	no DuckDB type: geography: atouches_tpoint_geo
 area(geography)	no DuckDB type: geography: geo_area
@@ -61,9 +58,6 @@ asText(geography, integer)	no DuckDB type: geography: geo_as_text
 asText(geography[])	no DuckDB type: geography[]: geoarr_as_text
 asText(geography[], integer)	no DuckDB type: geography[]: geoarr_as_text
 atGeometry(tgeogpoint, geography)	no DuckDB type: geography: tgeo_at_geom
-atRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: raster_tile_at_value_series
-atRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: raster_at_value_series
-atRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: raster_at_value_series
 atValue(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tgeo_at_value
 atValue(tgeography, geography)	no DuckDB type: geography: tgeo_at_value
 bearing(geography, geography)	no DuckDB type: geography: bearing_point_point
@@ -115,9 +109,6 @@ eNotEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_ne_geo_tgeo
 eNotEqual(geography, tgeography)	no DuckDB type: geography: ever_ne_geo_tgeo
 eNotEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
 eNotEqual(tgeography, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
-eRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: eraster_tile_value_series
-eRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: eraster_value_series
-eRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: eraster_value_series
 eTouches(geography, tgeogpoint)	no DuckDB type: geography: etouches_geo_tpoint
 eTouches(tgeogpoint, geography)	no DuckDB type: geography: etouches_tpoint_geo
 geoPoseFrames	ret:GeoPoseFrame *: geopose_frames
@@ -146,9 +137,6 @@ mergeEachNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_each_
 mergeNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_n_stboxes
 mergeQueryStboxes(geography, stbox)	no DuckDB type: geography: geo_merge_query_stboxes
 minusGeometry(tgeogpoint, geography)	no DuckDB type: geography: tgeo_minus_geom
-minusRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: raster_tile_minus_value_series
-minusRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: raster_minus_value_series
-minusRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: raster_minus_value_series
 minusValue(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tgeo_minus_value
 minusValue(tgeography, geography)	no DuckDB type: geography: tgeo_minus_value
 nearestApproachDistance(geography, stbox)	no DuckDB type: geography: nad_stbox_geo
@@ -183,9 +171,6 @@ perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
-rasterTileValue(tgeompoint, raquet[], tstzspan[])	arg:Raquet **: raster_tile_value_series
-rasterValue(tgeompoint, raster[], tstzspan[])	arg:Raster **: raster_value_series
-rasterValue(tgeompoint, raster[], tstzspan[], integer)	arg:Raster **: raster_value_series
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
 s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split

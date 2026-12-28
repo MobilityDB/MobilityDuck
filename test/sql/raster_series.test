@@ -1,0 +1,135 @@
+# name: test/sql/raster_series.test
+# description: The reads of a trip over a series of rasters or of raster tiles, each valid over the
+#              period at its position, with MobilityDB's regression answers.
+# group: [sql]
+
+require mobilityduck
+
+# the raster valid until 06:00 holds 10 and 20, the one valid after it 30 and 40, and the trip
+# crosses into the second pixel at 12:00
+statement ok
+CREATE TABLE series AS SELECT tgeompoint 'SRID=4326;[Point(0.5 0.5)@2001-01-01, Point(1.5 0.5)@2001-01-02]' AS t, setValues(addBand(makeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 4326), 1, '8BUI', 0), 1, 1, 1, [[10, 20]]) AS a, setValues(addBand(makeEmptyRaster(2, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 4326), 1, '8BUI', 0), 1, 1, 1, [[30, 40]]) AS b, [tstzspan '[2001-01-01, 2001-01-01 06:00)', tstzspan '[2001-01-01 06:00, 2001-01-02]'] AS p;
+
+statement ok
+CREATE TABLE tiles AS SELECT tgeompoint 'SRID=4326;[Point(-90 45)@2001-01-01, Point(-10 45)@2001-01-02]' AS tp,
+  raquet(from_hex('0a0a0a0a'), 2, 2, quadbinTileToCell(0, 0, 1), 'uint8') AS w10,
+  raquet(from_hex('1e1e1e1e'), 2, 2, quadbinTileToCell(0, 0, 1), 'uint8') AS w30, [tstzspan '[2001-01-01, 2001-01-01 06:00)', tstzspan '[2001-01-01 06:00, 2001-01-02]'] AS p;
+
+# ── a series of rasters ─────────────────────────────────────────────────────
+
+query I
+SELECT asText(rasterValue(t, [a, b], p)) FROM series;
+----
+Interp=Step;[10@2001-01-01 00:00:00+01, 30@2001-01-01 06:00:00+01, 40@2001-01-01 12:00:00+01, 40@2001-01-02 00:00:00+01]
+
+query I
+SELECT asText(rasterValue(t, [a, b], p, 1)) FROM series;
+----
+Interp=Step;[10@2001-01-01 00:00:00+01, 30@2001-01-01 06:00:00+01, 40@2001-01-01 12:00:00+01, 40@2001-01-02 00:00:00+01]
+
+query I
+SELECT asText(rasterValue(t, [b, a], [p[2], p[1]])) FROM series;
+----
+Interp=Step;[10@2001-01-01 00:00:00+01, 30@2001-01-01 06:00:00+01, 40@2001-01-01 12:00:00+01, 40@2001-01-02 00:00:00+01]
+
+query I
+SELECT asText(rasterValue(t, [a, b], [p[1], tstzspan '[2001-01-01 18:00, 2001-01-02]'])) FROM series;
+----
+Interp=Step;{[10@2001-01-01 00:00:00+01, 10@2001-01-01 06:00:00+01), [40@2001-01-01 18:00:00+01, 40@2001-01-02 00:00:00+01]}
+
+query I
+SELECT asText(atRasterValue(t, [a, b], p, floatspan '[25, 35]')) FROM series;
+----
+{[POINT(0.75 0.5)@2001-01-01 06:00:00+01, POINT(1 0.5)@2001-01-01 12:00:00+01)}
+
+query I
+SELECT asText(minusRasterValue(t, [a, b], p, floatspan '[25, 35]')) FROM series;
+----
+{[POINT(0.5 0.5)@2001-01-01 00:00:00+01, POINT(0.75 0.5)@2001-01-01 06:00:00+01), [POINT(1 0.5)@2001-01-01 12:00:00+01, POINT(1.5 0.5)@2001-01-02 00:00:00+01]}
+
+query III
+SELECT eRasterValue(t, [a, b], p, floatspan '[35, 45]'), aRasterValue(t, [a, b], p, floatspan '[0, 45]'), aRasterValue(t, [a, b], p, floatspan '[0, 35]') FROM series;
+----
+true	true	false
+
+query I
+SELECT asText(atRasterValue(t, [a, b], p, floatspan '[25, 35]', 1)) FROM series;
+----
+{[POINT(0.75 0.5)@2001-01-01 06:00:00+01, POINT(1 0.5)@2001-01-01 12:00:00+01)}
+
+query I
+SELECT asText(minusRasterValue(t, [a, b], p, floatspan '[25, 35]', 1)) FROM series;
+----
+{[POINT(0.5 0.5)@2001-01-01 00:00:00+01, POINT(0.75 0.5)@2001-01-01 06:00:00+01), [POINT(1 0.5)@2001-01-01 12:00:00+01, POINT(1.5 0.5)@2001-01-02 00:00:00+01]}
+
+query III
+SELECT eRasterValue(t, [a, b], p, floatspan '[35, 45]', 1), aRasterValue(t, [a, b], p, floatspan '[0, 45]', 1), aRasterValue(t, [a, b], p, floatspan '[0, 35]', 1) FROM series;
+----
+true	true	false
+
+# one raster given twice over one period is read once
+
+query I
+SELECT asText(rasterValue(t, [a, a], [tstzspan '[2001-01-01, 2001-01-02]', tstzspan '[2001-01-01, 2001-01-02]'])) = asText(rasterValue(t, a)) FROM series;
+----
+true
+
+statement error
+SELECT rasterValue(t, [a, b], [tstzspan '[2001-01-01, 2001-01-02]', tstzspan '[2001-01-01, 2001-01-02]']) FROM series;
+----
+Two rasters of one place valid over one period of a raster series read different values at one time
+
+statement error
+SELECT rasterValue(t, [a, a], [tstzspan '[2001-01-01, 2001-01-01 12:00]', tstzspan '[2001-01-01 06:00, 2001-01-02]']) FROM series;
+----
+The validity periods of a raster series overlap
+
+# the rasters and the periods are paired by position: neither a length apart nor a NULL element
+# shifts a pair
+
+statement error
+SELECT rasterValue(t, [a, b], [tstzspan '[2001-01-01, 2001-01-02]']) FROM series;
+----
+rasterValue: the arrays rasts and spans state one element each per position: 2 and 1 elements
+
+statement error
+SELECT rasterValue(t, [NULL, b], p) FROM series;
+----
+null array element not allowed in this context
+
+statement error
+SELECT rasterValue(t, [a, b], [p[1], NULL]) FROM series;
+----
+null array element not allowed in this context
+
+query I
+SELECT rasterValue(t, [a, b], NULL) IS NULL FROM series;
+----
+true
+
+# ── a series of raster tiles ────────────────────────────────────────────────
+
+query I
+SELECT asText(rasterTileValue(tp, [w10, w30], p)) FROM tiles;
+----
+Interp=Step;[10@2001-01-01 00:00:00+01, 30@2001-01-01 06:00:00+01, 30@2001-01-02 00:00:00+01]
+
+query I
+SELECT asText(atRasterValue(tp, [w10, w30], p, floatspan '[25, 35]')) FROM tiles;
+----
+{[POINT(-70 45)@2001-01-01 06:00:00+01, POINT(-10 45)@2001-01-02 00:00:00+01]}
+
+query I
+SELECT asText(minusRasterValue(tp, [w10, w30], p, floatspan '[25, 35]')) FROM tiles;
+----
+{[POINT(-90 45)@2001-01-01 00:00:00+01, POINT(-70 45)@2001-01-01 06:00:00+01)}
+
+query II
+SELECT eRasterValue(tp, [w10, w30], p, floatspan '[0, 15]'), aRasterValue(tp, [w10, w30], p, floatspan '[0, 15]') FROM tiles;
+----
+true	false
+
+statement error
+SELECT rasterTileValue(tp, [w10], p) FROM tiles;
+----
+rasterTileValue: the arrays rqarr and spans state one element each per position: 1 and 2 elements
