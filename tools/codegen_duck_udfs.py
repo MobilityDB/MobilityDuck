@@ -5993,7 +5993,7 @@ SQL_CONTAINER_ACC = {
 }
 # The boxes a C array holds by value (const STBox *boxarr), each the fixed-size bytes its
 # blob is, as StboxToBlob and TboxToBlob write one
-BOX_BYVAL = {"STBox", "TBox"}
+BOX_BYVAL = {"STBox", "TBox", "TPCBox"}
 # The set a temporal value answers its values as (getValues=temporal_valueset over every temporal
 # type, valueSet over the temporal numbers) resolves as #declared_element_pairs resolves a declared
 # set: through SET_SIG_ACC, and the spatial sets through the types their own unit registers
@@ -6660,6 +6660,11 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   # and of the cell sets, whose valueN hands its cell back through an out-parameter
                   # (#shape_cont_outparam), the start and end values reaching #shape_static_cell
                   "meos_quadbin_set_accessor", "meos_h3_set_accessor", "meos_s2cell_set_accessor",
+                  # the operations over the elements of a jsonb set, the boxes of a temporal point
+                  # cloud and the poses of a pose chain, among them the arrays MEOS writes the
+                  # length of (#sig_call_counted)
+                  "meos_json_set_json", "meos_pointcloud_bbox_split",
+                  "meos_posechain_base_accessor",
                   # and their text input: <family>setFromText and FromEWKT (#container_from_text)
                   "meos_cbuffer_set_inout", "meos_json_set_inout", "meos_npoint_set_inout",
                   "meos_pointcloud_set_inout", "meos_pose_set_inout", "meos_posechain_set_inout",
@@ -8495,11 +8500,12 @@ def sig_call_mapped(f, s, outs, cexpr):
 
 def sig_call_counted(f, s, outs, cexpr):
     """(DuckDB type, C++ type of the result vector, the call and result lines, out-parameter
-    expressions) for a signature answering a SQL array of integers or of geometries from the C
-    array the function returns, its length written through the one out-parameter
-    `arrayReturn.lengthFrom` names, the sibling of #sig_call_mapped for a length MEOS writes back:
-    the number of the cluster of each geometry (clusterKMeans, clusterDBSCAN) or one collection
-    per cluster (clusterIntersecting, clusterWithin). An element equal to the `nullElement` its
+    expressions) for a signature answering a SQL array from the C array the function returns, its
+    length written through the one out-parameter `arrayReturn.lengthFrom` names, the sibling of
+    #sig_call_mapped for a length MEOS writes back: the number of the cluster of each geometry
+    (clusterKMeans, clusterDBSCAN), one collection per cluster (clusterIntersecting,
+    clusterWithin), a boolean per element of a set (jsonbsetExists), a box held by value as the
+    bytes of one (tpcboxes) or a base value written by its {Base}ToBlob (poses). An element equal to the `nullElement` its
     `arrayShape` states is NULL, as clusterDBSCAN answers a noise point; an unsigned element is
     read as an integer only where that value is stated, since MEOS marks a missing one with the
     greatest uint32_t. An empty list answers NULL without the call, as MobilityDB's wrappers answer
@@ -8512,10 +8518,11 @@ def sig_call_counted(f, s, outs, cexpr):
     lens = [a["lengthFrom"]["name"] for a in shp.get("inputArrays") or []
             if (a.get("lengthFrom") or {}).get("kind") == "param"]
     if (not lf or [p["name"] for p in outs] != [lf] or set(layout) - {"nullElement"}
-            or len(lens) != 1 or lens[0] not in cexpr):
+            or any(n not in cexpr for n in lens)):
         return None
     elem = norm((ar.get("element") or {}).get("canonical") or "")
     rn, marker = norm(f["returnType"]["canonical"]), layout.get("nullElement")
+    sqle = s["ret"][:-2] if (s.get("ret") or "").endswith("[]") else None
     if (base(elem) in ("int32_t", "uint32_t") and "*" not in elem and s.get("ret") == "integer[]"
             and (base(elem) == "int32_t" or marker is not None)):
         dt = "LogicalType::INTEGER"
@@ -8524,7 +8531,20 @@ def sig_call_counted(f, s, outs, cexpr):
                    "    else FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);"]
                   if marker is not None else
                   ["    FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);"])
-    elif rn == "GSERIALIZED **" and s.get("ret") == "geometry[]" and marker is None:
+    elif marker is not None:
+        return None
+    elif elem == "bool" and s.get("ret") == "boolean[]":
+        dt = "LogicalType::BOOLEAN"
+        writes = ["    FlatVector::GetData<bool>(ent)[off + j] = r[j];"]
+    elif elem in BOX_BYVAL and rn == elem + " *" and SQL_CONTAINER_ACC.get(sqle):
+        dt = SQL_CONTAINER_ACC[sqle]
+        writes = ["    FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob("
+                  "ent, (const char *) &r[j], sizeof(%s));" % elem]
+    elif rn.endswith("**") and set_elem(sqle, elem):
+        dt, writer = set_elem(sqle, elem)
+        writes = ["    if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = %s(ent, r[j]);" % writer,
+                  "    else FlatVector::SetNull(ent, off + j, true);"]
+    elif rn == "GSERIALIZED **" and s.get("ret") == "geometry[]":
         dt = "MobilityDuckGeometryType()"
         writes = ["    FlatVector::GetData<string_t>(ent)[off + j] = "
                   "GSerializedToGeometry(r[j], state, ent);",
@@ -8532,7 +8552,8 @@ def sig_call_counted(f, s, outs, cexpr):
     else:
         return None
     rcall = ["int cnt = 0;",
-             "%s r = %s > 0 ? CALL : NULL;" % (rn, cexpr[lens[0]])]
+             "%s r = %s;" % (rn, "%s > 0 ? CALL : NULL" % " && ".join(cexpr[n] for n in lens)
+                             if lens else "CALL")]
     rwrite = (["if (!r) { outv.SetInvalid(i); continue; }",
                "const idx_t off = ListVector::GetListSize(result);",
                "ListVector::Reserve(result, off + cnt);",
@@ -11811,9 +11832,10 @@ def main():
             # exclude it from the coverage check (covered-by-construction, generalizes to any group).
             # A type I/O name (intset_recv, intset_send) is PostgreSQL's type support, which this
             # surface never registers, as #supported drops it; the function's other signatures
-            # (intsetFromBinary, asBinary) are what the shapes emit.
+            # (intsetFromBinary, asBinary) are what the shapes emit. A step of an aggregate
+            # (setUnionTransition) is reached through its aggregate (#is_aggregate_support).
             if (f.get("group") in RETIRED_GROUPS) and f.get("sqlfn") and not f.get("sqlfnBackingOnly") \
-                    and not type_support_name(f["sqlfn"]):
+                    and not type_support_name(f["sqlfn"]) and not is_aggregate_support(f):
                 retired_sqlfns[f["group"]].add(f["sqlfn"])
         uncovered = [(g, nm) for g, nms in retired_sqlfns.items() for nm in sorted(nms)
                      if emitted.get(nm, 0) == 0 and nm not in RETIRE_UNCOVERED_OK]

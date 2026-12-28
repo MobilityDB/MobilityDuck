@@ -2157,6 +2157,96 @@ static void Gen_textset_to_jsonbset(DataChunk &args, ExpressionState &, Vector &
 
 
 // ===== @ingroup meos_json_set_json =====
+static void Gen_jsonbset_array_element(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_array_element(x0, in1[i], nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_array_element_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_array_element(x0, in1[i], nullhandletype_from_string("use_json_null"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_array_element_text(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_array_element_text(x0, in1[i], nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_array_element_text_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_array_element_text(x0, in1[i], nullhandletype_from_string("use_json_null"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_jsonbset_delete_array(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &lst = args.data[1]; lst.Flatten(args.size());
@@ -2248,6 +2338,186 @@ static void Gen_jsonbset_set_v1(DataChunk &args, ExpressionState &, Vector &resu
             return SetToBlobN(result, r, mask, idx);
         }();
     }
+}
+
+static void Gen_jsonbset_to_intset(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_intset(x0, in1[i].GetString().c_str(), nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_intset_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_intset(x0, in1[i].GetString().c_str(), nullhandletype_from_string("raise_exception"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_bigintset(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_bigintset(x0, in1[i].GetString().c_str(), nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_bigintset_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_bigintset(x0, in1[i].GetString().c_str(), nullhandletype_from_string("raise_exception"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_floatset(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_floatset(x0, in1[i].GetString().c_str(), nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_floatset_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_floatset(x0, in1[i].GetString().c_str(), nullhandletype_from_string("raise_exception"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_textset_key(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_textset_key(x0, in1[i].GetString().c_str(), nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_to_textset_key_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        Set *x0 = BlobToSet(in0[i]);
+        Set *r = jsonbset_to_textset_key(x0, in1[i].GetString().c_str(), nullhandletype_from_string("raise_exception"));
+        free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 static void Gen_jsonbset_delete_path(DataChunk &args, ExpressionState &, Vector &result) {
@@ -2463,6 +2733,925 @@ static void Gen_jsonbset_insert_v1(DataChunk &args, ExpressionState &, Vector &r
             return SetToBlobN(result, r, mask, idx);
         }();
     }
+}
+
+static void Gen_concat_jsonb_jsonbset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Jsonb *p0 = BlobToJsonb(a0);
+            Set *p1 = BlobToSet(a1);
+            Set * r = concat_jsonb_jsonbset(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_concat_jsonbset_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            Jsonb *p1 = BlobToJsonb(a1);
+            Set * r = concat_jsonbset_jsonb(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_contained_jsonb_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1) -> bool {
+            Jsonb *p0 = BlobToJsonb(a0);
+            Set *p1 = BlobToSet(a1);
+            bool r = contained_jsonb_set(p0, p1);
+            free(p0); free(p1); 
+            return (bool) r;
+        });
+}
+
+static void Gen_intersection_jsonb_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Jsonb *p0 = BlobToJsonb(a0);
+            Set *p1 = BlobToSet(a1);
+            Set * r = intersection_jsonb_set(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_intersection_set_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            Jsonb *p1 = BlobToJsonb(a1);
+            Set * r = intersection_set_jsonb(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_minus_jsonb_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Jsonb *p0 = BlobToJsonb(a0);
+            Set *p1 = BlobToSet(a1);
+            Set * r = minus_jsonb_set(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_minus_set_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            Jsonb *p1 = BlobToJsonb(a1);
+            Set * r = minus_set_jsonb(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_union_jsonb_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Jsonb *p0 = BlobToJsonb(a0);
+            Set *p1 = BlobToSet(a1);
+            Set * r = union_jsonb_set(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_union_set_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            Jsonb *p1 = BlobToJsonb(a1);
+            Set * r = union_set_jsonb(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_jsonbset_object_field(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        Set *r = jsonbset_object_field(p0, p1, nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_object_field_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        Set *r = jsonbset_object_field(p0, p1, nullhandletype_from_string("use_json_null"));
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_object_field_text(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        Set *r = jsonbset_object_field_text(p0, p1, nullhandletype_from_string(in2[i].GetString().c_str()));
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_object_field_text_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        Set *r = jsonbset_object_field_text(p0, p1, nullhandletype_from_string("use_json_null"));
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_exists(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        int cnt = 0;
+        bool * r = jsonbset_exists(p0, p1, &cnt);
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_exists_array(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        int ne1 = 0;
+        text **v1 = ListToTextArr(ch1, in1[i], &ne1);
+        int cnt = 0;
+        bool * r = (int) ne1 > 0 ? jsonbset_exists_array(p0, v1, (int) ne1, true, &cnt) : NULL;
+        free(p0);
+        FreeTextArr(v1, ne1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_exists_array_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        int ne1 = 0;
+        text **v1 = ListToTextArr(ch1, in1[i], &ne1);
+        int cnt = 0;
+        bool * r = (int) ne1 > 0 ? jsonbset_exists_array(p0, v1, (int) ne1, false, &cnt) : NULL;
+        free(p0);
+        FreeTextArr(v1, ne1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_set_lax(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const bool n2 = !FlatVector::Validity(args.data[2]).RowIsValid(i);
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        int ne1 = 0;
+        text **v1 = ListToTextArr(ch1, in1[i], &ne1);
+        Jsonb *p2 = n2 ? nullptr : BlobToJsonb(in2[i]);
+        text *p4 = MakeText(in4[i]);
+        Set *r = jsonbset_set_lax(p0, v1, (int) ne1, (n2 ? nullptr : p2), in3[i], p4);
+        free(p0);
+        FreeTextArr(v1, ne1);
+        free(p2);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_set_lax_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const bool n2 = !FlatVector::Validity(args.data[2]).RowIsValid(i);
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        int ne1 = 0;
+        text **v1 = ListToTextArr(ch1, in1[i], &ne1);
+        Jsonb *p2 = n2 ? nullptr : BlobToJsonb(in2[i]);
+        Set *r = jsonbset_set_lax(p0, v1, (int) ne1, (n2 ? nullptr : p2), in3[i], MeosTextLiteral("use_json_null"));
+        free(p0);
+        FreeTextArr(v1, ne1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_set_lax_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const bool n2 = !FlatVector::Validity(args.data[2]).RowIsValid(i);
+        Set *p0 = BlobToSet(in0[i]);
+        int ne1 = 0;
+        text **v1 = ListToTextArr(ch1, in1[i], &ne1);
+        Jsonb *p2 = n2 ? nullptr : BlobToJsonb(in2[i]);
+        Set *r = jsonbset_set_lax(p0, v1, (int) ne1, (n2 ? nullptr : p2), true, MeosTextLiteral("use_json_null"));
+        free(p0);
+        FreeTextArr(v1, ne1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_exists(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists(p0, p1, p2, in3[i], false, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_exists_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists(p0, p1, p2, false, false, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_exists_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists(p0, p1, p2, in3[i], true, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_exists_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists(p0, p1, p2, false, true, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match(p0, p1, p2, in3[i], false, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match(p0, p1, p2, false, false, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match(p0, p1, p2, in3[i], true, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match(p0, p1, p2, false, true, &cnt);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_array(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_array(p0, p1, p2, in3[i], false);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_array_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_array(p0, p1, p2, false, false);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_array_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_array(p0, p1, p2, in3[i], true);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_array_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_array(p0, p1, p2, false, true);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_first(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_first(p0, p1, p2, in3[i], false);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_first_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_first(p0, p1, p2, false, false);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_first_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_first(p0, p1, p2, in3[i], true);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_first_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        Jsonb *p2 = BlobToJsonb(in2[i]);
+        Set *r = jsonbset_path_query_first(p0, p1, p2, false, true);
+        free(p0);
+        free(p1);
+        free(p2);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_set_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Jsonb *p1 = BlobToJsonb(in1[i]);
+        bool r = contains_set_jsonb(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 static void Gen_jsonbset_array_length(DataChunk &args, ExpressionState &, Vector &result) {
@@ -3504,6 +4693,237 @@ static void Gen_same_rid_tnpoint_bigintset(DataChunk &args, ExpressionState &, V
             free(t); free(cc);
             return r;
         });
+}
+
+
+// ===== @ingroup meos_pointcloud_bbox_split =====
+static void Gen_tpointcloud_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    auto &in_vec = args.data[0];
+    idx_t row_count = args.size();
+    in_vec.Flatten(row_count);
+    auto &result_validity = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < row_count; ++i) {
+        if (in_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
+        Temporal *in = BlobToTemporal(blob);
+        int count = 0;
+        TPCBox * arr = tpointcloud_tpcboxes(in, &count);
+        free(in);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TPCBox)); }
+            off += n;
+        }
+        if (arr) meos_free(arr);
+        result_validity.SetValid(i);
+    }
+}
+
+static void Gen_tpointcloud_split_n_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    auto &in_vec = args.data[0];
+    idx_t row_count = args.size();
+    in_vec.Flatten(row_count);
+    auto &n_vec = args.data[1];
+    n_vec.Flatten(row_count);
+    auto &result_validity = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < row_count; ++i) {
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
+        Temporal *in = BlobToTemporal(blob);
+        int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
+        int count = 0;
+        TPCBox * arr = tpointcloud_split_n_tpcboxes(in, n_arg, &count);
+        free(in);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TPCBox)); }
+            off += n;
+        }
+        if (arr) meos_free(arr);
+        result_validity.SetValid(i);
+    }
+}
+
+static void Gen_tpointcloud_split_each_n_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    auto &in_vec = args.data[0];
+    idx_t row_count = args.size();
+    in_vec.Flatten(row_count);
+    auto &n_vec = args.data[1];
+    n_vec.Flatten(row_count);
+    auto &result_validity = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < row_count; ++i) {
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
+        Temporal *in = BlobToTemporal(blob);
+        int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
+        int count = 0;
+        TPCBox * arr = tpointcloud_split_each_n_tpcboxes(in, n_arg, &count);
+        free(in);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TPCBox)); }
+            off += n;
+        }
+        if (arr) meos_free(arr);
+        result_validity.SetValid(i);
+    }
+}
+
+static void Gen_tpointcloud_merge_n_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    auto &in_vec = args.data[0];
+    idx_t row_count = args.size();
+    in_vec.Flatten(row_count);
+    auto &n_vec = args.data[1];
+    n_vec.Flatten(row_count);
+    auto &result_validity = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < row_count; ++i) {
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
+        Temporal *in = BlobToTemporal(blob);
+        int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
+        int count = 0;
+        TPCBox * arr = tpointcloud_merge_n_tpcboxes(in, n_arg, &count);
+        free(in);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TPCBox)); }
+            off += n;
+        }
+        if (arr) meos_free(arr);
+        result_validity.SetValid(i);
+    }
+}
+
+static void Gen_tpointcloud_merge_each_n_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    auto &in_vec = args.data[0];
+    idx_t row_count = args.size();
+    in_vec.Flatten(row_count);
+    auto &n_vec = args.data[1];
+    n_vec.Flatten(row_count);
+    auto &result_validity = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < row_count; ++i) {
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
+        Temporal *in = BlobToTemporal(blob);
+        int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
+        int count = 0;
+        TPCBox * arr = tpointcloud_merge_each_n_tpcboxes(in, n_arg, &count);
+        free(in);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(TPCBox)); }
+            off += n;
+        }
+        if (arr) meos_free(arr);
+        result_validity.SetValid(i);
+    }
+}
+
+static void Gen_tpointcloud_merge_query_tpcboxes(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        int cnt = 0;
+        TPCBox * r = tpointcloud_merge_query_tpcboxes(p0, p1, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(TPCBox));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpointcloud_merge_query_tpcboxes_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        int cnt = 0;
+        TPCBox * r = tpointcloud_merge_query_tpcboxes(p0, p1, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(TPCBox));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -7191,10 +8611,23 @@ void RegisterGenerated_meos_json_set_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_json_set_json(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayElement", {SetTypes::jsonbset(), LogicalType::INTEGER, LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_array_element));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayElement", {SetTypes::jsonbset(), LogicalType::INTEGER}, SetTypes::jsonbset(), Gen_jsonbset_array_element_d));
+    RegisterMeosFunction(loader, ScalarFunction("->", {SetTypes::jsonbset(), LogicalType::INTEGER}, SetTypes::jsonbset(), Gen_jsonbset_array_element_d));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayElementText", {SetTypes::jsonbset(), LogicalType::INTEGER, LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_array_element_text));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayElementText", {SetTypes::jsonbset(), LogicalType::INTEGER}, SetTypes::textset(), Gen_jsonbset_array_element_text_d));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetDeleteArray", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, SetTypes::jsonbset(), Gen_jsonbset_delete_array));
     RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, SetTypes::jsonbset(), Gen_jsonbset_delete_array));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetSet", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_set_v1));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetSet", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_set));
+    RegisterMeosFunction(loader, ScalarFunction("intset", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::intset(), Gen_jsonbset_to_intset));
+    RegisterMeosFunction(loader, ScalarFunction("intset", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::intset(), Gen_jsonbset_to_intset_d));
+    RegisterMeosFunction(loader, ScalarFunction("bigintset", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::bigintset(), Gen_jsonbset_to_bigintset));
+    RegisterMeosFunction(loader, ScalarFunction("bigintset", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::bigintset(), Gen_jsonbset_to_bigintset_d));
+    RegisterMeosFunction(loader, ScalarFunction("floatset", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::floatset(), Gen_jsonbset_to_floatset));
+    RegisterMeosFunction(loader, ScalarFunction("floatset", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::floatset(), Gen_jsonbset_to_floatset_d));
+    RegisterMeosFunction(loader, ScalarFunction("textset", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_to_textset_key));
+    RegisterMeosFunction(loader, ScalarFunction("textset", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_to_textset_key_d));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetDeletePath", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, SetTypes::jsonbset(), Gen_jsonbset_delete_path));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetExtractPath", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, SetTypes::jsonbset(), Gen_jsonbset_extract_path_v1));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetExtractPath", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_extract_path));
@@ -7202,6 +8635,54 @@ void RegisterGenerated_meos_json_set_json(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetExtractPathText", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_extract_path_text));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetInsert", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_insert_v1));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetInsert", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_insert));
+    RegisterMeosFunction(loader, ScalarFunction("setConcat", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_concat_jsonb_jsonbset));
+    RegisterMeosFunction(loader, ScalarFunction("||", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_concat_jsonb_jsonbset));
+    RegisterMeosFunction(loader, ScalarFunction("setConcat", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_concat_jsonbset_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("||", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_concat_jsonbset_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("setContained", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, LogicalType::BOOLEAN, Gen_contained_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, LogicalType::BOOLEAN, Gen_contained_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_intersection_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("*", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_intersection_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_intersection_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_intersection_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_minus_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("-", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_minus_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_minus_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_minus_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_union_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("+", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_union_jsonb_set));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_union_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_union_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetObjectField", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_object_field));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetObjectField", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_object_field_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetObjectFieldText", {SetTypes::jsonbset(), LogicalType::VARCHAR, LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_object_field_text));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetObjectFieldText", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_object_field_text_v1));
+    RegisterMeosFunction(loader, ScalarFunction("->>", {SetTypes::jsonbset(), LogicalType::VARCHAR}, SetTypes::textset(), Gen_jsonbset_object_field_text_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetExists", {SetTypes::jsonbset(), LogicalType::VARCHAR}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_exists));
+    RegisterMeosFunction(loader, ScalarFunction("?", {SetTypes::jsonbset(), LogicalType::VARCHAR}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_exists));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetExistsAny", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_exists_array));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetExistsAll", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR)}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_exists_array_v1));
+    { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN, LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_set_lax); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_set_lax_v1); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_set_lax_v2); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v3));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v3));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v3));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setContains", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contains_set_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contains_set_jsonb));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayLength", {SetTypes::jsonbset()}, SetTypes::intset(), Gen_jsonbset_array_length));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetDeleteIndex", {SetTypes::jsonbset(), LogicalType::INTEGER}, SetTypes::jsonbset(), Gen_jsonbset_delete_index));
     RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::jsonbset(), LogicalType::INTEGER}, SetTypes::jsonbset(), Gen_jsonbset_delete_index));
@@ -7298,6 +8779,21 @@ void RegisterGenerated_meos_npoint_route(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("@=", {SetTypes::bigintset(), NpointTypes::tnpoint()}, LogicalType::BOOLEAN, Gen_same_rid_bigintset_tnpoint));
     RegisterMeosFunction(loader, ScalarFunction("sameRid", {NpointTypes::tnpoint(), SetTypes::bigintset()}, LogicalType::BOOLEAN, Gen_same_rid_tnpoint_bigintset));
     RegisterMeosFunction(loader, ScalarFunction("@=", {NpointTypes::tnpoint(), SetTypes::bigintset()}, LogicalType::BOOLEAN, Gen_same_rid_tnpoint_bigintset));
+}
+
+void RegisterGenerated_meos_pointcloud_bbox_split(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxes", {TPcpointTypes::tpcpoint()}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxes", {TPcpatchTypes::tpcpatch()}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("splitNTpcboxes", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_split_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("splitNTpcboxes", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_split_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("splitEachNTpcboxes", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_split_each_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("splitEachNTpcboxes", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_split_each_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeNTpcboxes", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeNTpcboxes", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeEachNTpcboxes", {TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_each_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeEachNTpcboxes", {TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_each_n_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeQueryTpcboxes", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox()}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_query_tpcboxes));
+    RegisterMeosFunction(loader, ScalarFunction("mergeQueryTpcboxes", {TPcpatchTypes::tpcpatch(), TpcboxType::tpcbox()}, LogicalType::LIST(TpcboxType::tpcbox()), Gen_tpointcloud_merge_query_tpcboxes_v1));
 }
 
 void RegisterGenerated_meos_pointcloud_set_inout(ExtensionLoader &loader) {
