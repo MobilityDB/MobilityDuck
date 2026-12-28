@@ -33,9 +33,11 @@ writes it, and how MobilityDuck meets each part of it.
 
 1. **A binding binds every catalog function of an enabled family.** MobilityDuck is its SQL layer
    alone, so every public catalog function with a SQL name is registered, by a generated unit or by
-   hand, or is listed in `tools/sql-surface-gaps.txt` with the reason the generator gives for it. Each
-   generation checks the registrations against the catalog: a name missing from the ledger fails it,
-   and so does a name the ledger lists that a registration reaches. An aggregate is reached under its
+   hand, or is listed in `tools/sql-surface-gaps.txt` with the reason the generator gives for it. Under
+   a name a registration reaches, so is each signature, and each shorter call its trailing defaults
+   allow, that no registration answers: `tpcbox(tpcpoint)` beside `tpcbox(text)`. Each generation
+   checks the registrations against the catalog: a call missing from the ledger fails it, and so does
+   a call the ledger lists that a registration answers. An aggregate is reached under its
    own name, its transition, combine, final, serialize and deserialize functions being its plumbing.
    The libmeos the port builds enables every family (`-DALL=ON`).
 2. **A binding has two layers.** MobilityDuck has no low-level layer of its own: its SQL surface is

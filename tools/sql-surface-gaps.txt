@@ -1,34 +1,359 @@
-# The public SQL functions of the catalog no MobilityDuck registration reaches, one per
-# line, name<TAB>reason: the reason #supported gives for each MEOS function under the
-# name, or `not emitted` where it gives none and no shape emits it, then those
-# functions. Written by codegen_duck_udfs.py --rebaseline-gaps; a name missing from it
-# fails the generation, and so does a name it lists that a registration reaches.
+# The calls of the public SQL functions of the catalog no MobilityDuck registration answers.
+# A line is name<TAB>reason for a function no registration reaches, and name(arguments)<TAB>reason
+# for a signature, or a shorter call its trailing defaults allow, that none answers though one
+# reaches the name. The reason is the argument DuckDB has no type for, the one #supported gives
+# for the MEOS function, or `not emitted` where no shape emits it, then the MEOS function.
+# Written by codegen_duck_udfs.py --rebaseline-gaps; a call missing from it fails the
+# generation, and so does one it lists that a registration answers.
+SRID(geography)	no DuckDB type: geography: geo_srid
+aContains(cbuffer, tcbuffer)	not emitted: acontains_cbuffer_tcbuffer
+aContains(geography, tgeogpoint)	no DuckDB type: geography: acontains_geo_tgeo
+aCovers(cbuffer, tcbuffer)	not emitted: acovers_cbuffer_tcbuffer
+aCovers(geography, tgeogpoint)	no DuckDB type: geography: acovers_geo_tgeo
+aDisjoint(cbuffer, tcbuffer)	not emitted: adisjoint_cbuffer_tcbuffer
+aDisjoint(geography, tgeogpoint)	no DuckDB type: geography: adisjoint_geo_tgeo
+aDisjoint(geography, tgeography)	no DuckDB type: geography: adisjoint_geo_tgeo
+aDisjoint(tgeogpoint, geography)	no DuckDB type: geography: adisjoint_tgeo_geo
+aDisjoint(tgeography, geography)	no DuckDB type: geography: adisjoint_tgeo_geo
+aDwithin(cbuffer, tcbuffer, float)	not emitted: adwithin_cbuffer_tcbuffer
+aDwithin(geography, tgeogpoint, float)	no DuckDB type: geography: adwithin_geo_tgeo
+aDwithin(geography, tgeogpoint, float, boolean)	no DuckDB type: geography: adwithin_geo_tgeo
+aDwithin(geography, tgeography, float)	no DuckDB type: geography: adwithin_geo_tgeo
+aDwithin(geography, tgeography, float, boolean)	no DuckDB type: geography: adwithin_geo_tgeo
+aDwithin(tcbuffer, cbuffer, float)	not emitted: adwithin_tcbuffer_cbuffer
+aDwithin(tgeogpoint, geography, float)	no DuckDB type: geography: adwithin_tgeo_geo
+aDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: adwithin_tgeo_geo
+aDwithin(tgeogpoint, tgeogpoint, float, boolean)	not emitted: adwithin_tgeo_tgeo
+aDwithin(tgeography, geography, float)	no DuckDB type: geography: adwithin_tgeo_geo
+aDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: adwithin_tgeo_geo
+aDwithin(tgeography, tgeography, float, boolean)	not emitted: adwithin_tgeo_tgeo
+aDwithinPairs(tgeogpoint[], tgeogpoint[], float, boolean)	ret:int *: adwithin_tgeoarr_tgeoarr
+aDwithinPairs(tgeography[], tgeography[], float, boolean)	ret:int *: adwithin_tgeoarr_tgeoarr
+aEqual(geography, tgeogpoint)	no DuckDB type: geography: always_eq_geo_tgeo
+aEqual(geography, tgeography)	no DuckDB type: geography: always_eq_geo_tgeo
+aEqual(pcpatch, tpcpatch)	not emitted: always_eq_pcpatch_tpcpatch
+aEqual(pcpoint, tpcpoint)	not emitted: always_eq_pcpoint_tpcpoint
+aEqual(posechain, tposechain)	not emitted: always_eq_posechain_tposechain
+aEqual(tgeogpoint, geography)	no DuckDB type: geography: always_eq_tgeo_geo
+aEqual(tgeography, geography)	no DuckDB type: geography: always_eq_tgeo_geo
+aIntersects(cbuffer, tcbuffer)	not emitted: aintersects_cbuffer_tcbuffer
+aIntersects(geography, tgeogpoint)	no DuckDB type: geography: aintersects_geo_tgeo
+aIntersects(geography, tgeography)	no DuckDB type: geography: aintersects_geo_tgeo
+aIntersects(tgeogpoint, geography)	no DuckDB type: geography: aintersects_tgeo_geo
+aIntersects(tgeography, geography)	no DuckDB type: geography: aintersects_tgeo_geo
+aNotEqual(geography, tgeogpoint)	no DuckDB type: geography: always_ne_geo_tgeo
+aNotEqual(geography, tgeography)	no DuckDB type: geography: always_ne_geo_tgeo
+aNotEqual(pcpatch, tpcpatch)	not emitted: always_ne_pcpatch_tpcpatch
+aNotEqual(pcpoint, tpcpoint)	not emitted: always_ne_pcpoint_tpcpoint
+aNotEqual(posechain, tposechain)	not emitted: always_ne_posechain_tposechain
+aNotEqual(tgeogpoint, geography)	no DuckDB type: geography: always_ne_tgeo_geo
+aNotEqual(tgeography, geography)	no DuckDB type: geography: always_ne_tgeo_geo
+aOverlaps(stbox, tposechain)	not emitted: always_overlaps_stbox_tposechain
+aOverlaps(stbox, tquadbin)	not emitted: always_overlaps_stbox_tcellindex
+aOverlaps(tpcbox, tpcpatch)	not emitted: always_overlaps_tpcbox_tpcpatch
+aOverlaps(tpcbox, tpcpoint)	not emitted: always_overlaps_tpcbox_tpcpoint
+aOverlaps(tposechain, stbox)	not emitted: always_overlaps_tposechain_stbox
+aOverlaps(tquadbin, stbox)	not emitted: always_overlaps_tcellindex_stbox
+aRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: araster_tile_value_series
+aRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: araster_value_series
+aRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: araster_value_series
+aTouches(cbuffer, tcbuffer)	not emitted: atouches_cbuffer_tcbuffer
+aTouches(geography, tgeogpoint)	no DuckDB type: geography: atouches_geo_tpoint
+aTouches(tgeogpoint, geography)	no DuckDB type: geography: atouches_tpoint_geo
+angularDifference(float, float)	not emitted: float_angular_difference
 appendPose	not emitted: posechain_append
+applyPose(geometry, pose)	arg:GSERIALIZED *: pose_apply_geo
+area(geography)	no DuckDB type: geography: geo_area
+area(geography, boolean)	no DuckDB type: geography: geo_area
+area(geometry)	arg:GSERIALIZED *: geo_area
+asBinary(geography)	no DuckDB type: geography: geo_as_wkb
+asBinary(geography, text)	no DuckDB type: geography: geo_as_wkb
+asBinary(geometry)	ret:uint8_t *: geo_as_wkb
+asBinary(geometry, text)	ret:uint8_t *: geo_as_wkb
+asBinary(h3index)	ret:uint8_t *: h3index_as_wkb
+asBinary(h3index, text)	ret:uint8_t *: h3index_as_wkb
+asBinary(pcpatch)	ret:uint8_t *: pcpatch_as_wkb
+asBinary(pcpatch, text)	ret:uint8_t *: pcpatch_as_wkb
+asBinary(pcpoint)	ret:uint8_t *: pcpoint_as_wkb
+asBinary(pcpoint, text)	ret:uint8_t *: pcpoint_as_wkb
+asBinary(quadbin)	ret:uint8_t *: quadbin_as_wkb
+asBinary(quadbin, text)	ret:uint8_t *: quadbin_as_wkb
+asBinary(s2cell)	ret:uint8_t *: s2cell_as_wkb
+asBinary(s2cell, text)	ret:uint8_t *: s2cell_as_wkb
+asEWKB(geography)	no DuckDB type: geography: geo_as_ewkb
+asEWKB(geography, text)	no DuckDB type: geography: geo_as_ewkb
+asEWKB(geometry)	ret:uint8_t *: geo_as_ewkb
+asEWKB(geometry, text)	ret:uint8_t *: geo_as_ewkb
+asEWKT(geography)	no DuckDB type: geography: geo_as_ewkt
+asEWKT(geography, integer)	no DuckDB type: geography: geo_as_ewkt
+asEWKT(geography[])	no DuckDB type: geography[]: geoarr_as_ewkt
+asEWKT(geography[], integer)	no DuckDB type: geography[]: geoarr_as_ewkt
+asGeoJSON(geography)	no DuckDB type: geography: geo_as_geojson
+asGeoJSON(geography, integer)	no DuckDB type: geography: geo_as_geojson
+asGeoJSON(geography, integer, integer)	no DuckDB type: geography: geo_as_geojson
+asGeoPose(pose)	not emitted: pose_as_geopose
+asGeoPose(pose, integer)	not emitted: pose_as_geopose
+asGeoPose(pose, integer, integer)	not emitted: pose_as_geopose
+asGeoPose(tpose)	not emitted: tpose_as_geopose
+asGeoPose(tpose, integer)	not emitted: tpose_as_geopose
+asGeoPose(tpose, integer, integer)	not emitted: tpose_as_geopose
 asGeoPoseStreamElement	not emitted: tpose_as_geopose_stream_element
+asHexEWKB(geography)	no DuckDB type: geography: geo_as_hexewkb
+asHexEWKB(geography, text)	no DuckDB type: geography: geo_as_hexewkb
+asHexWKB(geography)	no DuckDB type: geography: geo_as_hexwkb
+asHexWKB(geography, text)	no DuckDB type: geography: geo_as_hexwkb
+asHexWKB(h3index)	arg:uint64_t: h3index_as_hexwkb
+asHexWKB(h3index, text)	arg:uint64_t: h3index_as_hexwkb
+asHexWKB(pcpatch)	arg:uint8_t: pcpatch_as_hexwkb
+asHexWKB(pcpatch, text)	arg:uint8_t: pcpatch_as_hexwkb
+asHexWKB(pcpoint)	arg:uint8_t: pcpoint_as_hexwkb
+asHexWKB(pcpoint, text)	arg:uint8_t: pcpoint_as_hexwkb
+asHexWKB(quadbin)	arg:uint64_t: quadbin_as_hexwkb
+asHexWKB(quadbin, text)	arg:uint64_t: quadbin_as_hexwkb
+asHexWKB(s2cell)	arg:uint64_t: s2cell_as_hexwkb
+asHexWKB(s2cell, text)	arg:uint64_t: s2cell_as_hexwkb
+asText(geography)	no DuckDB type: geography: geo_as_text
+asText(geography, integer)	no DuckDB type: geography: geo_as_text
+asText(geography[])	no DuckDB type: geography[]: geoarr_as_text
+asText(geography[], integer)	no DuckDB type: geography[]: geoarr_as_text
+asText(jsonb)	not emitted: jsonb_to_text
+asText(jsonpath)	not emitted: jsonpath_out
+atGeometry(tgeogpoint, geography)	no DuckDB type: geography: tgeo_at_geom
+atRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: raster_tile_at_value_series
+atRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: raster_at_value_series
+atRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: raster_at_value_series
+atStbox(tposechain, stbox)	not emitted: tposechain_at_stbox
+atStbox(tposechain, stbox, boolean)	not emitted: tposechain_at_stbox
+atStbox(tquadbin, stbox)	not emitted: tcellindex_at_stbox
+atStbox(tquadbin, stbox, boolean)	not emitted: tcellindex_at_stbox
 atTpcbox	not emitted: tpcpatch_at_tpcbox, tpcpoint_at_tpcbox
 atTpcboxFine	not emitted: tpcpatch_at_tpcbox_fine
+atValue(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tgeo_at_value
+atValue(tgeography, geography)	no DuckDB type: geography: tgeo_at_value
+averageHausdorffDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_average_hausdorff_distance
+azimuth(geometry, geometry)	arg:GSERIALIZED *: geom_azimuth
+bearing(geography, geography)	no DuckDB type: geography: bearing_point_point
+bearing(geography, tgeogpoint)	no DuckDB type: geography: bearing_point_tpoint
+bearing(tgeogpoint, geography)	no DuckDB type: geography: bearing_tpoint_point
+bins(bigintspan, bigint, bigint)	arg:int *: bigintspan_bins
+bins(bigintspanset, bigint, bigint)	arg:int *: bigintspanset_bins
+bins(datespan, interval, date)	arg:int *: datespan_bins
+bins(datespanset, interval, date)	arg:int *: datespanset_bins
+bins(floatspan, float, float)	arg:int *: floatspan_bins
+bins(floatspanset, float, float)	arg:int *: floatspanset_bins
+bins(intspan, integer, integer)	arg:int *: intspan_bins
+bins(intspanset, integer, integer)	arg:int *: intspanset_bins
+bins(tstzspan, interval, timestamptz)	arg:int *: tstzspan_bins
+bins(tstzspanset, interval, timestamptz)	arg:int *: tstzspanset_bins
 box2d	ret:GBOX *: stbox_to_gbox
+buffer(geometry, float)	arg:GSERIALIZED *: geom_buffer
+cbuffer(geometry)	arg:GSERIALIZED *: geom_to_cbuffer
+cbuffer(geometry, double precision)	arg:GSERIALIZED *: cbuffer_make
 cbufferContains	not emitted: contains_cbuffer_cbuffer
 cbufferCovers	not emitted: covers_cbuffer_cbuffer
 cbufferDisjoint	not emitted: disjoint_cbuffer_cbuffer
 cbufferDwithin	not emitted: dwithin_cbuffer_cbuffer
 cbufferIntersects	not emitted: intersects_cbuffer_cbuffer
 cbufferTouches	not emitted: touches_cbuffer_cbuffer
+centroid(geography)	no DuckDB type: geography: geo_centroid
+centroid(geography, boolean)	no DuckDB type: geography: geo_centroid
+centroid(geometry)	arg:GSERIALIZED *: geo_centroid
+centroid(tcbuffer)	not emitted: tcbuffer_to_tgeompoint
+centroid(tpose)	not emitted: tpose_to_tgeompoint
+cmp(cbuffer, cbuffer)	not emitted: cbuffer_cmp
+cmp(jsonb, jsonb)	not emitted: jsonb_cmp
+cmp(npoint, npoint)	not emitted: npoint_cmp
+cmp(nsegment, nsegment)	not emitted: nsegment_cmp
+cmp(pcpatch, pcpatch)	not emitted: pcpatch_cmp
+cmp(pcpoint, pcpoint)	not emitted: pcpoint_cmp
+cmp(pose, pose)	not emitted: pose_cmp
+cmp(posechain, posechain)	not emitted: posechain_cmp
+cmp(tpcbox, tpcbox)	not emitted: tpcbox_cmp
+compactCells(h3indexset)	not emitted: h3_compact_cells
+contains(geography, geography)	no DuckDB type: geography: geo_contains
+covers(geography, geography)	no DuckDB type: geography: geo_covers
+disjoint(geography, geography)	no DuckDB type: geography: geo_disjoint
+distance(cbuffer, cbuffer)	not emitted: distance_cbuffer_cbuffer
+distance(cbuffer, geometry)	arg:GSERIALIZED *: distance_cbuffer_geo
+distance(geography, geography)	no DuckDB type: geography: geo_distance
+distance(geography, geography, boolean)	no DuckDB type: geography: geo_distance
+distance(geography, pose)	no DuckDB type: geography: distance_pose_geo
+distance(geography, posechain)	no DuckDB type: geography: distance_posechain_geo
+distance(geometry, cbuffer)	arg:GSERIALIZED *: distance_cbuffer_geo
+distance(geometry, pose)	arg:GSERIALIZED *: distance_pose_geo
+distance(geometry, posechain)	arg:GSERIALIZED *: distance_posechain_geo
+distance(pose, geography)	no DuckDB type: geography: distance_pose_geo
+distance(pose, geometry)	arg:GSERIALIZED *: distance_pose_geo
+distance(pose, pose)	not emitted: distance_pose_pose
+distance(posechain, geography)	no DuckDB type: geography: distance_posechain_geo
+distance(posechain, geometry)	arg:GSERIALIZED *: distance_posechain_geo
+distance(posechain, posechain)	not emitted: distance_posechain_posechain
+dwithin(geography, geography, float)	no DuckDB type: geography: geo_dwithin
+dwithin(geography, geography, float, boolean)	no DuckDB type: geography: geo_dwithin
+dynTimeWarpDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_dyn_time_warp_distance
+dynTimeWarpPath(tgeogpoint, tgeogpoint, boolean)	ret:Match *: temporal_dyn_time_warp_path
+eContains(cbuffer, tcbuffer)	not emitted: econtains_cbuffer_tcbuffer
+eContains(geography, tgeogpoint)	no DuckDB type: geography: econtains_geo_tgeo
+eCovers(cbuffer, tcbuffer)	not emitted: ecovers_cbuffer_tcbuffer
+eCovers(geography, tgeogpoint)	no DuckDB type: geography: ecovers_geo_tgeo
+eDisjoint(cbuffer, tcbuffer)	not emitted: edisjoint_cbuffer_tcbuffer
+eDisjoint(geography, tgeogpoint)	no DuckDB type: geography: edisjoint_geo_tgeo
+eDisjoint(geography, tgeography)	no DuckDB type: geography: edisjoint_geo_tgeo
+eDisjoint(tgeogpoint, geography)	no DuckDB type: geography: edisjoint_tgeo_geo
+eDisjoint(tgeography, geography)	no DuckDB type: geography: edisjoint_tgeo_geo
+eDwithin(cbuffer, tcbuffer, float)	not emitted: edwithin_cbuffer_tcbuffer
+eDwithin(geography, tgeogpoint, float)	no DuckDB type: geography: edwithin_geo_tgeo
+eDwithin(geography, tgeogpoint, float, boolean)	no DuckDB type: geography: edwithin_geo_tgeo
+eDwithin(geography, tgeography, float)	no DuckDB type: geography: edwithin_geo_tgeo
+eDwithin(geography, tgeography, float, boolean)	no DuckDB type: geography: edwithin_geo_tgeo
+eDwithin(geography, tposechain, float)	no DuckDB type: geography: edwithin_geo_tgeo
+eDwithin(tcbuffer, cbuffer, float)	not emitted: edwithin_tcbuffer_cbuffer
+eDwithin(tgeogpoint, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
+eDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: edwithin_tgeo_geo
+eDwithin(tgeogpoint, tgeogpoint, float, boolean)	not emitted: edwithin_tgeo_tgeo
+eDwithin(tgeography, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
+eDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: edwithin_tgeo_geo
+eDwithin(tgeography, tgeography, float, boolean)	not emitted: edwithin_tgeo_tgeo
+eDwithin(tposechain, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
+eDwithinPairs(tgeogpoint[], tgeogpoint[], float, boolean)	ret:int *: edwithin_tgeoarr_tgeoarr
+eDwithinPairs(tgeography[], tgeography[], float, boolean)	ret:int *: edwithin_tgeoarr_tgeoarr
+eEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_eq_geo_tgeo
+eEqual(geography, tgeography)	no DuckDB type: geography: ever_eq_geo_tgeo
+eEqual(pcpatch, tpcpatch)	not emitted: ever_eq_pcpatch_tpcpatch
+eEqual(pcpoint, tpcpoint)	not emitted: ever_eq_pcpoint_tpcpoint
+eEqual(posechain, tposechain)	not emitted: ever_eq_posechain_tposechain
+eEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_eq_tgeo_geo
+eEqual(tgeography, geography)	no DuckDB type: geography: ever_eq_tgeo_geo
+eIntersects(cbuffer, tcbuffer)	not emitted: eintersects_cbuffer_tcbuffer
+eIntersects(geography, tgeogpoint)	no DuckDB type: geography: eintersects_geo_tgeo
+eIntersects(geography, tgeography)	no DuckDB type: geography: eintersects_geo_tgeo
+eIntersects(geography, tposechain)	no DuckDB type: geography: eintersects_geo_tgeo
+eIntersects(tgeogpoint, geography)	no DuckDB type: geography: eintersects_tgeo_geo
+eIntersects(tgeography, geography)	no DuckDB type: geography: eintersects_tgeo_geo
+eIntersects(tpcpoint, geometry)	arg:GSERIALIZED *: eintersects_tpcpoint_geo
+eIntersects(tposechain, geography)	no DuckDB type: geography: eintersects_tgeo_geo
+eNotEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_ne_geo_tgeo
+eNotEqual(geography, tgeography)	no DuckDB type: geography: ever_ne_geo_tgeo
+eNotEqual(pcpatch, tpcpatch)	not emitted: ever_ne_pcpatch_tpcpatch
+eNotEqual(pcpoint, tpcpoint)	not emitted: ever_ne_pcpoint_tpcpoint
+eNotEqual(posechain, tposechain)	not emitted: ever_ne_posechain_tposechain
+eNotEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
+eNotEqual(tgeography, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
+eOverlaps(stbox, tposechain)	not emitted: ever_overlaps_stbox_tposechain
+eOverlaps(stbox, tquadbin)	not emitted: ever_overlaps_stbox_tcellindex
+eOverlaps(tpcbox, tpcpatch)	not emitted: ever_overlaps_tpcbox_tpcpatch
+eOverlaps(tpcbox, tpcpoint)	not emitted: ever_overlaps_tpcbox_tpcpoint
+eOverlaps(tposechain, stbox)	not emitted: ever_overlaps_tposechain_stbox
+eOverlaps(tquadbin, stbox)	not emitted: ever_overlaps_tcellindex_stbox
+eRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: eraster_tile_value_series
+eRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: eraster_value_series
+eRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: eraster_value_series
+eTouches(cbuffer, tcbuffer)	not emitted: etouches_cbuffer_tcbuffer
+eTouches(geography, tgeogpoint)	no DuckDB type: geography: etouches_geo_tpoint
+eTouches(tgeogpoint, geography)	no DuckDB type: geography: etouches_tpoint_geo
+eq(nsegment, nsegment)	not emitted: nsegment_eq
+frechetDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_frechet_distance
+frechetDistancePath(tgeogpoint, tgeogpoint, boolean)	ret:Match *: temporal_frechet_distance_path
+ge(nsegment, nsegment)	not emitted: nsegment_ge
 geoEquals	arg:GSERIALIZED *: geo_equals
 geoPoseFrameIsGeographic	not emitted: geopose_frame_is_geographic
 geoPoseFrameName	not emitted: geopose_frame_name
 geoPoseFrameSRID	not emitted: geopose_frame_srid
 geoPoseFrames	ret:GeoPoseFrame *: geopose_frames
+geoToS2Cell(geography, integer)	no DuckDB type: geography: geo_to_s2cell_cell
+geoToS2Set(geography, integer)	no DuckDB type: geography: geo_to_s2cell_set
+geoUnion(geography[])	no DuckDB type: geography[]: geog_array_union
+geography(cbuffer)	not emitted: cbuffer_to_geog
+geography(npoint)	not emitted: npoint_to_geog
+geography(nsegment)	not emitted: nsegment_to_geog
+geography(pcpatch)	not emitted: pcpatch_to_geog
+geography(pose)	not emitted: pose_to_geog
+geography(posechain)	not emitted: posechain_to_geog
+geography(tgeogpoint)	not emitted: tpoint_to_geomeas
 geographyFromBinary	arg:uint8_t *: geog_from_ewkb
 geographyFromGeoJSON	not emitted: geog_from_geojson
 geographyFromHexWKB	not emitted: geog_from_hexewkb
 geographyFromText	not emitted: geog_from_ewkt
+geometry(cbuffer)	not emitted: cbuffer_to_geom
+geometry(npoint)	not emitted: npoint_to_geompoint
+geometry(nsegment)	not emitted: nsegment_to_geom
+geometry(pcpatch)	not emitted: pcpatch_to_geom
+geometry(pose)	not emitted: pose_to_point
+geometry(posechain)	not emitted: posechain_to_point
 geometryFromBinary	arg:uint8_t *: geo_from_ewkb
 geometryFromGeoJSON	not emitted: geo_from_geojson
 geometryFromHexWKB	not emitted: geom_from_hexewkb
 geometryFromText	not emitted: geom_from_ewkt
+getDim(pcpoint, text)	not emitted: pcpoint_get_dim
+getValues(geogset)	ret:GSERIALIZED **: geoset_values
+getX(pcpoint)	not emitted: pcpoint_get_x
+getY(pcpoint)	not emitted: pcpoint_get_y
+getZ(pcpoint)	not emitted: pcpoint_get_z
+gt(nsegment, nsegment)	not emitted: nsegment_gt
 h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 h3indexFromBinary	arg:uint8_t *: h3index_from_wkb
+hashExtended(bigintset, bigint)	not emitted: set_hash_extended
+hashExtended(bigintspan, bigint)	not emitted: span_hash_extended
+hashExtended(bigintspanset, bigint)	not emitted: spanset_hash_extended
+hashExtended(cbuffer, bigint)	not emitted: cbuffer_hash_extended
+hashExtended(cbufferset, bigint)	not emitted: set_hash_extended
+hashExtended(dateset, bigint)	not emitted: set_hash_extended
+hashExtended(datespan, bigint)	not emitted: span_hash_extended
+hashExtended(datespanset, bigint)	not emitted: spanset_hash_extended
+hashExtended(floatset, bigint)	not emitted: set_hash_extended
+hashExtended(floatspan, bigint)	not emitted: span_hash_extended
+hashExtended(floatspanset, bigint)	not emitted: spanset_hash_extended
+hashExtended(geogset, bigint)	not emitted: set_hash_extended
+hashExtended(geomset, bigint)	not emitted: set_hash_extended
+hashExtended(h3index, bigint)	not emitted: h3index_hash_extended
+hashExtended(h3indexset, bigint)	not emitted: set_hash_extended
+hashExtended(intset, bigint)	not emitted: set_hash_extended
+hashExtended(intspan, bigint)	not emitted: span_hash_extended
+hashExtended(intspanset, bigint)	not emitted: spanset_hash_extended
+hashExtended(jsonb, bigint)	not emitted: jsonb_hash_extended
+hashExtended(jsonbset, bigint)	not emitted: set_hash_extended
+hashExtended(npointset, bigint)	not emitted: set_hash_extended
+hashExtended(pcpatch, bigint)	not emitted: pcpatch_hash_extended
+hashExtended(pcpatchset, bigint)	not emitted: set_hash_extended
+hashExtended(pcpoint, bigint)	not emitted: pcpoint_hash_extended
+hashExtended(pcpointset, bigint)	not emitted: set_hash_extended
+hashExtended(pose, bigint)	not emitted: pose_hash_extended
+hashExtended(posechain, bigint)	not emitted: posechain_hash_extended
+hashExtended(posechainset, bigint)	not emitted: set_hash_extended
+hashExtended(poseset, bigint)	not emitted: set_hash_extended
+hashExtended(quadbin, bigint)	not emitted: quadbin_hash_extended
+hashExtended(quadbinset, bigint)	not emitted: set_hash_extended
+hashExtended(raquet, bigint)	not emitted: raquet_hash_extended
+hashExtended(s2cell, bigint)	not emitted: s2cell_hash_extended
+hashExtended(s2cellset, bigint)	not emitted: set_hash_extended
+hashExtended(stbox, bigint)	not emitted: stbox_hash_extended
+hashExtended(tbigint, bigint)	not emitted: temporal_hash_extended
+hashExtended(tbool, bigint)	not emitted: temporal_hash_extended
+hashExtended(tbox, bigint)	not emitted: tbox_hash_extended
+hashExtended(tcbuffer, bigint)	not emitted: temporal_hash_extended
+hashExtended(textset, bigint)	not emitted: set_hash_extended
+hashExtended(tfloat, bigint)	not emitted: temporal_hash_extended
+hashExtended(tgeogpoint, bigint)	not emitted: temporal_hash_extended
+hashExtended(tgeography, bigint)	not emitted: temporal_hash_extended
+hashExtended(tgeometry, bigint)	not emitted: temporal_hash_extended
+hashExtended(tgeompoint, bigint)	not emitted: temporal_hash_extended
+hashExtended(th3index, bigint)	not emitted: temporal_hash_extended
+hashExtended(tint, bigint)	not emitted: temporal_hash_extended
+hashExtended(tjsonb, bigint)	not emitted: temporal_hash_extended
+hashExtended(tnpoint, bigint)	not emitted: temporal_hash_extended
+hashExtended(tpcpatch, bigint)	not emitted: temporal_hash_extended
+hashExtended(tpcpoint, bigint)	not emitted: temporal_hash_extended
+hashExtended(tpose, bigint)	not emitted: temporal_hash_extended
+hashExtended(tposechain, bigint)	not emitted: temporal_hash_extended
+hashExtended(tquadbin, bigint)	not emitted: temporal_hash_extended
+hashExtended(trgeometry, bigint)	not emitted: temporal_hash_extended
+hashExtended(ts2cell, bigint)	not emitted: temporal_hash_extended
+hashExtended(tstzset, bigint)	not emitted: set_hash_extended
+hashExtended(tstzspan, bigint)	not emitted: span_hash_extended
+hashExtended(tstzspanset, bigint)	not emitted: spanset_hash_extended
+hashExtended(ttext, bigint)	not emitted: temporal_hash_extended
+hausdorffDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_hausdorff_distance
+intersects(geography, geography)	no DuckDB type: geography: geo_intersects
 isEmpty	arg:GSERIALIZED *: geo_is_empty
 jsonbFromText	not emitted: jsonb_from_text
 jsonbPathExists	not emitted: jsonb_path_exists
@@ -36,29 +361,835 @@ jsonbPathMatch	not emitted: jsonb_path_match
 jsonbPathQuery	ret:Jsonb **: jsonb_path_query_all
 jsonbPathQueryArray	not emitted: jsonb_path_query_array
 jsonbPathQueryFirst	not emitted: jsonb_path_query_first
+jsonbsetPathExists(jsonbset, jsonpath)	ret:bool *: jsonbset_path_exists
+jsonbsetPathExistsTz(jsonbset, jsonpath)	ret:bool *: jsonbset_path_exists
+jsonbsetPathMatch(jsonbset, jsonpath)	ret:bool *: jsonbset_path_match
+jsonbsetPathMatchTz(jsonbset, jsonpath)	ret:bool *: jsonbset_path_match
+jsonbsetPathQueryArray(jsonbset, jsonpath)	not emitted: jsonbset_path_query_array
+jsonbsetPathQueryArrayTz(jsonbset, jsonpath)	not emitted: jsonbset_path_query_array
+jsonbsetPathQueryFirst(jsonbset, jsonpath)	not emitted: jsonbset_path_query_first
+jsonbsetPathQueryFirstTz(jsonbset, jsonpath)	not emitted: jsonbset_path_query_first
 jsonpathFromText	not emitted: jsonpath_in
+lcssDistance(tgeogpoint, tgeogpoint, float, boolean)	not emitted: temporal_lcss_distance
+le(nsegment, nsegment)	not emitted: nsegment_le
+length(geography)	no DuckDB type: geography: geo_length
+length(geography, boolean)	no DuckDB type: geography: geo_length
+length(geometry)	arg:GSERIALIZED *: geo_length
+lt(nsegment, nsegment)	not emitted: nsegment_lt
 makePoint	not emitted: geompoint_make2d, geompoint_make3dz
+memSize(geography)	no DuckDB type: geography: geo_mem_size
+memSize(geometry)	arg:GSERIALIZED *: geo_mem_size
+mergeEachNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_each_n_stboxes
+mergeNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_n_stboxes
+mergeQueryStboxes(geography, stbox)	no DuckDB type: geography: geo_merge_query_stboxes
+minDistance(tgeogpoint[], tgeogpoint[], boolean)	arg:Temporal **: mindistance_tgeoarr_tgeoarr
+minDistance(tgeography[], tgeography[], boolean)	arg:Temporal **: mindistance_tgeoarr_tgeoarr
+minusGeometry(tgeogpoint, geography)	no DuckDB type: geography: tgeo_minus_geom
+minusRasterValue(tgeompoint, raquet[], tstzspan[], floatspan)	arg:Raquet **: raster_tile_minus_value_series
+minusRasterValue(tgeompoint, raster[], tstzspan[], floatspan)	arg:Raster **: raster_minus_value_series
+minusRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster **: raster_minus_value_series
+minusStbox(tposechain, stbox)	not emitted: tposechain_minus_stbox
+minusStbox(tposechain, stbox, boolean)	not emitted: tposechain_minus_stbox
+minusStbox(tquadbin, stbox)	not emitted: tcellindex_minus_stbox
+minusStbox(tquadbin, stbox, boolean)	not emitted: tcellindex_minus_stbox
 minusTpcbox	not emitted: tpcpatch_minus_tpcbox, tpcpoint_minus_tpcbox
 minusTpcboxFine	not emitted: tpcpatch_minus_tpcbox_fine
+minusValue(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tgeo_minus_value
+minusValue(tgeography, geography)	no DuckDB type: geography: tgeo_minus_value
+ne(nsegment, nsegment)	not emitted: nsegment_ne
+nearestApproachDistance(cbuffer, stbox)	not emitted: distance_cbuffer_stbox
+nearestApproachDistance(geography, stbox)	no DuckDB type: geography: nad_stbox_geo
+nearestApproachDistance(geography, stbox, boolean)	no DuckDB type: geography: nad_stbox_geo
+nearestApproachDistance(geography, tgeogpoint)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(geography, tgeogpoint, boolean)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(geography, tgeography)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(geography, tgeography, boolean)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(geography, tpose)	no DuckDB type: geography: nad_tpose_geo
+nearestApproachDistance(geography, tposechain)	no DuckDB type: geography: nad_tposechain_geo
+nearestApproachDistance(geometry, stbox)	arg:GSERIALIZED *: nad_stbox_geo
+nearestApproachDistance(geometry, tpcpoint)	arg:GSERIALIZED *: nad_tpcpoint_geo
+nearestApproachDistance(geometry, tposechain)	arg:GSERIALIZED *: nad_tposechain_geo
+nearestApproachDistance(pose, stbox)	not emitted: distance_pose_stbox
+nearestApproachDistance(posechain, stbox)	not emitted: distance_posechain_stbox
+nearestApproachDistance(posechain, tposechain)	not emitted: nad_tposechain_posechain
+nearestApproachDistance(stbox, cbuffer)	not emitted: distance_cbuffer_stbox
+nearestApproachDistance(stbox, geography)	no DuckDB type: geography: nad_stbox_geo
+nearestApproachDistance(stbox, geography, boolean)	no DuckDB type: geography: nad_stbox_geo
+nearestApproachDistance(stbox, geometry)	arg:GSERIALIZED *: nad_stbox_geo
+nearestApproachDistance(stbox, pose)	not emitted: distance_pose_stbox
+nearestApproachDistance(stbox, posechain)	not emitted: distance_posechain_stbox
+nearestApproachDistance(stbox, tgeogpoint)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tgeogpoint, boolean)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tgeography)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tgeography, boolean)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tgeometry)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tgeompoint)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(stbox, tposechain)	not emitted: nad_tposechain_stbox
+nearestApproachDistance(tgeogpoint, geography)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(tgeogpoint, geography, boolean)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(tgeogpoint, stbox, boolean)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: nad_tgeo_tgeo
+nearestApproachDistance(tgeography, geography)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(tgeography, geography, boolean)	no DuckDB type: geography: nad_tgeo_geo
+nearestApproachDistance(tgeography, stbox, boolean)	not emitted: nad_tgeo_stbox
+nearestApproachDistance(tgeography, tgeography, boolean)	not emitted: nad_tgeo_tgeo
+nearestApproachDistance(tpcbox, tpcbox)	not emitted: nad_tpcbox_tpcbox
+nearestApproachDistance(tpcbox, tpcpatch)	not emitted: nad_tpointcloud_tpcbox
+nearestApproachDistance(tpcbox, tpcpoint)	not emitted: nad_tpointcloud_tpcbox
+nearestApproachDistance(tpcpatch, tpcbox)	not emitted: nad_tpointcloud_tpcbox
+nearestApproachDistance(tpcpatch, tpcpatch)	not emitted: nad_tpointcloud_tpointcloud
+nearestApproachDistance(tpcpoint, geometry)	arg:GSERIALIZED *: nad_tpcpoint_geo
+nearestApproachDistance(tpcpoint, tpcbox)	not emitted: nad_tpointcloud_tpcbox
+nearestApproachDistance(tpcpoint, tpcpoint)	not emitted: nad_tpointcloud_tpointcloud
+nearestApproachDistance(tpose, geography)	no DuckDB type: geography: nad_tpose_geo
+nearestApproachDistance(tposechain, geography)	no DuckDB type: geography: nad_tposechain_geo
+nearestApproachDistance(tposechain, geometry)	arg:GSERIALIZED *: nad_tposechain_geo
+nearestApproachInstant(geography, tgeogpoint)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(geography, tgeogpoint, boolean)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(geography, tgeography)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(geography, tgeography, boolean)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(geography, tpose)	no DuckDB type: geography: nai_tpose_geo
+nearestApproachInstant(geography, tposechain)	no DuckDB type: geography: nai_tposechain_geo
+nearestApproachInstant(geometry, tposechain)	arg:GSERIALIZED *: nai_tposechain_geo
+nearestApproachInstant(posechain, tposechain)	not emitted: nai_tposechain_posechain
+nearestApproachInstant(tgeogpoint, geography)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(tgeogpoint, geography, boolean)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(tgeogpoint, tgeogpoint, boolean)	not emitted: nai_tgeo_tgeo
+nearestApproachInstant(tgeography, geography)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(tgeography, geography, boolean)	no DuckDB type: geography: nai_tgeo_geo
+nearestApproachInstant(tgeography, tgeography, boolean)	not emitted: nai_tgeo_tgeo
+nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_geo
+nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
+nearestApproachInstant(tposechain, geometry)	arg:GSERIALIZED *: nai_tposechain_geo
+nearestApproachInstant(tposechain, tposechain)	not emitted: nai_tposechain_tposechain
+npoint(bigint, double precision)	not emitted: npoint_make
+npoint(geometry)	arg:GSERIALIZED *: geompoint_to_npoint
+npoint(geometry, float)	arg:GSERIALIZED *: geompoint_to_npoint_tolerance
+nsegment(bigint)	not emitted: nsegment_make
+nsegment(bigint, double precision)	not emitted: nsegment_make
+nsegment(bigint, double precision, double precision)	not emitted: nsegment_make
+nsegment(geometry)	arg:GSERIALIZED *: geom_to_nsegment
+nsegment(npoint)	not emitted: npoint_to_nsegment
 orderingEquals	arg:GSERIALIZED *: geo_same
+origins(dateset, text, interval)	not emitted: dateset_origins_interval
 pcpatch	arg:Pcpoint **, arg:double *: pcpatch_make, pcpatch_make_coords
 pcpatchFromBinary	arg:uint8_t *: pcpatch_from_wkb
 pcpatchFromHexWKB	not emitted: pcpatch_from_hexwkb
 pcpoint	arg:double *: pcpoint_make
 pcpointFromBinary	arg:uint8_t *: pcpoint_from_wkb
 pcpointFromHexWKB	not emitted: pcpoint_from_hexwkb
+perimeter(geography)	no DuckDB type: geography: geo_perimeter
+perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
+perimeter(geometry)	arg:GSERIALIZED *: geo_perimeter
 point	not emitted: cbuffer_point, posechain_to_point
+pointCloudSchemaRegister(integer, integer, text, PCDimensionSpec[])	no DuckDB type: PCDimensionSpec[]: meos_pc_schema_register_dims
 pointN	arg:GSERIALIZED *, not emitted: line_point_n, pcpatch_point_n
+pose(double precision, double precision, double precision)	not emitted: pose_make_2d
+pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision)	not emitted: pose_make_3d
+pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision, integer)	not emitted: pose_make_3d
+pose(double precision, double precision, double precision, integer)	not emitted: pose_make_2d
+pose(geometry, double precision)	arg:GSERIALIZED *: pose_make_point2d
+pose(geometry, double precision, double precision, double precision)	arg:GSERIALIZED *: pose_make_point3d_ypr
+pose(geometry, double precision, double precision, double precision, double precision)	arg:GSERIALIZED *: pose_make_point3d
+pose(posechain)	not emitted: posechain_to_pose
+pose(posechain, integer)	not emitted: posechain_prefix_pose
 poseFromGeoPose	not emitted: pose_from_geopose
 poseNormalize	not emitted: pose_normalize
+posechain(pose)	not emitted: pose_to_posechain
+posechain(pose[])	arg:Pose **: posechain_make
 quadbinFromBinary	arg:uint8_t *: quadbin_from_wkb
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
+rasterTileValue(tgeompoint, raquet[], tstzspan[])	arg:Raquet **: raster_tile_value_series
+rasterValue(tgeompoint, raster[], tstzspan[])	arg:Raster **: raster_value_series
+rasterValue(tgeompoint, raster[], tstzspan[], integer)	arg:Raster **: raster_value_series
+rotate(geometry, float)	arg:GSERIALIZED *: geo_rotate_z
+round(geography)	no DuckDB type: geography: geo_round
+round(geography, integer)	no DuckDB type: geography: geo_round
+round(tcbuffer[])	ret:Temporal **: temparr_round
+round(tcbuffer[], integer)	ret:Temporal **: temparr_round
+round(tfloat[])	ret:Temporal **: temparr_round
+round(tfloat[], integer)	ret:Temporal **: temparr_round
+round(tgeogpoint[])	ret:Temporal **: temparr_round
+round(tgeogpoint[], integer)	ret:Temporal **: temparr_round
+round(tgeography[])	ret:Temporal **: temparr_round
+round(tgeography[], integer)	ret:Temporal **: temparr_round
+round(tgeometry[])	ret:Temporal **: temparr_round
+round(tgeometry[], integer)	ret:Temporal **: temparr_round
+round(tgeompoint[])	ret:Temporal **: temparr_round
+round(tgeompoint[], integer)	ret:Temporal **: temparr_round
+round(tnpoint[])	ret:Temporal **: temparr_round
+round(tnpoint[], integer)	ret:Temporal **: temparr_round
+round(tpcbox)	not emitted: tpcbox_round
+round(tpcbox, integer)	not emitted: tpcbox_round
+round(tpose[])	ret:Temporal **: temparr_round
+round(tpose[], integer)	ret:Temporal **: temparr_round
+round(tposechain[])	ret:Temporal **: temparr_round
+round(tposechain[], integer)	ret:Temporal **: temparr_round
+round(trgeometry[])	ret:Temporal **: temparr_round
+round(trgeometry[], integer)	ret:Temporal **: temparr_round
+routes(tnpoint)	not emitted: tnpoint_routes
 s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
 s2cellFromBinary	arg:uint8_t *: s2cell_from_wkb
+segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
+set(geography)	no DuckDB type: geography: geo_to_set
+set(geography[])	no DuckDB type: geography[]: geoset_make
+setAfter(dateset, dateset)	not emitted: right_set_set
+setAfter(tstzset, tstzset)	not emitted: right_set_set
+setBefore(dateset, dateset)	not emitted: left_set_set
+setBefore(tstzset, tstzset)	not emitted: left_set_set
+setContained(cbuffer, cbufferset)	not emitted: contained_cbuffer_set
+setContained(geography, geogset)	no DuckDB type: geography: contained_geo_set
+setContained(geometry, geomset)	arg:GSERIALIZED *: contained_geo_set
+setContained(npoint, npointset)	not emitted: contained_npoint_set
+setContained(pcpatch, pcpatchset)	not emitted: contained_pcpatch_set
+setContained(pcpoint, pcpointset)	not emitted: contained_pcpoint_set
+setContained(pose, poseset)	not emitted: contained_pose_set
+setContained(posechain, posechainset)	not emitted: contained_posechain_set
+setContains(cbufferset, cbuffer)	not emitted: contains_set_cbuffer
+setContains(geogset, geography)	no DuckDB type: geography: contains_set_geo
+setContains(geomset, geometry)	arg:GSERIALIZED *: contains_set_geo
+setContains(npointset, npoint)	not emitted: contains_set_npoint
+setContains(pcpatchset, pcpatch)	not emitted: contains_set_pcpatch
+setContains(pcpointset, pcpoint)	not emitted: contains_set_pcpoint
+setContains(posechainset, posechain)	not emitted: contains_set_posechain
+setContains(poseset, pose)	not emitted: contains_set_pose
+setDistance(cbufferset, cbufferset)	not emitted: distance_cbufferset_cbufferset
+setDistance(geography, geogset)	no DuckDB type: geography: distance_set_geo
+setDistance(geography, geogset, boolean)	no DuckDB type: geography: distance_set_geo
+setDistance(geogset, geography)	no DuckDB type: geography: distance_set_geo
+setDistance(geogset, geography, boolean)	no DuckDB type: geography: distance_set_geo
+setDistance(geogset, geogset)	not emitted: distance_geoset_geoset
+setDistance(geogset, geogset, boolean)	not emitted: distance_geoset_geoset
+setDistance(geometry, geomset)	arg:GSERIALIZED *: distance_set_geo
+setDistance(geomset, geometry)	arg:GSERIALIZED *: distance_set_geo
+setDistance(geomset, geomset)	not emitted: distance_geoset_geoset
+setDistance(npointset, npointset)	not emitted: distance_npointset_npointset
+setDistance(posechainset, posechainset)	not emitted: distance_posechainset_posechainset
+setDistance(poseset, poseset)	not emitted: distance_poseset_poseset
+setIntersection(bigintset, bigintspan)	not emitted: intersection_set_span
+setIntersection(bigintset, bigintspanset)	not emitted: intersection_set_spanset
+setIntersection(cbuffer, cbufferset)	not emitted: intersection_cbuffer_set
+setIntersection(cbufferset, cbuffer)	not emitted: intersection_set_cbuffer
+setIntersection(dateset, datespan)	not emitted: intersection_set_span
+setIntersection(dateset, datespanset)	not emitted: intersection_set_spanset
+setIntersection(floatset, floatspan)	not emitted: intersection_set_span
+setIntersection(floatset, floatspanset)	not emitted: intersection_set_spanset
+setIntersection(geography, geogset)	no DuckDB type: geography: intersection_geo_set
+setIntersection(geogset, geography)	no DuckDB type: geography: intersection_set_geo
+setIntersection(geometry, geomset)	arg:GSERIALIZED *: intersection_geo_set
+setIntersection(geomset, geometry)	arg:GSERIALIZED *: intersection_set_geo
+setIntersection(intset, intspan)	not emitted: intersection_set_span
+setIntersection(intset, intspanset)	not emitted: intersection_set_spanset
+setIntersection(npoint, npointset)	not emitted: intersection_npoint_set
+setIntersection(npointset, npoint)	not emitted: intersection_set_npoint
+setIntersection(pcpatch, pcpatchset)	not emitted: intersection_pcpatch_set
+setIntersection(pcpatchset, pcpatch)	not emitted: intersection_set_pcpatch
+setIntersection(pcpoint, pcpointset)	not emitted: intersection_pcpoint_set
+setIntersection(pcpointset, pcpoint)	not emitted: intersection_set_pcpoint
+setIntersection(pose, poseset)	not emitted: intersection_pose_set
+setIntersection(posechain, posechainset)	not emitted: intersection_posechain_set
+setIntersection(posechainset, posechain)	not emitted: intersection_set_posechain
+setIntersection(poseset, pose)	not emitted: intersection_set_pose
+setIntersection(tstzset, tstzspan)	not emitted: intersection_set_span
+setIntersection(tstzset, tstzspanset)	not emitted: intersection_set_spanset
+setMinus(bigintset, bigintspan)	not emitted: minus_set_span
+setMinus(bigintset, bigintspanset)	not emitted: minus_set_spanset
+setMinus(cbuffer, cbufferset)	not emitted: minus_cbuffer_set
+setMinus(cbufferset, cbuffer)	not emitted: minus_set_cbuffer
+setMinus(dateset, datespan)	not emitted: minus_set_span
+setMinus(dateset, datespanset)	not emitted: minus_set_spanset
+setMinus(floatset, floatspan)	not emitted: minus_set_span
+setMinus(floatset, floatspanset)	not emitted: minus_set_spanset
+setMinus(geography, geogset)	no DuckDB type: geography: minus_geo_set
+setMinus(geogset, geography)	no DuckDB type: geography: minus_set_geo
+setMinus(geometry, geomset)	arg:GSERIALIZED *: minus_geo_set
+setMinus(geomset, geometry)	arg:GSERIALIZED *: minus_set_geo
+setMinus(intset, intspan)	not emitted: minus_set_span
+setMinus(intset, intspanset)	not emitted: minus_set_spanset
+setMinus(npoint, npointset)	not emitted: minus_npoint_set
+setMinus(npointset, npoint)	not emitted: minus_set_npoint
+setMinus(pcpatch, pcpatchset)	not emitted: minus_pcpatch_set
+setMinus(pcpatchset, pcpatch)	not emitted: minus_set_pcpatch
+setMinus(pcpoint, pcpointset)	not emitted: minus_pcpoint_set
+setMinus(pcpointset, pcpoint)	not emitted: minus_set_pcpoint
+setMinus(pose, poseset)	not emitted: minus_pose_set
+setMinus(posechain, posechainset)	not emitted: minus_posechain_set
+setMinus(posechainset, posechain)	not emitted: minus_set_posechain
+setMinus(poseset, pose)	not emitted: minus_set_pose
+setMinus(tstzset, tstzspan)	not emitted: minus_set_span
+setMinus(tstzset, tstzspanset)	not emitted: minus_set_spanset
+setOverafter(dateset, dateset)	not emitted: overright_set_set
+setOverafter(tstzset, tstzset)	not emitted: overright_set_set
+setOverbefore(dateset, dateset)	not emitted: overleft_set_set
+setOverbefore(tstzset, tstzset)	not emitted: overleft_set_set
+setSRID(geography, integer)	no DuckDB type: geography: geo_set_srid
+setUnion(bigintset, bigintspan)	not emitted: union_set_span
+setUnion(bigintset, bigintspanset)	not emitted: union_set_spanset
+setUnion(cbuffer, cbufferset)	not emitted: union_cbuffer_set
+setUnion(cbufferset, cbuffer)	not emitted: union_set_cbuffer
+setUnion(dateset, datespan)	not emitted: union_set_span
+setUnion(dateset, datespanset)	not emitted: union_set_spanset
+setUnion(floatset, floatspan)	not emitted: union_set_span
+setUnion(floatset, floatspanset)	not emitted: union_set_spanset
+setUnion(geography, geogset)	no DuckDB type: geography: union_geo_set
+setUnion(geogset, geography)	no DuckDB type: geography: union_set_geo
+setUnion(geometry, geomset)	arg:GSERIALIZED *: union_geo_set
+setUnion(geomset, geometry)	arg:GSERIALIZED *: union_set_geo
+setUnion(intset, intspan)	not emitted: union_set_span
+setUnion(intset, intspanset)	not emitted: union_set_spanset
+setUnion(npoint, npointset)	not emitted: union_npoint_set
+setUnion(npointset, npoint)	not emitted: union_set_npoint
+setUnion(pcpatch, pcpatchset)	not emitted: union_pcpatch_set
+setUnion(pcpatchset, pcpatch)	not emitted: union_set_pcpatch
+setUnion(pcpoint, pcpointset)	not emitted: union_pcpoint_set
+setUnion(pcpointset, pcpoint)	not emitted: union_set_pcpoint
+setUnion(pose, poseset)	not emitted: union_pose_set
+setUnion(posechain, posechainset)	not emitted: union_posechain_set
+setUnion(posechainset, posechain)	not emitted: union_set_posechain
+setUnion(poseset, pose)	not emitted: union_set_pose
+setUnion(tstzset, tstzspan)	not emitted: union_set_span
+setUnion(tstzset, tstzspanset)	not emitted: union_set_spanset
+setValues(raster, integer, integer, integer, float[])	arg:double *: raster_set_values
+setValues(raster, integer, integer, integer, float[], boolean[])	arg:double *: raster_set_values
+setValues(raster, integer, integer, integer, float[], boolean[], boolean)	arg:double *: raster_set_values
+shift(timestamptz, interval)	not emitted: timestamptz_shift
+shortestLine(geography, geography)	no DuckDB type: geography: geo_shortestline
+shortestLine(geography, geography, boolean)	no DuckDB type: geography: geo_shortestline
+shortestLine(geography, tgeogpoint)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(geography, tgeogpoint, boolean)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(geography, tgeography)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(geography, tgeography, boolean)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(geography, tpose)	no DuckDB type: geography: shortestline_tpose_geo
+shortestLine(geography, tposechain)	no DuckDB type: geography: shortestline_tposechain_geo
+shortestLine(geometry, tposechain)	arg:GSERIALIZED *: shortestline_tposechain_geo
+shortestLine(posechain, tposechain)	not emitted: shortestline_tposechain_posechain
+shortestLine(tgeogpoint, geography)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(tgeogpoint, geography, boolean)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(tgeogpoint, tgeogpoint, boolean)	not emitted: shortestline_tgeo_tgeo
+shortestLine(tgeography, geography)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(tgeography, geography, boolean)	no DuckDB type: geography: shortestline_tgeo_geo
+shortestLine(tgeography, tgeography, boolean)	not emitted: shortestline_tgeo_tgeo
+shortestLine(tpose, geography)	no DuckDB type: geography: shortestline_tpose_geo
+shortestLine(tposechain, geography)	no DuckDB type: geography: shortestline_tposechain_geo
+shortestLine(tposechain, geometry)	arg:GSERIALIZED *: shortestline_tposechain_geo
+shortestLine(tposechain, posechain)	not emitted: shortestline_tposechain_posechain
+shortestLine(tposechain, tposechain)	not emitted: shortestline_tposechain_tposechain
+spaceSplit(tgeogpoint, float, float, float, geography)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, float, float, geography, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, float, float, geography, boolean, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, float, geography)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, float, geography, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, float, geography, boolean, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, geography)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, geography, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceSplit(tgeogpoint, float, geography, boolean, boolean)	no DuckDB type: geography: tgeo_space_split
+spaceTimeSplit(tgeogpoint, float, float, float, interval, geography)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, interval, geography)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, interval, geography)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spanAdjacent(tjsonb, tjsonb)	not emitted: adjacent_temporal_temporal
+spanAfter(datespan, datespan)	not emitted: right_span_span
+spanAfter(datespan, datespanset)	not emitted: right_span_spanset
+spanAfter(tstzspan, tstzspan)	not emitted: right_span_span
+spanAfter(tstzspan, tstzspanset)	not emitted: right_span_spanset
+spanBefore(datespan, datespan)	not emitted: left_span_span
+spanBefore(datespan, datespanset)	not emitted: left_span_spanset
+spanBefore(tstzspan, tstzspan)	not emitted: left_span_span
+spanBefore(tstzspan, tstzspanset)	not emitted: left_span_spanset
+spanContained(tjsonb, tjsonb)	not emitted: contained_temporal_temporal
+spanContains(tjsonb, tjsonb)	not emitted: contains_temporal_temporal
+spanDistance(stbox, tstzspan)	not emitted: distance_tstzspan_stbox
+spanDistance(tbigint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tbool, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tbox, tstzspan)	not emitted: distance_tstzspan_tbox
+spanDistance(tcbuffer, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tfloat, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tgeogpoint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tgeography, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tgeometry, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tgeompoint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(th3index, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tjsonb, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tnpoint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tpcpatch, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tpcpoint, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tpose, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tposechain, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tquadbin, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(trgeometry, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(ts2cell, tstzspan)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, stbox)	not emitted: distance_tstzspan_stbox
+spanDistance(tstzspan, tbigint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tbool)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tbox)	not emitted: distance_tstzspan_tbox
+spanDistance(tstzspan, tcbuffer)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tfloat)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tgeogpoint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tgeography)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tgeometry)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tgeompoint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, th3index)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tjsonb)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tnpoint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tpcpatch)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tpcpoint)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tpose)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tposechain)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, tquadbin)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, trgeometry)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, ts2cell)	not emitted: distance_tstzspan_temporal
+spanDistance(tstzspan, ttext)	not emitted: distance_tstzspan_temporal
+spanDistance(ttext, tstzspan)	not emitted: distance_tstzspan_temporal
+spanIntersection(bigintspan, bigintset)	not emitted: intersection_span_set
+spanIntersection(datespan, dateset)	not emitted: intersection_span_set
+spanIntersection(floatspan, floatset)	not emitted: intersection_span_set
+spanIntersection(intspan, intset)	not emitted: intersection_span_set
+spanIntersection(tstzspan, tstzset)	not emitted: intersection_span_set
+spanMinus(bigintspan, bigintset)	not emitted: minus_span_set
+spanMinus(datespan, dateset)	not emitted: minus_span_set
+spanMinus(floatspan, floatset)	not emitted: minus_span_set
+spanMinus(intspan, intset)	not emitted: minus_span_set
+spanMinus(tstzspan, tstzset)	not emitted: minus_span_set
+spanOverafter(datespan, datespan)	not emitted: overright_span_span
+spanOverafter(datespan, datespanset)	not emitted: overright_span_spanset
+spanOverafter(tstzspan, tstzspan)	not emitted: overright_span_span
+spanOverafter(tstzspan, tstzspanset)	not emitted: overright_span_spanset
+spanOverbefore(datespan, datespan)	not emitted: overleft_span_span
+spanOverbefore(datespan, datespanset)	not emitted: overleft_span_spanset
+spanOverbefore(tstzspan, tstzspan)	not emitted: overleft_span_span
+spanOverbefore(tstzspan, tstzspanset)	not emitted: overleft_span_spanset
+spanOverlaps(tjsonb, tjsonb)	not emitted: overlaps_temporal_temporal
+spanSame(tjsonb, tjsonb)	not emitted: same_temporal_temporal
+spanUnion(bigintspan, bigintset)	not emitted: union_span_set
+spanUnion(datespan, dateset)	not emitted: union_span_set
+spanUnion(floatspan, floatset)	not emitted: union_span_set
+spanUnion(intspan, intset)	not emitted: union_span_set
+spanUnion(tstzspan, tstzset)	not emitted: union_span_set
+spansetAfter(datespanset, datespan)	not emitted: right_spanset_span
+spansetAfter(datespanset, datespanset)	not emitted: right_spanset_spanset
+spansetAfter(tstzspanset, tstzspan)	not emitted: right_spanset_span
+spansetAfter(tstzspanset, tstzspanset)	not emitted: right_spanset_spanset
+spansetBefore(datespanset, datespan)	not emitted: left_spanset_span
+spansetBefore(datespanset, datespanset)	not emitted: left_spanset_spanset
+spansetBefore(tstzspanset, tstzspan)	not emitted: left_spanset_span
+spansetBefore(tstzspanset, tstzspanset)	not emitted: left_spanset_spanset
+spansetDistance(stbox, tstzspanset)	not emitted: distance_tstzspanset_stbox
+spansetDistance(tbigint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tbool, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tbox, tstzspanset)	not emitted: distance_tstzspanset_tbox
+spansetDistance(tcbuffer, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tfloat, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tgeogpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tgeography, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tgeometry, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tgeompoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(th3index, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tjsonb, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tnpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tpcpatch, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tpcpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tpose, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tposechain, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tquadbin, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(trgeometry, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(ts2cell, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, stbox)	not emitted: distance_tstzspanset_stbox
+spansetDistance(tstzspanset, tbigint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tbool)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tbox)	not emitted: distance_tstzspanset_tbox
+spansetDistance(tstzspanset, tcbuffer)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tfloat)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tgeogpoint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tgeography)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tgeometry)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tgeompoint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, th3index)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tjsonb)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tnpoint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tpcpatch)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tpcpoint)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tpose)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tposechain)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, tquadbin)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, trgeometry)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, ts2cell)	not emitted: distance_tstzspanset_temporal
+spansetDistance(tstzspanset, ttext)	not emitted: distance_tstzspanset_temporal
+spansetDistance(ttext, tstzspanset)	not emitted: distance_tstzspanset_temporal
+spansetIntersection(bigintspanset, bigintset)	not emitted: intersection_spanset_set
+spansetIntersection(datespanset, dateset)	not emitted: intersection_spanset_set
+spansetIntersection(floatspanset, floatset)	not emitted: intersection_spanset_set
+spansetIntersection(intspanset, intset)	not emitted: intersection_spanset_set
+spansetIntersection(tstzspanset, tstzset)	not emitted: intersection_spanset_set
+spansetMinus(bigintspanset, bigintset)	not emitted: minus_spanset_set
+spansetMinus(datespanset, dateset)	not emitted: minus_spanset_set
+spansetMinus(floatspanset, floatset)	not emitted: minus_spanset_set
+spansetMinus(intspanset, intset)	not emitted: minus_spanset_set
+spansetMinus(tstzspanset, tstzset)	not emitted: minus_spanset_set
+spansetOverafter(datespanset, datespan)	not emitted: overright_spanset_span
+spansetOverafter(datespanset, datespanset)	not emitted: overright_spanset_spanset
+spansetOverafter(tstzspanset, tstzspan)	not emitted: overright_spanset_span
+spansetOverafter(tstzspanset, tstzspanset)	not emitted: overright_spanset_spanset
+spansetOverbefore(datespanset, datespan)	not emitted: overleft_spanset_span
+spansetOverbefore(datespanset, datespanset)	not emitted: overleft_spanset_spanset
+spansetOverbefore(tstzspanset, tstzspan)	not emitted: overleft_spanset_span
+spansetOverbefore(tstzspanset, tstzspanset)	not emitted: overleft_spanset_spanset
+spansetUnion(bigintspanset, bigintset)	not emitted: union_spanset_set
+spansetUnion(datespanset, dateset)	not emitted: union_spanset_set
+spansetUnion(floatspanset, floatset)	not emitted: union_spanset_set
+spansetUnion(intspanset, intset)	not emitted: union_spanset_set
+spansetUnion(tstzspanset, tstzset)	not emitted: union_spanset_set
+splitEachNStboxes(geography, integer)	no DuckDB type: geography: geo_split_each_n_stboxes
+splitNStboxes(geography, integer)	no DuckDB type: geography: geo_split_n_stboxes
+stbox(box2d)	no DuckDB type: box2d: gbox_to_stbox
+stbox(box3d)	no DuckDB type: box3d: box3d_to_stbox
+stbox(cbuffer)	not emitted: cbuffer_to_stbox
+stbox(cbuffer, timestamptz)	not emitted: cbuffer_timestamptz_to_stbox
+stbox(cbuffer, tstzspan)	not emitted: cbuffer_tstzspan_to_stbox
+stbox(geography)	no DuckDB type: geography: geo_to_stbox
+stbox(geography, timestamptz)	no DuckDB type: geography: geo_timestamptz_to_stbox
+stbox(geography, tstzspan)	no DuckDB type: geography: geo_tstzspan_to_stbox
+stbox(npoint)	not emitted: npoint_to_stbox
+stbox(npoint, timestamptz)	not emitted: npoint_timestamptz_to_stbox
+stbox(npoint, tstzspan)	not emitted: npoint_tstzspan_to_stbox
+stbox(nsegment)	not emitted: nsegment_to_stbox
+stbox(pose)	not emitted: pose_to_stbox
+stbox(pose, timestamptz)	not emitted: pose_timestamptz_to_stbox
+stbox(pose, tstzspan)	not emitted: pose_tstzspan_to_stbox
+stbox(posechain)	not emitted: posechain_to_stbox
+stbox(posechain, timestamptz)	not emitted: posechain_timestamptz_to_stbox
+stbox(posechain, tstzspan)	not emitted: posechain_tstzspan_to_stbox
+stbox(tpcbox)	not emitted: tpcbox_to_stbox
+stboxes(geography)	no DuckDB type: geography: geo_stboxes
+summarystatsCount(summarystats)	no DuckDB type: summarystats: bandstats_count
+summarystatsMax(summarystats)	no DuckDB type: summarystats: bandstats_max
+summarystatsMean(summarystats)	no DuckDB type: summarystats: bandstats_mean
+summarystatsMin(summarystats)	no DuckDB type: summarystats: bandstats_min
+summarystatsStddev(summarystats)	no DuckDB type: summarystats: bandstats_stddev
+summarystatsSum(summarystats)	no DuckDB type: summarystats: bandstats_sum
+tContains(cbuffer, tcbuffer)	not emitted: tcontains_cbuffer_tcbuffer
+tContains(geography, tgeogpoint)	no DuckDB type: geography: tcontains_geo_tgeo
+tCovers(cbuffer, tcbuffer)	not emitted: tcovers_cbuffer_tcbuffer
+tCovers(geography, tgeogpoint)	no DuckDB type: geography: tcovers_geo_tgeo
+tDisjoint(cbuffer, tcbuffer)	not emitted: tdisjoint_cbuffer_tcbuffer
+tDisjoint(geography, tgeogpoint)	no DuckDB type: geography: tdisjoint_geo_tgeo
+tDisjoint(geography, tgeography)	no DuckDB type: geography: tdisjoint_geo_tgeo
+tDisjoint(tgeogpoint, geography)	no DuckDB type: geography: tdisjoint_tgeo_geo
+tDisjoint(tgeography, geography)	no DuckDB type: geography: tdisjoint_tgeo_geo
+tDistance(geography(Point), tgeogpoint)	no DuckDB type: geography(Point): tdistance_tgeo_geo
+tDistance(geography(Point), tgeogpoint, boolean)	no DuckDB type: geography(Point): tdistance_tgeo_geo
+tDistance(geography(Point), tpose)	no DuckDB type: geography(Point): tdistance_tpose_geo
+tDistance(geography(Point), tposechain)	no DuckDB type: geography(Point): tdistance_tposechain_geo
+tDistance(geography, tgeography)	no DuckDB type: geography: tdistance_tgeo_geo
+tDistance(geography, tgeography, boolean)	no DuckDB type: geography: tdistance_tgeo_geo
+tDistance(posechain, tposechain)	not emitted: tdistance_tposechain_posechain
+tDistance(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tdistance_tgeo_geo
+tDistance(tgeogpoint, geography(Point), boolean)	no DuckDB type: geography(Point): tdistance_tgeo_geo
+tDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: tdistance_tgeo_tgeo
+tDistance(tgeography, geography)	no DuckDB type: geography: tdistance_tgeo_geo
+tDistance(tgeography, geography, boolean)	no DuckDB type: geography: tdistance_tgeo_geo
+tDistance(tgeography, tgeography, boolean)	not emitted: tdistance_tgeo_tgeo
+tDistance(tpose, geography(Point))	no DuckDB type: geography(Point): tdistance_tpose_geo
+tDistance(tposechain, geography(Point))	no DuckDB type: geography(Point): tdistance_tposechain_geo
+tDwithin(cbuffer, tcbuffer, float)	not emitted: tdwithin_cbuffer_tcbuffer
+tDwithin(geography, tgeogpoint, float)	no DuckDB type: geography: tdwithin_geo_tgeo
+tDwithin(geography, tgeogpoint, float, boolean)	no DuckDB type: geography: tdwithin_geo_tgeo
+tDwithin(geography, tgeography, float)	no DuckDB type: geography: tdwithin_geo_tgeo
+tDwithin(geography, tgeography, float, boolean)	no DuckDB type: geography: tdwithin_geo_tgeo
+tDwithin(tcbuffer, cbuffer, float)	not emitted: tdwithin_tcbuffer_cbuffer
+tDwithin(tgeogpoint, geography, float)	no DuckDB type: geography: tdwithin_tgeo_geo
+tDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: tdwithin_tgeo_geo
+tDwithin(tgeogpoint, tgeogpoint, float, boolean)	not emitted: tdwithin_tgeo_tgeo
+tDwithin(tgeography, geography, float)	no DuckDB type: geography: tdwithin_tgeo_geo
+tDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: tdwithin_tgeo_geo
+tDwithin(tgeography, tgeography, float, boolean)	not emitted: tdwithin_tgeo_tgeo
+tEqual(geography, tgeogpoint)	no DuckDB type: geography: teq_geo_tgeo
+tEqual(geography, tgeography)	no DuckDB type: geography: teq_geo_tgeo
+tEqual(pcpatch, tpcpatch)	not emitted: teq_pcpatch_tpcpatch
+tEqual(pcpoint, tpcpoint)	not emitted: teq_pcpoint_tpcpoint
+tEqual(posechain, tposechain)	not emitted: teq_posechain_tposechain
+tEqual(tgeogpoint, geography)	no DuckDB type: geography: teq_tgeo_geo
+tEqual(tgeography, geography)	no DuckDB type: geography: teq_tgeo_geo
+tIntersects(cbuffer, tcbuffer)	not emitted: tintersects_cbuffer_tcbuffer
+tIntersects(geography, tgeogpoint)	no DuckDB type: geography: tintersects_geo_tgeo
+tIntersects(geography, tgeography)	no DuckDB type: geography: tintersects_geo_tgeo
+tIntersects(tgeogpoint, geography)	no DuckDB type: geography: tintersects_tgeo_geo
+tIntersects(tgeography, geography)	no DuckDB type: geography: tintersects_tgeo_geo
+tMax(tpcbox)	not emitted: tpcbox_tmax
+tMaxInc(tpcbox)	not emitted: tpcbox_tmax_inc
+tMin(tpcbox)	not emitted: tpcbox_tmin
+tMinInc(tpcbox)	not emitted: tpcbox_tmin_inc
+tNotEqual(geography, tgeogpoint)	no DuckDB type: geography: tne_geo_tgeo
+tNotEqual(geography, tgeography)	no DuckDB type: geography: tne_geo_tgeo
+tNotEqual(pcpatch, tpcpatch)	not emitted: tne_pcpatch_tpcpatch
+tNotEqual(pcpoint, tpcpoint)	not emitted: tne_pcpoint_tpcpoint
+tNotEqual(posechain, tposechain)	not emitted: tne_posechain_tposechain
+tNotEqual(tgeogpoint, geography)	no DuckDB type: geography: tne_tgeo_geo
+tNotEqual(tgeography, geography)	no DuckDB type: geography: tne_tgeo_geo
+tTouches(cbuffer, tcbuffer)	not emitted: ttouches_cbuffer_tcbuffer
+tTouches(geography, tgeogpoint)	no DuckDB type: geography: ttouches_geo_tgeo
+tTouches(tgeogpoint, geography)	no DuckDB type: geography: ttouches_tgeo_geo
+tbox(numeric)	no DuckDB type: numeric: float_to_tbox
+tcbuffer(cbuffer, timestamptz)	not emitted: tcbufferinst_make
+tcbuffer(cbuffer, tstzset)	not emitted: tcbufferseq_from_base_tstzset
+tcbuffer(cbuffer, tstzspan)	arg:interpType: tcbufferseq_from_base_tstzspan
+tcbuffer(cbuffer, tstzspan, text)	arg:interpType: tcbufferseq_from_base_tstzspan
+tcbuffer(cbuffer, tstzspanset)	arg:interpType: tcbufferseqset_from_base_tstzspanset
+tcbuffer(cbuffer, tstzspanset, text)	arg:interpType: tcbufferseqset_from_base_tstzspanset
+tcbuffer(tgeompoint)	not emitted: tgeometry_to_tcbuffer
+tcbuffer(tgeompoint, tfloat)	hetero-temporal-args: tcbuffer_make
+tgeogpoint(geography(Point), timestamptz)	no DuckDB type: geography(Point): tpointinst_make
+tgeogpoint(geography)	no DuckDB type: geography: geomeas_to_tpoint
+tgeogpoint(geography, tstzset)	no DuckDB type: geography: tpointseq_from_base_tstzset
+tgeogpoint(geography, tstzspan)	no DuckDB type: geography: tpointseq_from_base_tstzspan
+tgeogpoint(geography, tstzspan, text)	no DuckDB type: geography: tpointseq_from_base_tstzspan
+tgeogpoint(geography, tstzspanset)	no DuckDB type: geography: tpointseqset_from_base_tstzspanset
+tgeogpoint(geography, tstzspanset, text)	no DuckDB type: geography: tpointseqset_from_base_tstzspanset
+tgeography(geography, timestamptz)	no DuckDB type: geography: tgeoinst_make
+tgeography(geography, tstzset)	no DuckDB type: geography: tgeoseq_from_base_tstzset
+tgeography(geography, tstzspan)	no DuckDB type: geography: tgeoseq_from_base_tstzspan
+tgeography(geography, tstzspan, text)	no DuckDB type: geography: tgeoseq_from_base_tstzspan
+tgeography(geography, tstzspanset)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
+tgeography(geography, tstzspanset, text)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
+th3ChildPosToCell(tbigint, th3index, integer)	not emitted: th3index_child_pos_to_cell
+th3LocalIjToCell(th3index, tgeompoint)	not emitted: th3index_local_ij_to_cell
+timeBins(tbigint, interval, timestamptz)	arg:int *: temporal_time_bins
+timeBins(tbool, interval, timestamptz)	arg:int *: temporal_time_bins
+timeBins(tfloat, interval, timestamptz)	arg:int *: temporal_time_bins
+timeBins(tint, interval, timestamptz)	arg:int *: temporal_time_bins
+timeBins(ttext, interval, timestamptz)	arg:int *: temporal_time_bins
+timeBoxes(tbigint, interval, timestamptz)	arg:int *: tbigint_time_boxes
+timeBoxes(tfloat, interval, timestamptz)	arg:int *: tfloat_time_boxes
+timeBoxes(tint, interval, timestamptz)	arg:int *: tint_time_boxes
+tjsonbPathExists(tjsonb, jsonpath)	not emitted: tjsonb_path_exists
+tjsonbPathExistsTz(tjsonb, jsonpath)	not emitted: tjsonb_path_exists
+tjsonbPathMatch(tjsonb, jsonpath)	not emitted: tjsonb_path_match
+tjsonbPathMatchTz(tjsonb, jsonpath)	not emitted: tjsonb_path_match
+tjsonbPathQueryArray(tjsonb, jsonpath)	not emitted: tjsonb_path_query_array
+tjsonbPathQueryArrayTz(tjsonb, jsonpath)	not emitted: tjsonb_path_query_array
+tjsonbPathQueryFirst(tjsonb, jsonpath)	not emitted: tjsonb_path_query_first
+tjsonbPathQueryFirstTz(tjsonb, jsonpath)	not emitted: tjsonb_path_query_first
+tnpoint(npoint, timestamptz)	not emitted: tnpointinst_make
+tnpoint(npoint, tstzset)	not emitted: tnpointseq_from_base_tstzset
+tnpoint(npoint, tstzspan)	arg:interpType: tnpointseq_from_base_tstzspan
+tnpoint(npoint, tstzspan, text)	arg:interpType: tnpointseq_from_base_tstzspan
+tnpoint(npoint, tstzspanset)	arg:interpType: tnpointseqset_from_base_tstzspanset
+tnpoint(npoint, tstzspanset, text)	arg:interpType: tnpointseqset_from_base_tstzspanset
+touches(geography, geography)	no DuckDB type: geography: geo_touches
+tpcbox(pcpatch)	not emitted: pcpatch_to_tpcbox
+tpcbox(pcpoint)	not emitted: pcpoint_to_tpcbox
+tpcbox(tpcpatch)	not emitted: tpointcloud_to_tpcbox
+tpcbox(tpcpoint)	not emitted: tpointcloud_to_tpcbox
+tpcboxAbove(tpcbox, tpcpatch)	not emitted: above_tpcbox_tpointcloud
+tpcboxAbove(tpcbox, tpcpoint)	not emitted: above_tpcbox_tpointcloud
+tpcboxAbove(tpcpatch, tpcbox)	not emitted: above_tpointcloud_tpcbox
+tpcboxAbove(tpcpatch, tpcpatch)	not emitted: above_tpointcloud_tpointcloud
+tpcboxAbove(tpcpoint, tpcbox)	not emitted: above_tpointcloud_tpcbox
+tpcboxAbove(tpcpoint, tpcpoint)	not emitted: above_tpointcloud_tpointcloud
+tpcboxAdjacent(tpcbox, tpcpatch)	not emitted: adjacent_tpcbox_tpointcloud
+tpcboxAdjacent(tpcbox, tpcpoint)	not emitted: adjacent_tpcbox_tpointcloud
+tpcboxAdjacent(tpcpatch, tpcbox)	not emitted: adjacent_tpointcloud_tpcbox
+tpcboxAdjacent(tpcpatch, tpcpatch)	not emitted: adjacent_tpointcloud_tpointcloud
+tpcboxAdjacent(tpcpoint, tpcbox)	not emitted: adjacent_tpointcloud_tpcbox
+tpcboxAdjacent(tpcpoint, tpcpoint)	not emitted: adjacent_tpointcloud_tpointcloud
+tpcboxAfter(tpcbox, tpcpatch)	not emitted: after_tpcbox_tpointcloud
+tpcboxAfter(tpcbox, tpcpoint)	not emitted: after_tpcbox_tpointcloud
+tpcboxAfter(tpcpatch, tpcbox)	not emitted: after_tpointcloud_tpcbox
+tpcboxAfter(tpcpatch, tpcpatch)	not emitted: after_tpointcloud_tpointcloud
+tpcboxAfter(tpcpoint, tpcbox)	not emitted: after_tpointcloud_tpcbox
+tpcboxAfter(tpcpoint, tpcpoint)	not emitted: after_tpointcloud_tpointcloud
+tpcboxBack(tpcbox, tpcpatch)	not emitted: back_tpcbox_tpointcloud
+tpcboxBack(tpcbox, tpcpoint)	not emitted: back_tpcbox_tpointcloud
+tpcboxBack(tpcpatch, tpcbox)	not emitted: back_tpointcloud_tpcbox
+tpcboxBack(tpcpatch, tpcpatch)	not emitted: back_tpointcloud_tpointcloud
+tpcboxBack(tpcpoint, tpcbox)	not emitted: back_tpointcloud_tpcbox
+tpcboxBack(tpcpoint, tpcpoint)	not emitted: back_tpointcloud_tpointcloud
+tpcboxBefore(tpcbox, tpcpatch)	not emitted: before_tpcbox_tpointcloud
+tpcboxBefore(tpcbox, tpcpoint)	not emitted: before_tpcbox_tpointcloud
+tpcboxBefore(tpcpatch, tpcbox)	not emitted: before_tpointcloud_tpcbox
+tpcboxBefore(tpcpatch, tpcpatch)	not emitted: before_tpointcloud_tpointcloud
+tpcboxBefore(tpcpoint, tpcbox)	not emitted: before_tpointcloud_tpcbox
+tpcboxBefore(tpcpoint, tpcpoint)	not emitted: before_tpointcloud_tpointcloud
+tpcboxBelow(tpcbox, tpcpatch)	not emitted: below_tpcbox_tpointcloud
+tpcboxBelow(tpcbox, tpcpoint)	not emitted: below_tpcbox_tpointcloud
+tpcboxBelow(tpcpatch, tpcbox)	not emitted: below_tpointcloud_tpcbox
+tpcboxBelow(tpcpatch, tpcpatch)	not emitted: below_tpointcloud_tpointcloud
+tpcboxBelow(tpcpoint, tpcbox)	not emitted: below_tpointcloud_tpcbox
+tpcboxBelow(tpcpoint, tpcpoint)	not emitted: below_tpointcloud_tpointcloud
+tpcboxContained(tpcbox, tpcpatch)	not emitted: contained_tpcbox_tpointcloud
+tpcboxContained(tpcbox, tpcpoint)	not emitted: contained_tpcbox_tpointcloud
+tpcboxContained(tpcpatch, tpcbox)	not emitted: contained_tpointcloud_tpcbox
+tpcboxContained(tpcpatch, tpcpatch)	not emitted: contained_tpointcloud_tpointcloud
+tpcboxContained(tpcpoint, tpcbox)	not emitted: contained_tpointcloud_tpcbox
+tpcboxContained(tpcpoint, tpcpoint)	not emitted: contained_tpointcloud_tpointcloud
+tpcboxContains(tpcbox, tpcpatch)	not emitted: contains_tpcbox_tpointcloud
+tpcboxContains(tpcbox, tpcpoint)	not emitted: contains_tpcbox_tpointcloud
+tpcboxContains(tpcpatch, tpcbox)	not emitted: contains_tpointcloud_tpcbox
+tpcboxContains(tpcpatch, tpcpatch)	not emitted: contains_tpointcloud_tpointcloud
+tpcboxContains(tpcpoint, tpcbox)	not emitted: contains_tpointcloud_tpcbox
+tpcboxContains(tpcpoint, tpcpoint)	not emitted: contains_tpointcloud_tpointcloud
+tpcboxFront(tpcbox, tpcpatch)	not emitted: front_tpcbox_tpointcloud
+tpcboxFront(tpcbox, tpcpoint)	not emitted: front_tpcbox_tpointcloud
+tpcboxFront(tpcpatch, tpcbox)	not emitted: front_tpointcloud_tpcbox
+tpcboxFront(tpcpatch, tpcpatch)	not emitted: front_tpointcloud_tpointcloud
+tpcboxFront(tpcpoint, tpcbox)	not emitted: front_tpointcloud_tpcbox
+tpcboxFront(tpcpoint, tpcpoint)	not emitted: front_tpointcloud_tpointcloud
+tpcboxLeft(tpcbox, tpcpatch)	not emitted: left_tpcbox_tpointcloud
+tpcboxLeft(tpcbox, tpcpoint)	not emitted: left_tpcbox_tpointcloud
+tpcboxLeft(tpcpatch, tpcbox)	not emitted: left_tpointcloud_tpcbox
+tpcboxLeft(tpcpatch, tpcpatch)	not emitted: left_tpointcloud_tpointcloud
+tpcboxLeft(tpcpoint, tpcbox)	not emitted: left_tpointcloud_tpcbox
+tpcboxLeft(tpcpoint, tpcpoint)	not emitted: left_tpointcloud_tpointcloud
+tpcboxOverabove(tpcbox, tpcpatch)	not emitted: overabove_tpcbox_tpointcloud
+tpcboxOverabove(tpcbox, tpcpoint)	not emitted: overabove_tpcbox_tpointcloud
+tpcboxOverabove(tpcpatch, tpcbox)	not emitted: overabove_tpointcloud_tpcbox
+tpcboxOverabove(tpcpatch, tpcpatch)	not emitted: overabove_tpointcloud_tpointcloud
+tpcboxOverabove(tpcpoint, tpcbox)	not emitted: overabove_tpointcloud_tpcbox
+tpcboxOverabove(tpcpoint, tpcpoint)	not emitted: overabove_tpointcloud_tpointcloud
+tpcboxOverafter(tpcbox, tpcpatch)	not emitted: overafter_tpcbox_tpointcloud
+tpcboxOverafter(tpcbox, tpcpoint)	not emitted: overafter_tpcbox_tpointcloud
+tpcboxOverafter(tpcpatch, tpcbox)	not emitted: overafter_tpointcloud_tpcbox
+tpcboxOverafter(tpcpatch, tpcpatch)	not emitted: overafter_tpointcloud_tpointcloud
+tpcboxOverafter(tpcpoint, tpcbox)	not emitted: overafter_tpointcloud_tpcbox
+tpcboxOverafter(tpcpoint, tpcpoint)	not emitted: overafter_tpointcloud_tpointcloud
+tpcboxOverback(tpcbox, tpcpatch)	not emitted: overback_tpcbox_tpointcloud
+tpcboxOverback(tpcbox, tpcpoint)	not emitted: overback_tpcbox_tpointcloud
+tpcboxOverback(tpcpatch, tpcbox)	not emitted: overback_tpointcloud_tpcbox
+tpcboxOverback(tpcpatch, tpcpatch)	not emitted: overback_tpointcloud_tpointcloud
+tpcboxOverback(tpcpoint, tpcbox)	not emitted: overback_tpointcloud_tpcbox
+tpcboxOverback(tpcpoint, tpcpoint)	not emitted: overback_tpointcloud_tpointcloud
+tpcboxOverbefore(tpcbox, tpcpatch)	not emitted: overbefore_tpcbox_tpointcloud
+tpcboxOverbefore(tpcbox, tpcpoint)	not emitted: overbefore_tpcbox_tpointcloud
+tpcboxOverbefore(tpcpatch, tpcbox)	not emitted: overbefore_tpointcloud_tpcbox
+tpcboxOverbefore(tpcpatch, tpcpatch)	not emitted: overbefore_tpointcloud_tpointcloud
+tpcboxOverbefore(tpcpoint, tpcbox)	not emitted: overbefore_tpointcloud_tpcbox
+tpcboxOverbefore(tpcpoint, tpcpoint)	not emitted: overbefore_tpointcloud_tpointcloud
+tpcboxOverbelow(tpcbox, tpcpatch)	not emitted: overbelow_tpcbox_tpointcloud
+tpcboxOverbelow(tpcbox, tpcpoint)	not emitted: overbelow_tpcbox_tpointcloud
+tpcboxOverbelow(tpcpatch, tpcbox)	not emitted: overbelow_tpointcloud_tpcbox
+tpcboxOverbelow(tpcpatch, tpcpatch)	not emitted: overbelow_tpointcloud_tpointcloud
+tpcboxOverbelow(tpcpoint, tpcbox)	not emitted: overbelow_tpointcloud_tpcbox
+tpcboxOverbelow(tpcpoint, tpcpoint)	not emitted: overbelow_tpointcloud_tpointcloud
+tpcboxOverfront(tpcbox, tpcpatch)	not emitted: overfront_tpcbox_tpointcloud
+tpcboxOverfront(tpcbox, tpcpoint)	not emitted: overfront_tpcbox_tpointcloud
+tpcboxOverfront(tpcpatch, tpcbox)	not emitted: overfront_tpointcloud_tpcbox
+tpcboxOverfront(tpcpatch, tpcpatch)	not emitted: overfront_tpointcloud_tpointcloud
+tpcboxOverfront(tpcpoint, tpcbox)	not emitted: overfront_tpointcloud_tpcbox
+tpcboxOverfront(tpcpoint, tpcpoint)	not emitted: overfront_tpointcloud_tpointcloud
+tpcboxOverlaps(tpcbox, tpcpatch)	not emitted: overlaps_tpcbox_tpointcloud
+tpcboxOverlaps(tpcbox, tpcpoint)	not emitted: overlaps_tpcbox_tpointcloud
+tpcboxOverlaps(tpcpatch, tpcbox)	not emitted: overlaps_tpointcloud_tpcbox
+tpcboxOverlaps(tpcpatch, tpcpatch)	not emitted: overlaps_tpointcloud_tpointcloud
+tpcboxOverlaps(tpcpoint, tpcbox)	not emitted: overlaps_tpointcloud_tpcbox
+tpcboxOverlaps(tpcpoint, tpcpoint)	not emitted: overlaps_tpointcloud_tpointcloud
+tpcboxOverleft(tpcbox, tpcpatch)	not emitted: overleft_tpcbox_tpointcloud
+tpcboxOverleft(tpcbox, tpcpoint)	not emitted: overleft_tpcbox_tpointcloud
+tpcboxOverleft(tpcpatch, tpcbox)	not emitted: overleft_tpointcloud_tpcbox
+tpcboxOverleft(tpcpatch, tpcpatch)	not emitted: overleft_tpointcloud_tpointcloud
+tpcboxOverleft(tpcpoint, tpcbox)	not emitted: overleft_tpointcloud_tpcbox
+tpcboxOverleft(tpcpoint, tpcpoint)	not emitted: overleft_tpointcloud_tpointcloud
+tpcboxOverright(tpcbox, tpcpatch)	not emitted: overright_tpcbox_tpointcloud
+tpcboxOverright(tpcbox, tpcpoint)	not emitted: overright_tpcbox_tpointcloud
+tpcboxOverright(tpcpatch, tpcbox)	not emitted: overright_tpointcloud_tpcbox
+tpcboxOverright(tpcpatch, tpcpatch)	not emitted: overright_tpointcloud_tpointcloud
+tpcboxOverright(tpcpoint, tpcbox)	not emitted: overright_tpointcloud_tpcbox
+tpcboxOverright(tpcpoint, tpcpoint)	not emitted: overright_tpointcloud_tpointcloud
+tpcboxRight(tpcbox, tpcpatch)	not emitted: right_tpcbox_tpointcloud
+tpcboxRight(tpcbox, tpcpoint)	not emitted: right_tpcbox_tpointcloud
+tpcboxRight(tpcpatch, tpcbox)	not emitted: right_tpointcloud_tpcbox
+tpcboxRight(tpcpatch, tpcpatch)	not emitted: right_tpointcloud_tpointcloud
+tpcboxRight(tpcpoint, tpcbox)	not emitted: right_tpointcloud_tpcbox
+tpcboxRight(tpcpoint, tpcpoint)	not emitted: right_tpointcloud_tpointcloud
+tpcboxSame(tpcbox, tpcpatch)	not emitted: same_tpcbox_tpointcloud
+tpcboxSame(tpcbox, tpcpoint)	not emitted: same_tpcbox_tpointcloud
+tpcboxSame(tpcpatch, tpcbox)	not emitted: same_tpointcloud_tpcbox
+tpcboxSame(tpcpatch, tpcpatch)	not emitted: same_tpointcloud_tpointcloud
+tpcboxSame(tpcpoint, tpcbox)	not emitted: same_tpointcloud_tpcbox
+tpcboxSame(tpcpoint, tpcpoint)	not emitted: same_tpointcloud_tpointcloud
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX	not emitted: tpcbox_make
+tpose(pose, timestamptz)	not emitted: tposeinst_make
+tpose(pose, tstzset)	not emitted: tposeseq_from_base_tstzset
+tpose(pose, tstzspan)	arg:interpType: tposeseq_from_base_tstzspan
+tpose(pose, tstzspan, text)	arg:interpType: tposeseq_from_base_tstzspan
+tpose(pose, tstzspanset)	arg:interpType: tposeseqset_from_base_tstzspanset
+tpose(pose, tstzspanset, text)	arg:interpType: tposeseqset_from_base_tstzspanset
+tpose(tgeompoint, tfloat)	not emitted: tpose_make
 tposeFromGeoPose	not emitted: tpose_from_geopose
+tposechain(posechain, timestamptz)	not emitted: tposechaininst_make
+tposechain(posechain, tstzset)	not emitted: tposechainseq_from_base_tstzset
+tposechain(posechain, tstzspan)	arg:interpType: tposechainseq_from_base_tstzspan
+tposechain(posechain, tstzspan, text)	arg:interpType: tposechainseq_from_base_tstzspan
+tposechain(posechain, tstzspanset)	arg:interpType: tposechainseqset_from_base_tstzspanset
+tposechain(posechain, tstzspanset, text)	arg:interpType: tposechainseqset_from_base_tstzspanset
+tprecision(timestamptz, interval)	not emitted: timestamptz_tprecision
+tprecision(timestamptz, interval, timestamptz)	not emitted: timestamptz_tprecision
+transform(geography, integer)	no DuckDB type: geography: geo_transform
+transform(pcpatch, integer)	not emitted: pcpatch_transform
+transform(pcpatchset, integer)	not emitted: pointcloudset_transform
+transform(pcpoint, integer)	not emitted: pcpoint_transform
+transform(pcpointset, integer)	not emitted: pointcloudset_transform
+transform(tpcbox, integer)	not emitted: tpcbox_transform
+transform(tpcpatch, integer)	not emitted: tpointcloud_transform
+transform(tpcpoint, integer)	not emitted: tpointcloud_transform
+transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipeline
+transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline
+transformPipeline(geography, text, integer, boolean)	no DuckDB type: geography: geo_transform_pipeline
+transformPipeline(tcbuffer, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tcbuffer, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tcbuffer, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeogpoint, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeogpoint, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeogpoint, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeography, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeography, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeography, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeometry, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeometry, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeometry, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeompoint, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeompoint, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tgeompoint, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tpose, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tpose, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tpose, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(tposechain, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(tposechain, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(tposechain, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+transformPipeline(trgeometry, text)	not emitted: tspatial_transform_pipeline
+transformPipeline(trgeometry, text, integer)	not emitted: tspatial_transform_pipeline
+transformPipeline(trgeometry, text, integer, boolean)	not emitted: tspatial_transform_pipeline
+traversedArea(tcbuffer)	not emitted: tcbuffer_traversed_area
+traversedArea(tcbuffer, boolean)	not emitted: tcbuffer_traversed_area
 unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
+valueAtTimestamp(tnpoint, timestamptz)	not emitted: tnpoint_value_at_timestamptz
+valueBins(tbigint, bigint, bigint)	arg:int *: tbigint_value_bins
+valueBins(tfloat, float, float)	arg:int *: tfloat_value_bins
+valueBins(tint, integer, integer)	arg:int *: tint_value_bins
+valueBoxes(tbigint, bigint, bigint)	arg:int *: tbigint_value_boxes
+valueBoxes(tfloat, float, float)	arg:int *: tfloat_value_boxes
+valueBoxes(tint, integer, integer)	arg:int *: tint_value_boxes
+valueN(tnpoint, integer)	not emitted: tnpoint_value_n
+valueTimeBoxes(tbigint, bigint, interval, bigint, timestamptz)	arg:int *: tbigint_value_time_boxes
+valueTimeBoxes(tfloat, float, interval, float, timestamptz)	arg:int *: tfloat_value_time_boxes
+valueTimeBoxes(tint, integer, interval, integer, timestamptz)	arg:int *: tint_value_time_boxes
 wAvg	aggregate not emitted: tnumber_wavg_transfn
+xMax(tpcbox)	not emitted: tpcbox_xmax
+xMin(tpcbox)	not emitted: tpcbox_xmin
+yMax(tpcbox)	not emitted: tpcbox_ymax
+yMin(tpcbox)	not emitted: tpcbox_ymin
 ypr	ret:double *: pose_ypr
+zMax(tpcbox)	not emitted: tpcbox_zmax
+zMin(tpcbox)	not emitted: tpcbox_zmin

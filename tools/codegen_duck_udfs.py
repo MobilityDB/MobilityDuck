@@ -6852,15 +6852,99 @@ def retired(f):
 # The ledger of the public SQL functions no registration reaches (#check_sql_gaps), beside this
 # generator as JMEOS keeps tools/sql-surface-gaps.txt beside its own.
 SQL_GAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sql-surface-gaps.txt")
-SQL_GAPS_HEADER = ("# The public SQL functions of the catalog no MobilityDuck registration reaches, one per\n"
-                   "# line, name<TAB>reason: the reason #supported gives for each MEOS function under the\n"
-                   "# name, or `not emitted` where it gives none and no shape emits it, then those\n"
-                   "# functions. Written by codegen_duck_udfs.py --rebaseline-gaps; a name missing from it\n"
-                   "# fails the generation, and so does a name it lists that a registration reaches.\n")
+SQL_GAPS_HEADER = (
+    "# The calls of the public SQL functions of the catalog no MobilityDuck registration answers.\n"
+    "# A line is name<TAB>reason for a function no registration reaches, and name(arguments)<TAB>reason\n"
+    "# for a signature, or a shorter call its trailing defaults allow, that none answers though one\n"
+    "# reaches the name. The reason is the argument DuckDB has no type for, the one #supported gives\n"
+    "# for the MEOS function, or `not emitted` where no shape emits it, then the MEOS function.\n"
+    "# Written by codegen_duck_udfs.py --rebaseline-gaps; a call missing from it fails the\n"
+    "# generation, and so does one it lists that a registration answers.\n")
 # A registration of the extension: the name a ScalarFunction, TableFunction, AggregateFunction or
 # PragmaFunction, or a set of them, is constructed under.
 _REGISTRATION = re.compile(r'\b(?:Scalar|Table|Aggregate|Pragma)Function(?:Set)?\s*'
                            r'(?:[A-Za-z_]\w*\s*)?[({]\s*"([^"]+)"')
+
+# The DuckDB type of each SQL type of an argument beside those a cast names (#CAST_TYPE).
+SIGNATURE_TYPE = {**CAST_TYPE, "jsonpath": "TJsonbTypes::jsonpath()", "bytea": "LogicalType::BLOB",
+                  "double precision": "LogicalType::DOUBLE"}
+
+def signature_type(t):
+    """The accessor a registration states for the SQL type `t`, an array the LIST of its element;
+    None for a type DuckDB does not have (geography). A modifier (geometry(Point)) is left out,
+    as #catalog_casts leaves it out."""
+    t = re.sub(r"\(.*?\)", "", t.strip())
+    if t.endswith("[]"):
+        e = signature_type(t[:-2])
+        return "LogicalType::LIST(%s)" % e if e else None
+    return SIGNATURE_TYPE.get(t)
+
+def registered_signatures(text):
+    """{lowered name: {tuple of argument accessors}} of the scalar and table functions the C++
+    `text` registers, beside the names #_REGISTRATION reads. DuckDB compares names without case.
+    A registration over `type` stands for one of each type its loop names, those it lists or for
+    `AllTypes()` of a class the accessors of the class in #SIGNATURE_TYPE, or of each type the
+    calls of its helper (SetUnnest_geoset_valuesTable) pass."""
+    out = defaultdict(set)
+    loops = []
+    for m in re.finditer(r"for \(auto &type : (.*)\) \{", text):
+        cls = re.fullmatch(r"(\w+)::AllTypes\(\)", m.group(1))
+        loops.append((m.start(), sorted({a for a in SIGNATURE_TYPE.values()
+                                         if a.startswith(cls.group(1) + "::")}) if cls
+                      else re.findall(r"\w+::\w+\(\)", m.group(1))))
+    for m in re.finditer(r"static TableFunction (\w+)\(const LogicalType &type\)", text):
+        loops.append((m.start(), re.findall(r"\b%s\((\w+::\w+\(\))\)" % m.group(1), text)))
+    loops.sort()
+    for m in re.finditer(r'\b(?:Scalar|Table)Function\s*(?:[A-Za-z_]\w*\s*)?\(\s*"([^"]+)"\s*,\s*\{', text):
+        args, depth, cur, i = [], 0, "", m.end()
+        while depth or text[i] != "}":
+            c = text[i]
+            depth += (c in "({") - (c in ")}")
+            if c == "," and not depth:
+                args.append(cur)
+                cur = ""
+            else:
+                cur += c
+            i += 1
+        if cur.strip():
+            args.append(cur)
+        args = tuple(a.strip() for a in args)
+        over = [types for at, types in loops if at < m.start()][-1] if "type" in args else [None]
+        for t in over:
+            out[m.group(1).lower()].add(tuple(t if a == "type" else a for a in args))
+    return out
+
+def signature_gaps(d, text, reached):
+    """{call: reason} of the calls of the functions #check_sql_gaps reads that no registration of
+    `text` answers though one reaches the name: each SQL signature, and each shorter call its
+    trailing defaults allow. A step of an aggregate and a type support function are no calls."""
+    regs, gaps = registered_signatures(text), {}
+    for f in d["functions"]:
+        if (f.get("vendored") or f.get("api") != "public" or not f.get("sqlfn")
+                or f.get("sqlfnBackingOnly") or type_support_name(f["sqlfn"])):
+            continue
+        for s in f.get("sqlSignatures") or []:
+            if s.get("aggregateSupport") or s.get("typeSupport"):
+                continue
+            nm = s.get("sqlName") or f["sqlfn"]
+            forms = [regs.get(n.lower(), ()) for n in (nm, s.get("altSqlName") or nm)]
+            if nm not in reached and not any(forms):
+                continue
+            omitted = 0
+            for v in reversed(s.get("argDefaults") or []):
+                if v is None:
+                    break
+                omitted += 1
+            for k in range(len(s["args"]) - omitted, len(s["args"]) + 1):
+                sql = s["args"][:k]
+                accs = tuple(signature_type(a) for a in sql)
+                if any(accs in r for r in forms):
+                    continue
+                untyped = sorted({a for a, acc in zip(sql, accs) if acc is None})
+                why = ("no DuckDB type: " + ", ".join(untyped) if untyped
+                       else supported(f) or "not emitted")
+                gaps.setdefault("%s(%s)" % (nm, ", ".join(sql)), "%s: %s" % (why, f["name"]))
+    return gaps
 
 def check_sql_gaps(d, src_dir, rebaseline):
     """Rule 1 of MobilityDB's generation plan, for a binding that is its SQL layer alone: every
@@ -6870,7 +6954,8 @@ def check_sql_gaps(d, src_dir, rebaseline):
     names a registration never carries: a backing-only tag, a type support function
     (#type_support_name), and an aggregate's transition, combine, final, serialize and
     deserialize functions, the plumbing of the aggregate, which is reached under the aggregate's
-    own `sqlName` instead. The registrations are read off the sources under `src_dir` that the
+    own `sqlName` instead. Under a name a registration reaches, a call none answers is a gap of
+    its own (#signature_gaps). The registrations are read off the sources under `src_dir` that the
     build compiles, generated and hand-written alike (#_REGISTRATION)."""
     roles = ("transition", "combine", "final", "serialize", "deserialize")
     plumbing = {a[r]["sqlName"] for a in d.get("aggregates", []) for r in roles if a.get(r)}
@@ -6883,12 +6968,13 @@ def check_sql_gaps(d, src_dir, rebaseline):
         names[nm].append(f)
     for a in d.get("aggregates", []):
         names.setdefault(a["sqlName"], [])
-    reached = set()
+    reached, texts = set(), []
     for root, _, files in os.walk(src_dir):
         for fn in files:
             if fn.endswith(".cpp"):
                 with open(os.path.join(root, fn), errors="ignore") as fh:
-                    reached.update(_REGISTRATION.findall(fh.read()))
+                    texts.append(fh.read())
+                reached.update(_REGISTRATION.findall(texts[-1]))
     aggs = {a["sqlName"]: a for a in d.get("aggregates", [])}
     gaps = {}
     for nm, fs in sorted(names.items()):
@@ -6899,10 +6985,13 @@ def check_sql_gaps(d, src_dir, rebaseline):
             continue
         why = sorted({supported(f) or "not emitted" for f in fs})
         gaps[nm] = ", ".join(why) + ": " + ", ".join(sorted(f["name"] for f in fs))
+    unreached = len(gaps)
+    gaps.update(signature_gaps(d, "\n".join(texts), reached))
     if rebaseline:
         with open(SQL_GAPS, "w") as fh:
             fh.write(SQL_GAPS_HEADER + "".join(f"{nm}\t{gaps[nm]}\n" for nm in sorted(gaps)))
-        print(f"sql surface: ledger rewritten, {len(gaps)} of {len(names)} public SQL names unreached")
+        print(f"sql surface: ledger rewritten, {unreached} of {len(names)} public SQL names unreached, "
+              f"{len(gaps) - unreached} calls of the others")
         return
     known = set()
     if os.path.exists(SQL_GAPS):
@@ -6911,18 +7000,18 @@ def check_sql_gaps(d, src_dir, rebaseline):
     new, stale = sorted(set(gaps) - known), sorted(known - set(gaps))
     if new or stale:
         if new:
-            print(f"FATAL: {len(new)} public SQL name(s) no registration reaches and "
+            print(f"FATAL: {len(new)} public SQL call(s) no registration answers and "
                   f"{os.path.basename(SQL_GAPS)} does not list; generate each, or record it with "
                   f"--rebaseline-gaps:", file=sys.stderr)
             for nm in new[:40]:
                 print(f"   {nm}\t{gaps[nm]}", file=sys.stderr)
         if stale:
-            print(f"FATAL: {len(stale)} name(s) {os.path.basename(SQL_GAPS)} lists are reached or "
+            print(f"FATAL: {len(stale)} call(s) {os.path.basename(SQL_GAPS)} lists are answered or "
                   f"gone; shrink it with --rebaseline-gaps: {', '.join(stale[:40])}",
                   file=sys.stderr)
         sys.exit(1)
-    print(f"sql surface: {len(names) - len(gaps)} of {len(names)} public SQL names registered, "
-          f"{len(gaps)} in the ledger")
+    print(f"sql surface: {len(names) - unreached} of {len(names)} public SQL names registered, "
+          f"{unreached} in the ledger, with {len(gaps) - unreached} calls of the others")
 TEMPORAL_CBASES = {"Temporal", "TInstant", "TSequence", "TSequenceSet"}
 def reg_name(nm, f):
     return nm            # canonical always; the g_ coexistence prefix is removed for good
