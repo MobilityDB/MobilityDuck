@@ -1738,6 +1738,181 @@ static void Gen_line_substring(DataChunk &args, ExpressionState &state, Vector &
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_geo_cluster_kmeans(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<GSERIALIZED *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) meos_free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
+        }
+        int cnt = 0;
+        int32_t * r = (uint32) v0.size() > 0 ? geo_cluster_kmeans((const GSERIALIZED **) v0.data(), (uint32) v0.size(), static_cast<uint32_t>(in1[i]), &cnt) : NULL;
+        for (auto *e : v0) meos_free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_cluster_dbscan(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<GSERIALIZED *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) meos_free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
+        }
+        int cnt = 0;
+        uint32_t * r = (uint32) v0.size() > 0 ? geo_cluster_dbscan((const GSERIALIZED **) v0.data(), (uint32) v0.size(), in1[i], in2[i], &cnt) : NULL;
+        for (auto *e : v0) meos_free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j] == 4294967295U) FlatVector::SetNull(ent, off + j, true);
+            else FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_cluster_intersecting(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<GSERIALIZED *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) meos_free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
+        }
+        int cnt = 0;
+        GSERIALIZED ** r = (uint32) v0.size() > 0 ? geo_cluster_intersecting((const GSERIALIZED **) v0.data(), (uint32) v0.size(), &cnt) : NULL;
+        for (auto *e : v0) meos_free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = GSerializedToGeometry(r[j], state, ent);
+            meos_free(r[j]);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_cluster_within(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<GSERIALIZED *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) meos_free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs0));
+        }
+        int cnt = 0;
+        GSERIALIZED ** r = (uint32) v0.size() > 0 ? geo_cluster_within((const GSERIALIZED **) v0.data(), (uint32) v0.size(), in1[i], &cnt) : NULL;
+        for (auto *e : v0) meos_free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = GSerializedToGeometry(r[j], state, ent);
+            meos_free(r[j]);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_geo_set_constructor =====
 static void Gen_geoset_make(DataChunk &args, ExpressionState &, Vector &result) {
@@ -5249,6 +5424,10 @@ void RegisterGenerated_meos_geo_base_spatial(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat));
     RegisterMeosFunction(loader, ScalarFunction("lineLocatePoint", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_line_locate_point));
     RegisterMeosFunction(loader, ScalarFunction("lineSubstring", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_substring));
+    RegisterMeosFunction(loader, ScalarFunction("clusterKMeans", {LogicalType::LIST(MobilityDuckGeometryType()), LogicalType::INTEGER}, LogicalType::LIST(LogicalType::INTEGER), Gen_geo_cluster_kmeans));
+    RegisterMeosFunction(loader, ScalarFunction("clusterDBSCAN", {LogicalType::LIST(MobilityDuckGeometryType()), LogicalType::DOUBLE, LogicalType::INTEGER}, LogicalType::LIST(LogicalType::INTEGER), Gen_geo_cluster_dbscan));
+    RegisterMeosFunction(loader, ScalarFunction("clusterIntersecting", {LogicalType::LIST(MobilityDuckGeometryType())}, LogicalType::LIST(MobilityDuckGeometryType()), Gen_geo_cluster_intersecting));
+    RegisterMeosFunction(loader, ScalarFunction("clusterWithin", {LogicalType::LIST(MobilityDuckGeometryType()), LogicalType::DOUBLE}, LogicalType::LIST(MobilityDuckGeometryType()), Gen_geo_cluster_within));
 }
 
 void RegisterGenerated_meos_geo_set_constructor(ExtensionLoader &loader) {
