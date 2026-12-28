@@ -8206,11 +8206,12 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of numbers or booleans, the SQL type of its elements the one BOUND_TAIL_SQL
-        # names for the C element; a NULL element raises PostgreSQL's message for it, as
+        # names for the C element or another name of it (double precision[] of pcpoint); a NULL element raises PostgreSQL's message for it, as
         # deconstruct_array raises it where datumarr_extract asks no NULL flags, and as
         # #emit_value_array_make raises it
         if (eb in SCALAR_ARG and "*" not in elem and t.endswith("[]")
-                and BOUND_TAIL_SQL.get(eb) == t[:-2]):
+                and eb in BOUND_TAIL_SQL
+                and signature_type(BOUND_TAIL_SQL[eb]) == signature_type(t[:-2])):
             dt, cpp, _ = SCALAR_ARG[eb]
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s> v%d;" % (cpp, k),

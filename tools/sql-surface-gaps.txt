@@ -179,8 +179,6 @@ nearestApproachInstant(tgeography, geography)	no DuckDB type: geography: nai_tge
 nearestApproachInstant(tgeography, geography, boolean)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_geo
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
-pcpatch(integer, double precision[])	arg:double *: pcpatch_make_coords
-pcpoint	arg:double *: pcpoint_make
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
 pointCloudSchemaRegister(integer, integer, text, PCDimensionSpec[])	no DuckDB type: PCDimensionSpec[]: meos_pc_schema_register_dims

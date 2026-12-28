@@ -6211,6 +6211,36 @@ static void Gen_ever_overlaps_tnpoint_stbox(DataChunk &args, ExpressionState &, 
 
 
 // ===== @ingroup meos_pointcloud_base_constructor =====
+static void Gen_pcpoint_make(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<double>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le1 = in1[i];
+        vector<double> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            v1.push_back(ch1d[le1.offset + j]);
+        }
+        Pcpoint *r = pcpoint_make(static_cast<uint32_t>(in0[i]), (const double *) v1.data(), (int) v1.size());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = PcpointToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_pcpatch_make(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -6232,6 +6262,36 @@ static void Gen_pcpatch_make(DataChunk &args, ExpressionState &, Vector &result)
                 v0.push_back(BlobToPcpoint(ch0d[le0.offset + j]));
         Pcpatch *r = pcpatch_make((const Pcpoint **) v0.data(), (int) v0.size());
         for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = PcpatchToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pcpatch_make_coords(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<int32_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<double>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le1 = in1[i];
+        vector<double> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            v1.push_back(ch1d[le1.offset + j]);
+        }
+        Pcpatch *r = pcpatch_make_coords(static_cast<uint32_t>(in0[i]), (const double *) v1.data(), (int) v1.size());
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PcpatchToBlob(result, r);
     }
@@ -12537,7 +12597,9 @@ void RegisterGenerated_meos_npoint_comp_ever(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pointcloud_base_constructor(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("pcpoint", {LogicalType::INTEGER, LogicalType::LIST(LogicalType::DOUBLE)}, TPcpointTypes::pcpoint(), Gen_pcpoint_make));
     RegisterMeosFunction(loader, ScalarFunction("pcpatch", {LogicalType::LIST(TPcpointTypes::pcpoint())}, TPcpatchTypes::pcpatch(), Gen_pcpatch_make));
+    RegisterMeosFunction(loader, ScalarFunction("pcpatch", {LogicalType::INTEGER, LogicalType::LIST(LogicalType::DOUBLE)}, TPcpatchTypes::pcpatch(), Gen_pcpatch_make_coords));
 }
 
 void RegisterGenerated_meos_pointcloud_base_conversion(ExtensionLoader &loader) {
