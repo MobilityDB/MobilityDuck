@@ -3483,6 +3483,162 @@ static void Gen_tpcpatch_swath_d(DataChunk &args, ExpressionState &state, Vector
 }
 
 
+// ===== @ingroup meos_pointcloud_box_dist =====
+static void Gen_nad_tpcbox_tpcbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *p0 = BlobToTpcbox(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        double r = nad_tpcbox_tpcbox(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpcbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        double r = nad_tpointcloud_tpcbox(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpcbox_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        double r = nad_tpointcloud_tpcbox(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpcbox_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *p0 = BlobToTpcbox(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = nad_tpointcloud_tpcbox(p1, p0);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpcbox_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *p0 = BlobToTpcbox(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = nad_tpointcloud_tpcbox(p1, p0);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpointcloud(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = nad_tpointcloud_tpointcloud(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpointcloud_tpointcloud_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = nad_tpointcloud_tpointcloud(p0, p1);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_pointcloud_schema_cache =====
 static void Gen_meos_pc_schema_srid(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -5506,6 +5662,23 @@ void RegisterGenerated_meos_pointcloud_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("numPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::BIGINT, Gen_tpcpatch_num_points));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, MobilityDuckGeometryType(), Gen_tpcpatch_swath));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch()}, MobilityDuckGeometryType(), Gen_tpcpatch_swath_d));
+}
+
+void RegisterGenerated_meos_pointcloud_box_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpcbox_tpcbox));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpcbox_tpcbox));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpatchTypes::tpcpatch(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpatchTypes::tpcpatch(), TpcboxType::tpcbox()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TpcboxType::tpcbox(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TpcboxType::tpcbox(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TpcboxType::tpcbox(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v3));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TpcboxType::tpcbox(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpcbox_v3));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpointTypes::tpcpoint(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpointTypes::tpcpoint(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud_v1));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud_v1));
 }
 
 void RegisterGenerated_meos_pointcloud_schema_cache(ExtensionLoader &loader) {

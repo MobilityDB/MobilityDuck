@@ -994,6 +994,25 @@ inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
 
 
 // ===== @ingroup meos_box_comp =====
+static void Gen_tbox_hash_extended_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int64_t>(args.data[1]);
+    auto out = FlatVector::GetData<uint64_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TBox *p0 = BlobToTbox(in0[i]);
+        uint64_t r = tbox_hash_extended(p0, (uint64_t) in1[i]);
+        free(p0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_tbox_cmp(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
@@ -2447,6 +2466,86 @@ static void Gen_pcpatch_hash(DataChunk &args, ExpressionState &, Vector &result)
         });
 }
 
+static void Gen_pcpoint_hash_extended_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int64_t>(args.data[1]);
+    auto out = FlatVector::GetData<uint64_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pcpoint *p0 = BlobToPcpoint(in0[i]);
+        uint64_t r = pcpoint_hash_extended(p0, (uint64_t) in1[i]);
+        free(p0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pcpoint_cmp(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<int32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pcpoint *p0 = BlobToPcpoint(in0[i]);
+        Pcpoint *p1 = BlobToPcpoint(in1[i]);
+        int32_t r = pcpoint_cmp(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (int32_t) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pcpatch_hash_extended_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int64_t>(args.data[1]);
+    auto out = FlatVector::GetData<uint64_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pcpatch *p0 = BlobToPcpatch(in0[i]);
+        uint64_t r = pcpatch_hash_extended(p0, (uint64_t) in1[i]);
+        free(p0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pcpatch_cmp(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<int32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pcpatch *p0 = BlobToPcpatch(in0[i]);
+        Pcpatch *p1 = BlobToPcpatch(in1[i]);
+        int32_t r = pcpatch_cmp(p0, p1);
+        free(p0);
+        free(p1);
+        out[i] = (int32_t) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_pcpoint_hash_extended(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, uint64_t, uint64_t>(args.data[0], args.data[1], result, args.size(),
@@ -3232,6 +3331,97 @@ static void Gen_s2cell_out(DataChunk &args, ExpressionState &, Vector &result) {
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             return TakeCString(result, r);
         });
+}
+
+static void Gen_s2cell_as_hexwkb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<uint64_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        size_t sz = 0;
+        char *r = s2cell_as_hexwkb(in0[i], wkb_variant_from_endian(in1[i].GetString().c_str()), &sz);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StringVector::AddString(result, r);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_s2cell_as_hexwkb_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<uint64_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        size_t sz = 0;
+        char *r = s2cell_as_hexwkb(in0[i], wkb_variant_from_endian(""), &sz);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StringVector::AddString(result, r);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_s2cell_as_wkb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<uint64_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        size_t sz = 0;
+        uint8_t *r = s2cell_as_wkb(in0[i], wkb_variant_from_endian(in1[i].GetString().c_str()), &sz);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_s2cell_as_wkb_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<uint64_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        size_t sz = 0;
+        uint8_t *r = s2cell_as_wkb(in0[i], wkb_variant_from_endian(""), &sz);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StringVector::AddStringOrBlob(result, (const char *) r, sz);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_s2cell_from_wkb(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<uint64_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        uint64_t r = s2cell_from_wkb((const uint8_t *) in0[i].GetData(), (size_t) in0[i].GetSize());
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -4919,6 +5109,7 @@ static void Gen_temporal_lcss_distance(DataChunk &args, ExpressionState &, Vecto
 } // anonymous
 
 void RegisterGenerated_meos_box_comp(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TboxType::tbox(), LogicalType::BIGINT}, LogicalType::UBIGINT, Gen_tbox_hash_extended_s0));
     RegisterMeosFunction(loader, ScalarFunction("cmp", {TboxType::tbox(), TboxType::tbox()}, LogicalType::INTEGER, Gen_tbox_cmp));
     RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TboxType::tbox(), LogicalType::UBIGINT}, LogicalType::UBIGINT, Gen_tbox_hash_extended));
     RegisterMeosFunction(loader, ScalarFunction("hash", {TboxType::tbox()}, LogicalType::UINTEGER, Gen_tbox_hash));
@@ -6043,6 +6234,10 @@ void RegisterGenerated_meos_npoint_comp_temp(ExtensionLoader &loader) {
 void RegisterGenerated_meos_pointcloud_base_comp(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("hash", {TPcpointTypes::pcpoint()}, LogicalType::UINTEGER, Gen_pcpoint_hash));
     RegisterMeosFunction(loader, ScalarFunction("hash", {TPcpatchTypes::pcpatch()}, LogicalType::UINTEGER, Gen_pcpatch_hash));
+    RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TPcpointTypes::pcpoint(), LogicalType::BIGINT}, LogicalType::UBIGINT, Gen_pcpoint_hash_extended_s0));
+    RegisterMeosFunction(loader, ScalarFunction("cmp", {TPcpointTypes::pcpoint(), TPcpointTypes::pcpoint()}, LogicalType::INTEGER, Gen_pcpoint_cmp));
+    RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TPcpatchTypes::pcpatch(), LogicalType::BIGINT}, LogicalType::UBIGINT, Gen_pcpatch_hash_extended_s0));
+    RegisterMeosFunction(loader, ScalarFunction("cmp", {TPcpatchTypes::pcpatch(), TPcpatchTypes::pcpatch()}, LogicalType::INTEGER, Gen_pcpatch_cmp));
     RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TPcpointTypes::pcpoint(), LogicalType::UBIGINT}, LogicalType::UBIGINT, Gen_pcpoint_hash_extended));
     RegisterMeosFunction(loader, ScalarFunction("eq", {TPcpointTypes::pcpoint(), TPcpointTypes::pcpoint()}, LogicalType::BOOLEAN, Gen_pcpoint_eq));
     RegisterMeosFunction(loader, ScalarFunction("=", {TPcpointTypes::pcpoint(), TPcpointTypes::pcpoint()}, LogicalType::BOOLEAN, Gen_pcpoint_eq));
@@ -6109,6 +6304,11 @@ void RegisterGenerated_meos_s2cell_base_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("s2cellFromText", {LogicalType::VARCHAR}, S2cellTypes::s2cell(), Gen_s2cell_in));
     RegisterMeosFunction(loader, ScalarFunction("s2cell", {LogicalType::VARCHAR}, S2cellTypes::s2cell(), Gen_s2cell_in));
     RegisterMeosFunction(loader, ScalarFunction("asText", {S2cellTypes::s2cell()}, LogicalType::VARCHAR, Gen_s2cell_out));
+    RegisterMeosFunction(loader, ScalarFunction("asHexWKB", {S2cellTypes::s2cell(), LogicalType::VARCHAR}, LogicalType::VARCHAR, Gen_s2cell_as_hexwkb));
+    RegisterMeosFunction(loader, ScalarFunction("asHexWKB", {S2cellTypes::s2cell()}, LogicalType::VARCHAR, Gen_s2cell_as_hexwkb_v1));
+    RegisterMeosFunction(loader, ScalarFunction("asBinary", {S2cellTypes::s2cell(), LogicalType::VARCHAR}, LogicalType::BLOB, Gen_s2cell_as_wkb));
+    RegisterMeosFunction(loader, ScalarFunction("asBinary", {S2cellTypes::s2cell()}, LogicalType::BLOB, Gen_s2cell_as_wkb_v1));
+    RegisterMeosFunction(loader, ScalarFunction("s2cellFromBinary", {LogicalType::BLOB}, S2cellTypes::s2cell(), Gen_s2cell_from_wkb));
 }
 
 void RegisterGenerated_meos_s2cell_set_accessor(ExtensionLoader &loader) {
