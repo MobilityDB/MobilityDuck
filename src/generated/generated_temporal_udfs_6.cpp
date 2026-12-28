@@ -2592,11 +2592,12 @@ static void Gen_edwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
     auto &child2 = ListVector::GetEntry(lv2); child2.Flatten(ListVector::GetListSize(lv2));
     args.data[2].Flatten(row_count);
     auto dd = FlatVector::GetData<double>(args.data[2]);
+    auto &dv = FlatVector::Validity(args.data[2]);
     auto list_entries = FlatVector::GetData<list_entry_t>(result);
     auto &result_validity = FlatVector::Validity(result);
     idx_t off = 0;
     for (idx_t r = 0; r < row_count; r++) {
-        if (!v1.RowIsValid(r) || !v2.RowIsValid(r)) {
+        if (!v1.RowIsValid(r) || !v2.RowIsValid(r) || !dv.RowIsValid(r)) {
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
@@ -2615,8 +2616,8 @@ static void Gen_edwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -2639,11 +2640,12 @@ static void Gen_adwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
     auto &child2 = ListVector::GetEntry(lv2); child2.Flatten(ListVector::GetListSize(lv2));
     args.data[2].Flatten(row_count);
     auto dd = FlatVector::GetData<double>(args.data[2]);
+    auto &dv = FlatVector::Validity(args.data[2]);
     auto list_entries = FlatVector::GetData<list_entry_t>(result);
     auto &result_validity = FlatVector::Validity(result);
     idx_t off = 0;
     for (idx_t r = 0; r < row_count; r++) {
-        if (!v1.RowIsValid(r) || !v2.RowIsValid(r)) {
+        if (!v1.RowIsValid(r) || !v2.RowIsValid(r) || !dv.RowIsValid(r)) {
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
@@ -2662,8 +2664,8 @@ static void Gen_adwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -2707,8 +2709,8 @@ static void Gen_eintersects_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -2752,8 +2754,8 @@ static void Gen_aintersects_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -2797,8 +2799,8 @@ static void Gen_etouches_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -2842,8 +2844,8 @@ static void Gen_atouches_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -3067,8 +3069,8 @@ static void Gen_edisjoint_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -3112,8 +3114,8 @@ static void Gen_adisjoint_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }

@@ -2980,11 +2980,12 @@ static void Gen_tdwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
     auto &child2 = ListVector::GetEntry(lv2); child2.Flatten(ListVector::GetListSize(lv2));
     args.data[2].Flatten(row_count);
     auto dd = FlatVector::GetData<double>(args.data[2]);
+    auto &dv = FlatVector::Validity(args.data[2]);
     auto list_entries = FlatVector::GetData<list_entry_t>(result);
     auto &result_validity = FlatVector::Validity(result);
     idx_t off = 0;
     for (idx_t r = 0; r < row_count; r++) {
-        if (!v1.RowIsValid(r) || !v2.RowIsValid(r)) {
+        if (!v1.RowIsValid(r) || !v2.RowIsValid(r) || !dv.RowIsValid(r)) {
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
@@ -3005,8 +3006,8 @@ static void Gen_tdwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;
@@ -3054,8 +3055,8 @@ static void Gen_tintersects_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;
@@ -3103,8 +3104,8 @@ static void Gen_ttouches_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;
@@ -3250,8 +3251,8 @@ static void Gen_tdisjoint_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;

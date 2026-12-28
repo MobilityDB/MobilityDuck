@@ -5214,10 +5214,20 @@ def emit_pairs_scalar(f, has_dist, has_periods):
     LIST(STRUCT(i INTEGER, j INTEGER[, periods TSTZSPANSET])) (the NxN *Pairs SRFs). The MEOS kernel
     returns a flattened [i0,j0,i1,j1,...] int array of `count` index pairs (+ for the t-variants a
     parallel SpanSet** of `count` tstzspansets); each row is reshaped into a DuckDB LIST(STRUCT) that
-    UNNEST expands to rows. Mirrors emit_array's Reserve/SetListSize LIST-build over a STRUCT child."""
+    UNNEST expands to rows. Mirrors emit_array's Reserve/SetListSize LIST-build over a STRUCT child.
+    An index is the kernel's plus the `offset` the catalog states on its column, read from the
+    signatures' `columns` as #sig_call_rows reads its own: the position of the element in its list.
+    A NULL distance answers NULL, as a NULL list does."""
     name = f["name"]
+    offsets = {tuple(c.get("offset", 0) for c in s["columns"] if c["name"] in ("i", "j"))
+               for s in f["sqlSignatures"]}
+    if len(offsets) != 1 or len(min(offsets)) != 2:
+        sys.exit("%s: its signatures state no one offset of i and j: %s" % (name, sorted(offsets)))
+    off_i, off_j = (" + %d" % o if o else "" for o in min(offsets))
     dist_flat = ("    args.data[2].Flatten(row_count);\n"
-                 "    auto dd = FlatVector::GetData<double>(args.data[2]);\n") if has_dist else ""
+                 "    auto dd = FlatVector::GetData<double>(args.data[2]);\n"
+                 "    auto &dv = FlatVector::Validity(args.data[2]);\n") if has_dist else ""
+    dist_null = " || !dv.RowIsValid(r)" if has_dist else ""
     dist_arg  = "dd[r], " if has_dist else ""
     per_decl  = "        SpanSet **periods = nullptr;\n" if has_periods else ""
     per_arg   = ", &periods" if has_periods else ""
@@ -5243,7 +5253,7 @@ f"    auto list_entries = FlatVector::GetData<list_entry_t>(result);\n"
 f"    auto &result_validity = FlatVector::Validity(result);\n"
 f"    idx_t off = 0;\n"
 f"    for (idx_t r = 0; r < row_count; r++) {{\n"
-f"        if (!v1.RowIsValid(r) || !v2.RowIsValid(r)) {{\n"
+f"        if (!v1.RowIsValid(r) || !v2.RowIsValid(r){dist_null}) {{\n"
 f"            result_validity.SetInvalid(r); list_entries[r] = list_entry_t{{off, 0}}; continue;\n"
 f"        }}\n"
 f"        int n1, n2;\n"
@@ -5264,8 +5274,8 @@ f"            auto id = FlatVector::GetData<int32_t>(*sf[0]);\n"
 f"            auto jd = FlatVector::GetData<int32_t>(*sf[1]);\n"
 f"{per_field}"
 f"            for (int k = 0; k < n; k++) {{\n"
-f"                id[off + k] = res[2 * k];\n"
-f"                jd[off + k] = res[2 * k + 1];\n"
+f"                id[off + k] = res[2 * k]{off_i};\n"
+f"                jd[off + k] = res[2 * k + 1]{off_j};\n"
 f"{per_fill}"
 f"            }}\n"
 f"            off += n;\n"
