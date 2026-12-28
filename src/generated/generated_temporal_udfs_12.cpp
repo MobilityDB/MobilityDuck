@@ -2662,25 +2662,25 @@ static void Gen_jsonb_object_keys(DataChunk &args, ExpressionState &, Vector &re
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonb_contained(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_contained_jsonb_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
             Jsonb *s1 = BlobToJsonb(a);
             Jsonb *s2 = BlobToJsonb(b);
-            bool r = jsonb_contained(s1, s2);
+            bool r = contained_jsonb_jsonb(s1, s2);
             free(s1); free(s2);
             return r;
         });
 }
 
-static void Gen_jsonb_contains(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_contains_jsonb_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
             Jsonb *s1 = BlobToJsonb(a);
             Jsonb *s2 = BlobToJsonb(b);
-            bool r = jsonb_contains(s1, s2);
+            bool r = contains_jsonb_jsonb(s1, s2);
             free(s1); free(s2);
             return r;
         });
@@ -7036,8 +7036,8 @@ void RegisterGenerated_meos_json_base_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("jsonbObjectField", {TJsonbTypes::jsonb(), LogicalType::VARCHAR}, TJsonbTypes::jsonb(), Gen_jsonb_object_field));
     RegisterMeosFunction(loader, ScalarFunction("jsonbObjectFieldText", {TJsonbTypes::jsonb(), LogicalType::VARCHAR}, LogicalType::VARCHAR, Gen_jsonb_object_field_text));
     RegisterMeosFunction(loader, ScalarFunction("jsonbObjectKeys", {TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::VARCHAR), Gen_jsonb_object_keys));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbContained", {TJsonbTypes::jsonb(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_jsonb_contained));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbContains", {TJsonbTypes::jsonb(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_jsonb_contains));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbContained", {TJsonbTypes::jsonb(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contained_jsonb_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbContains", {TJsonbTypes::jsonb(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contains_jsonb_jsonb));
     RegisterMeosFunction(loader, ScalarFunction("hashExtended", {TJsonbTypes::jsonb(), LogicalType::UBIGINT}, LogicalType::UBIGINT, Gen_jsonb_hash_extended));
 }
 
