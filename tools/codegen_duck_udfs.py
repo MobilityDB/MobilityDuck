@@ -8245,6 +8245,10 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
             for j, (fl, _cpp) in enumerate(sr[2])]
         return dict(kind="struct", dt=sr[1], cpp=None, fields=sr[2], pre=pre, post=[],
                     cexpr={p["name"]: "&s%d" % k})
+    # an interval MEOS reads through a pointer (timestamptz_shift), passed for the one call
+    if b == "Interval" and n.count("*") == 1 and t == "interval":
+        return dict(kind="byval", dt="LogicalType::INTERVAL", cpp="interval_t", pre=[], post=[],
+                    cexpr={p["name"]: "MeosIntervalArg(%s)" % v})
     if "*" in n:
         return None
     if b in CELL_UINT and t in CELL_SQL:
@@ -8742,11 +8746,16 @@ def sig_call_ret(f, s, outs, cexpr=None):
             return (acc, "string_t", ["Temporal *r = (Temporal *) CALL;"],
                     ["if (!r) { %s }" % null, "out[i] = TemporalToBlob(result, r);"], {})
         if rb in PTR_RET and rb not in TEMPORAL_PTR_RET:
-            acc = BASE_LOGICAL.get(sqlr) or SQL_BASE_TO_DUCK.get(sqlr) or SET_SIG_ACC.get(sqlr)
+            acc = (BASE_LOGICAL.get(sqlr) or SQL_BASE_TO_DUCK.get(sqlr) or SET_SIG_ACC.get(sqlr)
+                   or SPANSET_TYPES.get(sqlr))
             if not acc or (rb in BASEVAL_PTR_RET and PTR_RET[rb][0] != acc):
                 return None
             return (acc, "string_t", ["%s *r = CALL;" % rb],
                     ["if (!r) { %s }" % null, "out[i] = %s;" % (PTR_RET[rb][1] % "r")], {})
+        # the distance between two times (distance_tstzspan_temporal)
+        if rb == "Interval" and sqlr == "interval":
+            return ("LogicalType::INTERVAL", "interval_t", ["MeosInterval *r = CALL;"],
+                    ["if (!r) { %s }" % null, "out[i] = TakeInterval(r);"], {})
         if rb == "char" and sqlr == "text":
             return ("LogicalType::VARCHAR", "string_t", ["SizedString r = CALL;"],
                     ["if (!r) { %s }" % null, "out[i] = TakeCString(result, r);"], {})

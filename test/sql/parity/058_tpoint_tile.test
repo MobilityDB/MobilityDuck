@@ -191,14 +191,16 @@ FROM (SELECT trgeometry 'Polygon((0 0,1 0,1 1,0 1,0 0));[Pose(Point(0 0),0)@2001
 5	5	5	5
 
 # Every timeBoxes form MobilityDB declares is registered, the spatial ones and the temporal number
-# ones (timeBoxes(<tint|tfloat|tbigint>, interval, timestamptz, boolean) and its 2-argument form).
+# ones (timeBoxes(<tint|tfloat|tbigint>, interval, timestamptz, boolean) and its shorter forms).
 query II
 SELECT parameter_types::VARCHAR, count(*) FROM duckdb_functions() WHERE function_name = 'timeBoxes'
 GROUP BY ALL ORDER BY 1;
 ----
 [tbigint, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN]	1
+[tbigint, INTERVAL, TIMESTAMP WITH TIME ZONE]	1
 [tbigint, INTERVAL]	1
 [tfloat, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN]	1
+[tfloat, INTERVAL, TIMESTAMP WITH TIME ZONE]	1
 [tfloat, INTERVAL]	1
 [tgeometry, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN, BOOLEAN]	1
 [tgeometry, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN]	1
@@ -209,6 +211,7 @@ GROUP BY ALL ORDER BY 1;
 [tgeompoint, INTERVAL, TIMESTAMP WITH TIME ZONE]	1
 [tgeompoint, INTERVAL]	1
 [tint, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN]	1
+[tint, INTERVAL, TIMESTAMP WITH TIME ZONE]	1
 [tint, INTERVAL]	1
 [trgeometry, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN, BOOLEAN]	1
 [trgeometry, INTERVAL, TIMESTAMP WITH TIME ZONE, BOOLEAN]	1

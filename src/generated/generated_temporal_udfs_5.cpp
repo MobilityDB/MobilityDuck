@@ -8552,6 +8552,1326 @@ static void Gen_right_spanset_spanset(DataChunk &args, ExpressionState &, Vector
 
 
 // ===== @ingroup meos_setspan_set =====
+static void Gen_intersection_set_span(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = intersection_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_span_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = intersection_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_span_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = intersection_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_span_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = intersection_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_span_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = intersection_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_spanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = intersection_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_spanset_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = intersection_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_spanset_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = intersection_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_spanset_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = intersection_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_spanset_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = intersection_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_span_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_span_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_span_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_span_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_span_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_spanset_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_spanset_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_spanset_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_spanset_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_spanset_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = intersection_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_span(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = minus_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_span_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = minus_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_span_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = minus_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_span_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = minus_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_span_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = minus_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_spanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = minus_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_spanset_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = minus_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_spanset_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = minus_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_spanset_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = minus_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_spanset_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = minus_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_span_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_span_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_span_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_span_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_span_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_spanset_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_spanset_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_spanset_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_spanset_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_spanset_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = minus_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_span(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = union_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_span_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = union_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_span_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = union_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_span_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = union_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_span_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Span *p1 = BlobToSpan(in1[i]);
+        SpanSet *r = union_set_span(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_spanset(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = union_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_spanset_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = union_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_spanset_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = union_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_spanset_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = union_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_spanset_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        SpanSet *r = union_set_spanset(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_span_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_span_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_span_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_span_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_span_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_span_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_spanset_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_spanset_set_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_spanset_set_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_spanset_set_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_spanset_set_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        SpanSet *r = union_spanset_set(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanSetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_intersection_bigint_set(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<int64_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
@@ -11011,6 +12331,126 @@ void RegisterGenerated_meos_setspan_pos(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_setspan_set(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_intersection_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_intersection_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_intersection_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_intersection_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_intersection_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_intersection_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_intersection_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_intersection_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_intersection_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_intersection_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_intersection_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_intersection_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_intersection_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_intersection_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_intersection_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_intersection_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_intersection_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_intersection_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_intersection_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_intersection_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spanIntersection", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_intersection_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_intersection_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("spanIntersection", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_intersection_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_intersection_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spanIntersection", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_intersection_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_intersection_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spanIntersection", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_intersection_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_intersection_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spanIntersection", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_intersection_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_intersection_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spansetIntersection", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_intersection_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_intersection_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("spansetIntersection", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_intersection_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_intersection_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spansetIntersection", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_intersection_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_intersection_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spansetIntersection", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_intersection_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_intersection_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spansetIntersection", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_intersection_spanset_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_intersection_spanset_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_minus_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_minus_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_minus_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_minus_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_minus_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_minus_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_minus_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_minus_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_minus_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_minus_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_minus_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_minus_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_minus_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_minus_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_minus_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_minus_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_minus_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_minus_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_minus_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_minus_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spanMinus", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_minus_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_minus_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("spanMinus", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_minus_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_minus_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spanMinus", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_minus_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_minus_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spanMinus", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_minus_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_minus_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spanMinus", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_minus_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_minus_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spansetMinus", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_minus_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_minus_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("spansetMinus", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_minus_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_minus_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spansetMinus", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_minus_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_minus_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spansetMinus", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_minus_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_minus_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spansetMinus", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_minus_spanset_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_minus_spanset_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_union_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::intset(), SpanTypes::intspan()}, SpansetTypes::intspanset(), Gen_union_set_span));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_union_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::bigintset(), SpanTypes::bigintspan()}, SpansetTypes::bigintspanset(), Gen_union_set_span_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_union_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::floatset(), SpanTypes::floatspan()}, SpansetTypes::floatspanset(), Gen_union_set_span_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_union_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::dateset(), SpanTypes::datespan()}, SpansetTypes::datespanset(), Gen_union_set_span_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_union_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::tstzset(), SpanTypes::tstzspan()}, SpansetTypes::tstzspanset(), Gen_union_set_span_v4));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_union_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::intset(), SpansetTypes::intspanset()}, SpansetTypes::intspanset(), Gen_union_set_spanset));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_union_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::bigintset(), SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset(), Gen_union_set_spanset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_union_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::floatset(), SpansetTypes::floatspanset()}, SpansetTypes::floatspanset(), Gen_union_set_spanset_v2));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_union_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::dateset(), SpansetTypes::datespanset()}, SpansetTypes::datespanset(), Gen_union_set_spanset_v3));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_union_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::tstzset(), SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset(), Gen_union_set_spanset_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spanUnion", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_union_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpanTypes::intspan(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_union_span_set));
+    RegisterMeosFunction(loader, ScalarFunction("spanUnion", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_union_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpanTypes::bigintspan(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_union_span_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spanUnion", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_union_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpanTypes::floatspan(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_union_span_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spanUnion", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_union_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpanTypes::datespan(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_union_span_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spanUnion", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_union_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpanTypes::tstzspan(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_union_span_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spansetUnion", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_union_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpansetTypes::intspanset(), SetTypes::intset()}, SpansetTypes::intspanset(), Gen_union_spanset_set));
+    RegisterMeosFunction(loader, ScalarFunction("spansetUnion", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_union_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpansetTypes::bigintspanset(), SetTypes::bigintset()}, SpansetTypes::bigintspanset(), Gen_union_spanset_set_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spansetUnion", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_union_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpansetTypes::floatspanset(), SetTypes::floatset()}, SpansetTypes::floatspanset(), Gen_union_spanset_set_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spansetUnion", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_union_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpansetTypes::datespanset(), SetTypes::dateset()}, SpansetTypes::datespanset(), Gen_union_spanset_set_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spansetUnion", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_union_spanset_set_v4));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpansetTypes::tstzspanset(), SetTypes::tstzset()}, SpansetTypes::tstzspanset(), Gen_union_spanset_set_v4));
     for (auto &type : SetTypes::AllTypes()) {
         RegisterMeosFunction(loader, ScalarFunction("setIntersection", {type, type}, type, Gen_intersection_set_set));
         RegisterMeosFunction(loader, ScalarFunction("*", {type, type}, type, Gen_intersection_set_set));
