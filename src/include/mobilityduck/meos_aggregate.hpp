@@ -270,9 +270,10 @@ struct MeosAggregate {
 	static AggregateFunction Function(const vector<LogicalType> &arguments, const LogicalType &ret) {
 		AggregateFunction fn(arguments, ret, StateSize, Initialize, Update, Combine, Finalize,
 		                     FunctionNullHandling::SPECIAL_HANDLING, nullptr, nullptr, Destroy);
-		if (!OPS::GATHERS) {
-			fn.order_dependent = AggregateOrderDependent::NOT_ORDER_DEPENDENT;
-		}
+		// DuckDB drops the ORDER BY written in a call of an aggregate declared not to depend on the
+		// order of its rows. The catalog states no such property, and rasterUnion, which keeps the
+		// pixel of the last raster, does depend on it, so every aggregate is declared dependent.
+		fn.order_dependent = AggregateOrderDependent::ORDER_DEPENDENT;
 		return fn;
 	}
 };
