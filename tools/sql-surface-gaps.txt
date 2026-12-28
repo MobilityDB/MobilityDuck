@@ -14,7 +14,6 @@ cbufferDisjoint	not emitted: disjoint_cbuffer_cbuffer
 cbufferDwithin	not emitted: dwithin_cbuffer_cbuffer
 cbufferIntersects	not emitted: intersects_cbuffer_cbuffer
 cbufferTouches	not emitted: touches_cbuffer_cbuffer
-endPose	not emitted: posechain_end_pose
 geoEquals	arg:GSERIALIZED *: geo_equals
 geoPoseFrameIsGeographic	not emitted: geopose_frame_is_geographic
 geoPoseFrameName	not emitted: geopose_frame_name
@@ -37,22 +36,8 @@ jsonbPathMatch	not emitted: jsonb_path_match
 jsonbPathQuery	ret:Jsonb **: jsonb_path_query_all
 jsonbPathQueryArray	not emitted: jsonb_path_query_array
 jsonbPathQueryFirst	not emitted: jsonb_path_query_first
-jsonbsetArrayElement	not emitted: jsonbset_array_element
-jsonbsetArrayElementText	not emitted: jsonbset_array_element_text
-jsonbsetExists	ret:bool *: jsonbset_exists
-jsonbsetExistsAny	ret:bool *: jsonbset_exists_array
-jsonbsetObjectField	not emitted: jsonbset_object_field
-jsonbsetObjectFieldText	not emitted: jsonbset_object_field_text
-jsonbsetPathExists	ret:bool *: jsonbset_path_exists
-jsonbsetPathMatch	ret:bool *: jsonbset_path_match
-jsonbsetPathQueryArray	not emitted: jsonbset_path_query_array
-jsonbsetPathQueryFirst	not emitted: jsonbset_path_query_first
-jsonbsetSetLax	arg:text **: jsonbset_set_lax
 jsonpathFromText	not emitted: jsonpath_in
 makePoint	not emitted: geompoint_make2d, geompoint_make3dz
-mergeEachNTpcboxes	arg:int *: tpointcloud_merge_each_n_tpcboxes
-mergeNTpcboxes	arg:int *: tpointcloud_merge_n_tpcboxes
-mergeQueryTpcboxes	arg:int *: tpointcloud_merge_query_tpcboxes
 minusTpcbox	not emitted: tpcpatch_minus_tpcbox, tpcpoint_minus_tpcbox
 minusTpcboxFine	not emitted: tpcpatch_minus_tpcbox_fine
 orderingEquals	arg:GSERIALIZED *: geo_same
@@ -65,20 +50,14 @@ pcpointFromHexWKB	not emitted: pcpoint_from_hexwkb
 point	not emitted: cbuffer_point, posechain_to_point
 pointN	arg:GSERIALIZED *, not emitted: line_point_n, pcpatch_point_n
 poseFromGeoPose	not emitted: pose_from_geopose
-poseN	not emitted: posechain_pose_n
 poseNormalize	not emitted: pose_normalize
-poses	ret:Pose **: posechain_poses
 quadbinFromBinary	arg:uint8_t *: quadbin_from_wkb
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
 s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
 s2cellFromBinary	arg:uint8_t *: s2cell_from_wkb
-splitEachNTpcboxes	arg:int *: tpointcloud_split_each_n_tpcboxes
-splitNTpcboxes	arg:int *: tpointcloud_split_n_tpcboxes
-startPose	not emitted: posechain_start_pose
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX	not emitted: tpcbox_make
-tpcboxes	arg:int *: tpointcloud_tpcboxes
 tposeFromGeoPose	not emitted: tpose_from_geopose
 unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
 wAvg	aggregate not emitted: tnumber_wavg_transfn

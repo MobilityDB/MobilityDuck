@@ -1,0 +1,215 @@
+# name: test/sql/array_results.test
+# description: The functions answering an array whose length MEOS writes: a boolean per element of
+#              a jsonb set, the boxes of a temporal point cloud and the poses of a pose chain, with
+#              the other operations over the elements of a jsonb set and the accessors of a pose
+#              chain. Each answers MobilityDB's regression answer.
+# group: [sql]
+
+require mobilityduck
+
+# ── a boolean per element of a jsonb set ─────────────────────────────────────
+
+query I
+SELECT jsonbsetExists(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', 'units');
+----
+[false, true]
+
+query I
+SELECT jsonbsetExists(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', 'speed');
+----
+[true, true]
+
+query I
+SELECT jsonbsetExistsAny(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', ['units', 'lights']);
+----
+[false, true]
+
+query I
+SELECT jsonbsetExistsAll(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', ['speed', 'units']);
+----
+[false, true]
+
+# An empty list of keys has no result.
+query I
+SELECT jsonbsetExistsAny(jsonbset '{"{\"speed\": 10}"}', []::VARCHAR[]) IS NULL;
+----
+true
+
+query I
+SELECT jsonbsetPathExists(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.units', jsonb '{}');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathExists(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}',
+  jsonpath '$.speed ? (@ > $min)', jsonb '{"min": 15}');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathExistsTz(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.units', jsonb '{}');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathMatch(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.speed > 15', jsonb '{}');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathMatchTz(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.speed > 15', jsonb '{}');
+----
+[false, true]
+
+# ── a jsonb set or a text set from the elements of a jsonb set ───────────────
+
+query I
+SELECT jsonbsetObjectFieldText(jsonbset '{"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}', 'speed') = textset '{"10", "20"}';
+----
+true
+
+query I
+SELECT asText(jsonbsetObjectField(jsonbset '{"{\"speed\": 10, \"units\": \"km/h\"}", "{\"speed\": 20, \"units\": \"km/h\"}"}', 'speed'));
+----
+{10, 20}
+
+query I
+SELECT startValue(jsonbsetArrayElementText(jsonbset '{"[\"Grand Place\", \"La Bourse\"]"}', 1));
+----
+La Bourse
+
+query I
+SELECT asText(jsonbsetArrayElement(jsonbset '{"[1, 2]", "[3, 4]"}', 0));
+----
+{1, 3}
+
+query I
+SELECT asText(jsonbsetPathQueryArray(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)', jsonb '{}'));
+----
+{[4], "[2, 3]"}
+
+query I
+SELECT asText(jsonbsetPathQueryFirst(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)', jsonb '{}'));
+----
+{2, 4}
+
+query I
+SELECT asText(jsonbsetSetLax(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20}"}', ['speed'], jsonb '5'));
+----
+{"{\"speed\": 5}"}
+
+# A NULL value sets a JSON null, or deletes the key.
+query I
+SELECT asText(jsonbsetSetLax(jsonbset '{"{\"speed\": 10}"}', ['speed'], NULL));
+----
+{"{\"speed\": null}"}
+
+query I
+SELECT asText(jsonbsetSetLax(jsonbset '{"{\"speed\": 10}"}', ['speed'], NULL, true, 'delete_key'));
+----
+{"{}"}
+
+# ── the poses of a pose chain ────────────────────────────────────────────────
+
+query I
+SELECT unnest([asEWKT(p) FOR p IN poses(posechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))')]);
+----
+Pose(POINT(0 0),0)
+Pose(POINT(1 0),0)
+
+query I
+SELECT asEWKT(startPose(posechain 'SRID=3812;PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))'));
+----
+SRID=3812;Pose(POINT(0 0),0)
+
+query I
+SELECT asEWKT(endPose(posechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))'));
+----
+Pose(POINT(1 0),0)
+
+query II
+SELECT asEWKT(poseN(posechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(1 0), 0))', 2)),
+  poseN(posechain 'PoseChain(Pose(Point(0 0), 0))', 2) IS NULL;
+----
+Pose(POINT(1 0),0)	true
+
+# ── the geometries of a set ──────────────────────────────────────────────────
+
+query I
+SELECT unnest(asText(getValues(geomset '{Point(1 1), Point(2 2)}')));
+----
+POINT(1 1)
+POINT(2 2)
+
+# ── the boxes of a temporal point cloud ──────────────────────────────────────
+
+# The text of a pcpoint and of a pcpatch is the hex of its pgPointCloud WKB, read through the
+# schema its pcid names, so the schema of pcid 1 is registered first: three dimensions X, Y
+# and Z of type double.
+statement ok
+CREATE TABLE pointcloud_schemas (
+  pcid         integer PRIMARY KEY,
+  srid         integer NOT NULL,
+  compression  text    NOT NULL DEFAULT 'none',
+  description  text
+);
+
+statement ok
+CREATE TABLE pointcloud_dimensions (
+  pcid            integer NOT NULL,
+  dim_no          integer NOT NULL,
+  dim_name        text    NOT NULL,
+  interpretation  text    NOT NULL,
+  dim_scale       double  NOT NULL DEFAULT 1,
+  dim_offset      double  NOT NULL DEFAULT 0,
+  active          boolean NOT NULL DEFAULT true,
+  description     text,
+  PRIMARY KEY (pcid, dim_no)
+);
+
+statement ok
+INSERT INTO pointcloud_schemas VALUES (1, 0, 'none', 'Three dimensions of type double');
+
+statement ok
+INSERT INTO pointcloud_dimensions VALUES
+  (1, 1, 'X', 'double', 1, 0, true, NULL),
+  (1, 2, 'Y', 'double', 1, 0, true, NULL),
+  (1, 3, 'Z', 'double', 1, 0, true, NULL);
+
+query I
+SELECT pointCloudSchemaRegister(s.pcid, s.srid, s.compression,
+         list({'dim_no': d.dim_no, 'dim_name': d.dim_name,
+               'interpretation': d.interpretation, 'dim_scale': d.dim_scale,
+               'dim_offset': d.dim_offset, 'active': d.active,
+               'description': d.description} ORDER BY d.dim_no))
+FROM pointcloud_schemas s JOIN pointcloud_dimensions d USING (pcid)
+GROUP BY s.pcid, s.srid, s.compression;
+----
+true
+
+statement ok
+CREATE TABLE pc AS SELECT tpcpoint 'Interp=Step;[0101000000000000000000F03F000000000000F03F000000000000F03F@2024-01-01, 0101000000000000000000004000000000000000400000000000000040@2024-01-02, 0101000000000000000000084000000000000008400000000000000840@2024-01-03]' AS t;
+
+query I
+SELECT unnest([b::VARCHAR FOR b IN tpcboxes(t)]) FROM pc;
+----
+TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01 00:00:00+01, 2024-01-02 00:00:00+01]), 1)
+TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02 00:00:00+01, 2024-01-03 00:00:00+01]), 1)
+
+query I
+SELECT unnest([b::VARCHAR FOR b IN splitNTpcboxes(t, 2)]) FROM pc;
+----
+TPCBOX(ZT(((1,1,1),(2,2,2)),[2024-01-01 00:00:00+01, 2024-01-02 00:00:00+01]), 1)
+TPCBOX(ZT(((2,2,2),(3,3,3)),[2024-01-02 00:00:00+01, 2024-01-03 00:00:00+01]), 1)
+
+query II
+SELECT [b::VARCHAR FOR b IN splitEachNTpcboxes(t, 2)][1], len(mergeEachNTpcboxes(t, 2)) FROM pc;
+----
+TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01 00:00:00+01, 2024-01-03 00:00:00+01]), 1)	1
+
+query III
+SELECT mergeNTpcboxes(t, 2) = splitNTpcboxes(t, 2), mergeQueryTpcboxes(t,
+    tpcbox 'TPCBOX(ZT(((1,1,1),(3,3,3)),[2024-01-01 00:00:00+01, 2024-01-03 00:00:00+01]), 1)') = tpcboxes(t),
+  typeof(tpcboxes(t)) FROM pc;
+----
+true	true	tpcbox[]

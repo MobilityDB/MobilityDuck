@@ -1131,6 +1131,34 @@ static TableFunction SetUnnest_geoset_valuesTable(const LogicalType &type) {
     return fn;
 }
 
+static void Gen_geoset_values(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        int cnt = 0;
+        GSERIALIZED ** r = geoset_values(p0, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = GSerializedToGeometry(r[j], state, ent);
+            meos_free(r[j]);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_h3_hierarchy =====
 static void Gen_h3_cell_to_children(DataChunk &args, ExpressionState &, Vector &result) {
@@ -8477,6 +8505,7 @@ void RegisterGenerated_meos_geo_set_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("startValue", {SpatialSetType::geogset()}, MobilityDuckGeometryType(), Gen_geoset_start_value));
     loader.RegisterFunction(SetUnnest_geoset_valuesTable(SpatialSetType::geomset()));
     loader.RegisterFunction(SetUnnest_geoset_valuesTable(SpatialSetType::geogset()));
+    RegisterMeosFunction(loader, ScalarFunction("getValues", {SpatialSetType::geomset()}, LogicalType::LIST(MobilityDuckGeometryType()), Gen_geoset_values));
 }
 
 void RegisterGenerated_meos_h3_hierarchy(ExtensionLoader &loader) {

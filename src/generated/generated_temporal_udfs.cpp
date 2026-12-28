@@ -407,6 +407,7 @@ void RegisterGenerated_meos_npoint_transf(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_base_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_base_comp(ExtensionLoader &loader);
+void RegisterGenerated_meos_pointcloud_bbox_split(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_box_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_box_comp(ExtensionLoader &loader);
 void RegisterGenerated_meos_pointcloud_box_inout(ExtensionLoader &loader);
@@ -688,6 +689,7 @@ void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_pointcloud_accessor(loader);
     RegisterGenerated_meos_pointcloud_base_accessor(loader);
     RegisterGenerated_meos_pointcloud_base_comp(loader);
+    RegisterGenerated_meos_pointcloud_bbox_split(loader);
     RegisterGenerated_meos_pointcloud_box_accessor(loader);
     RegisterGenerated_meos_pointcloud_box_comp(loader);
     RegisterGenerated_meos_pointcloud_box_inout(loader);
