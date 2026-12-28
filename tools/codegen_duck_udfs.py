@@ -6951,6 +6951,20 @@ def registered_signatures(text):
             out[m.group(1).lower()].add(tuple(t if a == "type" else a for a in args))
     return out
 
+def argument_type(f, s, k):
+    """The accessor a registration states for argument `k` of signature `s` of `f`: that of the
+    rows its `inputShape` lays out (#sig_call_block, #sig_call_struct_rows), that of the structure
+    its SQL type stands for (#struct_row), else the one of its SQL type (#signature_type)."""
+    t = s["args"][k]
+    layout = (s.get("inputShape") or {}).get(str(k))
+    if layout:
+        byname = {p["name"]: p for p in f.get("params") or []}
+        rows = sig_call_block(byname, layout, t, k) or sig_call_struct_rows(byname, layout, t, k)
+        if rows:
+            return rows["dt"]
+    row = struct_row(t)
+    return row[1] if row else signature_type(t)
+
 def signature_gaps(d, text, reached):
     """{call: reason} of the calls of the functions #check_sql_gaps reads that no registration of
     `text` answers though one reaches the name: each SQL signature, and each shorter call its
@@ -6974,7 +6988,7 @@ def signature_gaps(d, text, reached):
                 omitted += 1
             for k in range(len(s["args"]) - omitted, len(s["args"]) + 1):
                 sql = s["args"][:k]
-                accs = tuple(signature_type(a) for a in sql)
+                accs = tuple(argument_type(f, s, j) for j in range(k))
                 if any(accs in r for r in forms):
                     continue
                 untyped = sorted({a for a, acc in zip(sql, accs) if acc is None})

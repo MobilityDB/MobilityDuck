@@ -181,7 +181,6 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
-pointCloudSchemaRegister(integer, integer, text, PCDimensionSpec[])	no DuckDB type: PCDimensionSpec[]: meos_pc_schema_register_dims
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
 rasterTileValue(tgeompoint, raquet[], tstzspan[])	arg:Raquet **: raster_tile_value_series
@@ -206,9 +205,6 @@ setMinus(geogset, geography)	no DuckDB type: geography: minus_set_geo
 setSRID(geography, integer)	no DuckDB type: geography: geo_set_srid
 setUnion(geography, geogset)	no DuckDB type: geography: union_geo_set
 setUnion(geogset, geography)	no DuckDB type: geography: union_set_geo
-setValues(raster, integer, integer, integer, float[])	arg:double *: raster_set_values
-setValues(raster, integer, integer, integer, float[], boolean[])	arg:double *: raster_set_values
-setValues(raster, integer, integer, integer, float[], boolean[], boolean)	arg:double *: raster_set_values
 shortestLine(geography, geography)	no DuckDB type: geography: geo_shortestline
 shortestLine(geography, geography, boolean)	no DuckDB type: geography: geo_shortestline
 shortestLine(geography, tgeogpoint)	no DuckDB type: geography: shortestline_tgeo_geo
@@ -249,17 +245,10 @@ spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boo
 splitEachNStboxes(geography, integer)	no DuckDB type: geography: geo_split_each_n_stboxes
 splitNStboxes(geography, integer)	no DuckDB type: geography: geo_split_n_stboxes
 stbox(box2d)	no DuckDB type: box2d: gbox_to_stbox
-stbox(box3d)	no DuckDB type: box3d: box3d_to_stbox
 stbox(geography)	no DuckDB type: geography: geo_to_stbox
 stbox(geography, timestamptz)	no DuckDB type: geography: geo_timestamptz_to_stbox
 stbox(geography, tstzspan)	no DuckDB type: geography: geo_tstzspan_to_stbox
 stboxes(geography)	no DuckDB type: geography: geo_stboxes
-summarystatsCount(summarystats)	no DuckDB type: summarystats: bandstats_count
-summarystatsMax(summarystats)	no DuckDB type: summarystats: bandstats_max
-summarystatsMean(summarystats)	no DuckDB type: summarystats: bandstats_mean
-summarystatsMin(summarystats)	no DuckDB type: summarystats: bandstats_min
-summarystatsStddev(summarystats)	no DuckDB type: summarystats: bandstats_stddev
-summarystatsSum(summarystats)	no DuckDB type: summarystats: bandstats_sum
 tContains(geography, tgeogpoint)	no DuckDB type: geography: tcontains_geo_tgeo
 tCovers(geography, tgeogpoint)	no DuckDB type: geography: tcovers_geo_tgeo
 tDisjoint(geography, tgeogpoint)	no DuckDB type: geography: tdisjoint_geo_tgeo
