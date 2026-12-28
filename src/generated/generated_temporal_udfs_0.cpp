@@ -2199,6 +2199,26 @@ static void Gen_geo_to_h3index_set(DataChunk &args, ExpressionState &, Vector &r
 }
 
 
+// ===== @ingroup meos_json_base_inout =====
+static void Gen_jsonb_from_text(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        text *p0 = MakeText(in0[i]);
+        Jsonb *r = jsonb_from_text(p0, false);
+        meos_free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = JsonbToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_json_comp_temp =====
 static void Gen_teq_tjsonb_jsonb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -7929,6 +7949,10 @@ void RegisterGenerated_meos_h3_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("coverCells", {SetTypes::h3indexset(), LogicalType::INTEGER}, SetTypes::h3indexset(), Gen_h3indexset_cover_cells));
     RegisterMeosFunction(loader, ScalarFunction("geoToH3Cell", {MobilityDuckGeometryType(), LogicalType::INTEGER}, H3indexTypes::h3index(), Gen_geo_to_h3index_cell));
     RegisterMeosFunction(loader, ScalarFunction("geoToH3Set", {MobilityDuckGeometryType(), LogicalType::INTEGER}, SetTypes::h3indexset(), Gen_geo_to_h3index_set));
+}
+
+void RegisterGenerated_meos_json_base_inout(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("jsonbFromText", {LogicalType::VARCHAR}, TJsonbTypes::jsonb(), Gen_jsonb_from_text));
 }
 
 void RegisterGenerated_meos_json_comp_temp(ExtensionLoader &loader) {

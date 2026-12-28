@@ -1,0 +1,96 @@
+# name: test/sql/function_wide_literals.test
+# description: The calls whose C function takes one value fixed for every SQL signature: the
+#              constructors of a pose over numbers, the readers of a geometry from its binary
+#              form, jsonbFromText and the union of two point cloud boxes, with MobilityDB's
+#              regression answers.
+# group: [sql]
+
+require mobilityduck
+
+# ── a pose from its numbers ─────────────────────────────────────────────────
+
+query II
+SELECT asText(pose(1, 1, 1, 1.0005, 0, 0, 0), 12), asEWKT(pose(0, 0, 0, 1.0000005, 0, 0, 0, 0));
+----
+Pose(POINT Z (1 1 1),1,0,0,0)	Pose(POINT Z (0 0 0),1,0,0,0)
+
+query I
+SELECT asEWKT(pose(0, 0, 0, 0.5005, 0.5005, 0.5005, 0.5005, 0));
+----
+Pose(POINT Z (0 0 0),0.5,0.5,0.5,0.5)
+
+query I
+SELECT pose(0, 0, 0, 0.5, 0.5, 0.5, 0.5, 0) = pose(0, 0, 0, -0.5, -0.5, -0.5, -0.5, 0);
+----
+true
+
+query II
+SELECT pose(1, 1, 0.5) = pose 'Pose(Point(1 1),0.5)', pose(1, 1, 0.5, 5676) = pose 'SRID=5676;Pose(Point(1 1),0.5)';
+----
+true	true
+
+query I
+SELECT pose(1, 1, NULL) IS NULL;
+----
+true
+
+statement error
+SELECT pose(0, 0, 0, 1, 1, 1, 1, 0);
+----
+Rotation quaternion must be of unit norm
+
+statement error
+SELECT pose(0, 0, 0, 0, 0, 0, 0, 0);
+----
+Rotation quaternion must be a finite, non-zero unit quaternion
+
+statement error
+SELECT pose(0, 0, 0, 'NaN'::double, 0, 0, 0, 0);
+----
+The value must be finite
+
+# ── a geometry from its binary form ─────────────────────────────────────────
+
+query II
+SELECT geometryFromBinary(unhex('0101000000000000000000F03F0000000000000040')), geometryFromBinary(unhex('00000000013FF00000000000004000000000000000'));
+----
+POINT (1 2)	POINT (1 2)
+
+query I
+SELECT geometryFromEWKB(unhex('0101000020E40E0000000000000000F03F0000000000000040'));
+----
+POINT (1 2)
+
+query I
+SELECT geometryFromBinary(NULL::blob) IS NULL;
+----
+true
+
+# ── a JSON value from its text ──────────────────────────────────────────────
+
+query II
+SELECT jsonbFromText('{"b": 1, "a": 2, "b": 3}') = jsonb '{"b": 1, "a": 2, "b": 3}', jsonbFromText('{"b": 1, "a": 2, "b": 3}') = jsonb '{"a": 2, "b": 3}';
+----
+true	true
+
+# ── the union of two point cloud boxes ──────────────────────────────────────
+
+query II
+SELECT tpcboxUnion(tpcbox 'TPCBOX(X((0,0),(5,5)), 1)', tpcbox 'TPCBOX(X((3,3),(10,10)), 1)'), tpcbox 'TPCBOX(X((0,0),(5,5)), 1)' + tpcbox 'TPCBOX(X((3,3),(10,10)), 1)';
+----
+TPCBOX(X((0,0),(10,10)), 1)	TPCBOX(X((0,0),(10,10)), 1)
+
+statement error
+SELECT tpcbox 'TPCBOX(X((0,0),(5,5)), 1)' + tpcbox 'TPCBOX(X((50,50),(60,60)), 1)';
+----
+Result of box union would not be contiguous
+
+statement error
+SELECT tpcbox 'TPCBOX(X((0,0),(5,5)), 0)' + tpcbox 'TPCBOX(X((3,3),(10,10)), 1)';
+----
+Operation on TPCBox values with different schemas: 0 vs 1
+
+statement error
+SELECT tpcboxUnion(tpcbox 'TPCBOX(X((0,0),(5,5)), 1)', tpcbox 'TPCBOX(XT(((0,0),(5,5)),[2024-01-01, 2024-01-02]), 1)');
+----
+The arguments must be of the same dimensionality

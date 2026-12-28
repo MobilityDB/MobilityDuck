@@ -8862,8 +8862,9 @@ def shape_sig_call(f):
         if s.get("retSet") and s.get("altSqlName"):
             continue
         # the C parameters in order, but for those the signature binds to a literal (tz of
-        # tjsonbPathExists and tjsonbPathExistsTz, one C function under two SQL names)
-        sbound = s.get("boundArgs") or {}
+        # tjsonbPathExists and tjsonbPathExistsTz, one C function under two SQL names) or the
+        # function binds for every signature (geodetic of pose_make_2d)
+        sbound = {**(shape.get("boundArgs") or {}), **(s.get("boundArgs") or {})}
         # A wrapper may read an argument declared DEFAULT NULL as two C parameters, its value and
         # a flag stating whether it is given: the flag takes `presentBinds` when the argument is
         # given and `nullDefaultBinds` when it is NULL or left out, as JMEOS reads them
@@ -8891,7 +8892,7 @@ def shape_sig_call(f):
                     or p["name"] in shaped
                     or (p["name"] in lenof and lenof[p["name"]] in order)):
                 continue
-            lit = (s.get("boundArgs") or {}).get(p["name"])
+            lit = sbound.get(p["name"])
             lit = sig_call_literal(p, lit) if lit is not None else None
             if lit is None:
                 bound = None        # a parameter no argument fills and no literal binds

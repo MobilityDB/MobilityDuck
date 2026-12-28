@@ -387,6 +387,7 @@ void RegisterGenerated_meos_json_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_base_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_base_comp(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_base_conversion(ExtensionLoader &loader);
+void RegisterGenerated_meos_json_base_inout(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_base_jsonpath(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_base_transf(ExtensionLoader &loader);
 void RegisterGenerated_meos_json_comp_ever(ExtensionLoader &loader);
@@ -720,6 +721,7 @@ void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_json_base_accessor(loader);
     RegisterGenerated_meos_json_base_comp(loader);
     RegisterGenerated_meos_json_base_conversion(loader);
+    RegisterGenerated_meos_json_base_inout(loader);
     RegisterGenerated_meos_json_base_jsonpath(loader);
     RegisterGenerated_meos_json_base_transf(loader);
     RegisterGenerated_meos_json_comp_ever(loader);

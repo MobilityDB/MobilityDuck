@@ -2453,6 +2453,28 @@ static void Gen_tpcbox_tmax_inc(DataChunk &args, ExpressionState &, Vector &resu
 
 
 // ===== @ingroup meos_pointcloud_box_setops =====
+static void Gen_union_tpcbox_tpcbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *p0 = BlobToTpcbox(in0[i]);
+        TPCBox *p1 = BlobToTpcbox(in1[i]);
+        TPCBox *r = union_tpcbox_tpcbox(p0, p1, true);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_intersection_tpcbox_tpcbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
@@ -5001,6 +5023,8 @@ void RegisterGenerated_meos_pointcloud_box_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pointcloud_box_setops(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxUnion", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, TpcboxType::tpcbox(), Gen_union_tpcbox_tpcbox));
+    RegisterMeosFunction(loader, ScalarFunction("+", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, TpcboxType::tpcbox(), Gen_union_tpcbox_tpcbox));
     RegisterMeosFunction(loader, ScalarFunction("tpcboxIntersection", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, TpcboxType::tpcbox(), Gen_intersection_tpcbox_tpcbox));
     RegisterMeosFunction(loader, ScalarFunction("*", {TpcboxType::tpcbox(), TpcboxType::tpcbox()}, TpcboxType::tpcbox(), Gen_intersection_tpcbox_tpcbox));
 }

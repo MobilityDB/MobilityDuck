@@ -135,12 +135,10 @@ geographyFromBinary	arg:uint8_t *: geog_from_ewkb
 geographyFromGeoJSON	not emitted: geog_from_geojson
 geographyFromHexWKB	not emitted: geog_from_hexewkb
 geographyFromText	not emitted: geog_from_ewkt
-geometryFromBinary	arg:uint8_t *: geo_from_ewkb
 getValues(geogset)	ret:GSERIALIZED **: geoset_values
 h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 intersects(geography, geography)	no DuckDB type: geography: geo_intersects
 isEmpty(geography)	no DuckDB type: geography: geo_is_empty
-jsonbFromText	not emitted: jsonb_from_text
 jsonpathFromText	not emitted: jsonpath_in
 length(geography)	no DuckDB type: geography: geo_length
 length(geography, boolean)	no DuckDB type: geography: geo_length
@@ -187,10 +185,6 @@ pcpoint	arg:double *: pcpoint_make
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
 pointCloudSchemaRegister(integer, integer, text, PCDimensionSpec[])	no DuckDB type: PCDimensionSpec[]: meos_pc_schema_register_dims
-pose(double precision, double precision, double precision)	not emitted: pose_make_2d
-pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision)	not emitted: pose_make_3d
-pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision, integer)	not emitted: pose_make_3d
-pose(double precision, double precision, double precision, integer)	not emitted: pose_make_2d
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
 rasterTileValue(tgeompoint, raquet[], tstzspan[])	arg:Raquet **: raster_tile_value_series
@@ -325,7 +319,6 @@ tgeography(geography, tstzspanset)	no DuckDB type: geography: tgeoseqset_from_ba
 tgeography(geography, tstzspanset, text)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
 touches(geography, geography)	no DuckDB type: geography: geo_touches
 tpcboxT(tstzspan)	not emitted: tpcbox_make
-tpcboxUnion	not emitted: union_tpcbox_tpcbox
 tpcboxX(float, float, float, float)	not emitted: tpcbox_make
 tpcboxXT(float, float, float, float, tstzspan)	not emitted: tpcbox_make
 tpcboxZ(float, float, float, float, float, float)	not emitted: tpcbox_make
