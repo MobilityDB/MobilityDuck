@@ -839,6 +839,102 @@ inline char * cbuffer_out_maxdd(const Cbuffer * p0) {
 inline Cbuffer * cbuffer_transform_pipeline_is_forward_srid(const Cbuffer * p0, const char * p1) {
     return ::cbuffer_transform_pipeline(p0, p1, 0, true);
 }
+inline bool * jsonbset_path_exists_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_exists(p0, p1, p2, p3, false, p4);
+}
+inline bool * jsonbset_path_exists_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, false, p2);
+}
+inline bool * jsonbset_path_exists_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_exists(p0, p1, p2, p3, true, p4);
+}
+inline bool * jsonbset_path_exists_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, true, p2);
+}
+inline bool * jsonbset_path_match_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_match(p0, p1, p2, p3, false, p4);
+}
+inline bool * jsonbset_path_match_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_match(p0, p1, MeosJsonbLiteral("{}"), false, false, p2);
+}
+inline bool * jsonbset_path_match_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_match(p0, p1, p2, p3, true, p4);
+}
+inline bool * jsonbset_path_match_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_match(p0, p1, MeosJsonbLiteral("{}"), false, true, p2);
+}
+inline Set * jsonbset_path_query_array_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_array(p0, p1, p2, p3, false);
+}
+inline Set * jsonbset_path_query_array_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Set * jsonbset_path_query_array_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_array(p0, p1, p2, p3, true);
+}
+inline Set * jsonbset_path_query_array_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Set * jsonbset_path_query_first_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_first(p0, p1, p2, p3, false);
+}
+inline Set * jsonbset_path_query_first_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Set * jsonbset_path_query_first_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_first(p0, p1, p2, p3, true);
+}
+inline Set * jsonbset_path_query_first_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_exists_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_exists(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_exists_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_exists_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_exists(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_exists_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_match_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_match(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_match_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_match(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_match_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_match(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_match_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_match(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_query_array_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_array(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_query_array_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_query_array_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_array(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_query_array_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_query_first_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_first(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_query_first_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_query_first_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_first(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_query_first_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
 inline Temporal * tjsonb_to_tfloat_interp_null_handle(const Temporal * p0, const char * p1) {
     return ::tjsonb_to_tfloat(p0, p1, interptype_from_string("linear"), nullhandletype_from_string("raise_exception"));
 }

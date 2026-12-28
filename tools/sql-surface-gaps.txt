@@ -361,14 +361,6 @@ jsonbPathMatch	not emitted: jsonb_path_match
 jsonbPathQuery	ret:Jsonb **: jsonb_path_query_all
 jsonbPathQueryArray	not emitted: jsonb_path_query_array
 jsonbPathQueryFirst	not emitted: jsonb_path_query_first
-jsonbsetPathExists(jsonbset, jsonpath)	ret:bool *: jsonbset_path_exists
-jsonbsetPathExistsTz(jsonbset, jsonpath)	ret:bool *: jsonbset_path_exists
-jsonbsetPathMatch(jsonbset, jsonpath)	ret:bool *: jsonbset_path_match
-jsonbsetPathMatchTz(jsonbset, jsonpath)	ret:bool *: jsonbset_path_match
-jsonbsetPathQueryArray(jsonbset, jsonpath)	not emitted: jsonbset_path_query_array
-jsonbsetPathQueryArrayTz(jsonbset, jsonpath)	not emitted: jsonbset_path_query_array
-jsonbsetPathQueryFirst(jsonbset, jsonpath)	not emitted: jsonbset_path_query_first
-jsonbsetPathQueryFirstTz(jsonbset, jsonpath)	not emitted: jsonbset_path_query_first
 jsonpathFromText	not emitted: jsonpath_in
 lcssDistance(tgeogpoint, tgeogpoint, float, boolean)	not emitted: temporal_lcss_distance
 le(nsegment, nsegment)	not emitted: nsegment_le
@@ -973,14 +965,6 @@ timeBins(ttext, interval, timestamptz)	arg:int *: temporal_time_bins
 timeBoxes(tbigint, interval, timestamptz)	arg:int *: tbigint_time_boxes
 timeBoxes(tfloat, interval, timestamptz)	arg:int *: tfloat_time_boxes
 timeBoxes(tint, interval, timestamptz)	arg:int *: tint_time_boxes
-tjsonbPathExists(tjsonb, jsonpath)	not emitted: tjsonb_path_exists
-tjsonbPathExistsTz(tjsonb, jsonpath)	not emitted: tjsonb_path_exists
-tjsonbPathMatch(tjsonb, jsonpath)	not emitted: tjsonb_path_match
-tjsonbPathMatchTz(tjsonb, jsonpath)	not emitted: tjsonb_path_match
-tjsonbPathQueryArray(tjsonb, jsonpath)	not emitted: tjsonb_path_query_array
-tjsonbPathQueryArrayTz(tjsonb, jsonpath)	not emitted: tjsonb_path_query_array
-tjsonbPathQueryFirst(tjsonb, jsonpath)	not emitted: tjsonb_path_query_first
-tjsonbPathQueryFirstTz(tjsonb, jsonpath)	not emitted: tjsonb_path_query_first
 tnpoint(npoint, timestamptz)	not emitted: tnpointinst_make
 tnpoint(npoint, tstzset)	not emitted: tnpointseq_from_base_tstzset
 tnpoint(npoint, tstzspan)	arg:interpType: tnpointseq_from_base_tstzspan

@@ -838,6 +838,102 @@ inline char * cbuffer_out_maxdd(const Cbuffer * p0) {
 inline Cbuffer * cbuffer_transform_pipeline_is_forward_srid(const Cbuffer * p0, const char * p1) {
     return ::cbuffer_transform_pipeline(p0, p1, 0, true);
 }
+inline bool * jsonbset_path_exists_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_exists(p0, p1, p2, p3, false, p4);
+}
+inline bool * jsonbset_path_exists_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, false, p2);
+}
+inline bool * jsonbset_path_exists_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_exists(p0, p1, p2, p3, true, p4);
+}
+inline bool * jsonbset_path_exists_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, true, p2);
+}
+inline bool * jsonbset_path_match_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_match(p0, p1, p2, p3, false, p4);
+}
+inline bool * jsonbset_path_match_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_match(p0, p1, MeosJsonbLiteral("{}"), false, false, p2);
+}
+inline bool * jsonbset_path_match_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3, int * p4) {
+    return ::jsonbset_path_match(p0, p1, p2, p3, true, p4);
+}
+inline bool * jsonbset_path_match_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1, int * p2) {
+    return ::jsonbset_path_match(p0, p1, MeosJsonbLiteral("{}"), false, true, p2);
+}
+inline Set * jsonbset_path_query_array_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_array(p0, p1, p2, p3, false);
+}
+inline Set * jsonbset_path_query_array_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Set * jsonbset_path_query_array_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_array(p0, p1, p2, p3, true);
+}
+inline Set * jsonbset_path_query_array_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Set * jsonbset_path_query_first_tz_false(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_first(p0, p1, p2, p3, false);
+}
+inline Set * jsonbset_path_query_first_silent_false_tz_false_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Set * jsonbset_path_query_first_tz_true(const Set * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::jsonbset_path_query_first(p0, p1, p2, p3, true);
+}
+inline Set * jsonbset_path_query_first_silent_false_tz_true_vars_(const Set * p0, const JsonPath * p1) {
+    return ::jsonbset_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_exists_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_exists(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_exists_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_exists_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_exists(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_exists_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_exists(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_match_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_match(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_match_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_match(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_match_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_match(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_match_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_match(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_query_array_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_array(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_query_array_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_query_array_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_array(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_query_array_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_array(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
+inline Temporal * tjsonb_path_query_first_tz_false(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_first(p0, p1, p2, p3, false);
+}
+inline Temporal * tjsonb_path_query_first_silent_false_tz_false_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, false);
+}
+inline Temporal * tjsonb_path_query_first_tz_true(const Temporal * p0, const JsonPath * p1, const Jsonb * p2, bool p3) {
+    return ::tjsonb_path_query_first(p0, p1, p2, p3, true);
+}
+inline Temporal * tjsonb_path_query_first_silent_false_tz_true_vars_(const Temporal * p0, const JsonPath * p1) {
+    return ::tjsonb_path_query_first(p0, p1, MeosJsonbLiteral("{}"), false, true);
+}
 inline Temporal * tjsonb_to_tfloat_interp_null_handle(const Temporal * p0, const char * p1) {
     return ::tjsonb_to_tfloat(p0, p1, interptype_from_string("linear"), nullhandletype_from_string("raise_exception"));
 }
@@ -2759,6 +2855,54 @@ static void Gen_concat_jsonbset_jsonb(DataChunk &args, ExpressionState &, Vector
         });
 }
 
+static void Gen_jsonbset_path_query_array_silent_false_tz_false_vars_(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            JsonPath *p1 = BlobToJsonpath(a1);
+            Set * r = jsonbset_path_query_array_silent_false_tz_false_vars_(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_jsonbset_path_query_array_silent_false_tz_true_vars_(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            JsonPath *p1 = BlobToJsonpath(a1);
+            Set * r = jsonbset_path_query_array_silent_false_tz_true_vars_(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_jsonbset_path_query_first_silent_false_tz_false_vars_(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            JsonPath *p1 = BlobToJsonpath(a1);
+            Set * r = jsonbset_path_query_first_silent_false_tz_false_vars_(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_jsonbset_path_query_first_silent_false_tz_true_vars_(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            JsonPath *p1 = BlobToJsonpath(a1);
+            Set * r = jsonbset_path_query_first_silent_false_tz_true_vars_(p0, p1);
+            free(p0); free(p1); 
+            return SetToBlobN(result, r, mask, idx);
+        });
+}
+
 static void Gen_contained_jsonb_set(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
@@ -3129,7 +3273,7 @@ static void Gen_jsonbset_set_lax_v2(DataChunk &args, ExpressionState &, Vector &
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_exists(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_exists_tz_false(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3148,7 +3292,7 @@ static void Gen_jsonbset_path_exists(DataChunk &args, ExpressionState &, Vector 
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_exists(p0, p1, p2, in3[i], false, &cnt);
+        bool * r = jsonbset_path_exists_tz_false(p0, p1, p2, in3[i], &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3166,7 +3310,7 @@ static void Gen_jsonbset_path_exists(DataChunk &args, ExpressionState &, Vector 
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_exists_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_exists_tz_false_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3183,7 +3327,7 @@ static void Gen_jsonbset_path_exists_v1(DataChunk &args, ExpressionState &, Vect
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_exists(p0, p1, p2, false, false, &cnt);
+        bool * r = jsonbset_path_exists_tz_false(p0, p1, p2, false, &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3201,7 +3345,38 @@ static void Gen_jsonbset_path_exists_v1(DataChunk &args, ExpressionState &, Vect
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_exists_v2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_exists_tz_false_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists_tz_false(p0, p1, MeosJsonbLiteral("{}"), false, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_exists_tz_true(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3220,7 +3395,7 @@ static void Gen_jsonbset_path_exists_v2(DataChunk &args, ExpressionState &, Vect
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_exists(p0, p1, p2, in3[i], true, &cnt);
+        bool * r = jsonbset_path_exists_tz_true(p0, p1, p2, in3[i], &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3238,7 +3413,7 @@ static void Gen_jsonbset_path_exists_v2(DataChunk &args, ExpressionState &, Vect
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_exists_v3(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_exists_tz_true_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3255,7 +3430,7 @@ static void Gen_jsonbset_path_exists_v3(DataChunk &args, ExpressionState &, Vect
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_exists(p0, p1, p2, false, true, &cnt);
+        bool * r = jsonbset_path_exists_tz_true(p0, p1, p2, false, &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3273,7 +3448,38 @@ static void Gen_jsonbset_path_exists_v3(DataChunk &args, ExpressionState &, Vect
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_match(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_exists_tz_true_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_exists_tz_true(p0, p1, MeosJsonbLiteral("{}"), false, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match_tz_false(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3292,7 +3498,7 @@ static void Gen_jsonbset_path_match(DataChunk &args, ExpressionState &, Vector &
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_match(p0, p1, p2, in3[i], false, &cnt);
+        bool * r = jsonbset_path_match_tz_false(p0, p1, p2, in3[i], &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3310,7 +3516,7 @@ static void Gen_jsonbset_path_match(DataChunk &args, ExpressionState &, Vector &
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_match_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_match_tz_false_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3327,7 +3533,7 @@ static void Gen_jsonbset_path_match_v1(DataChunk &args, ExpressionState &, Vecto
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_match(p0, p1, p2, false, false, &cnt);
+        bool * r = jsonbset_path_match_tz_false(p0, p1, p2, false, &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3345,7 +3551,38 @@ static void Gen_jsonbset_path_match_v1(DataChunk &args, ExpressionState &, Vecto
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_match_v2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_match_tz_false_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match_tz_false(p0, p1, MeosJsonbLiteral("{}"), false, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_match_tz_true(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3364,7 +3601,7 @@ static void Gen_jsonbset_path_match_v2(DataChunk &args, ExpressionState &, Vecto
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_match(p0, p1, p2, in3[i], true, &cnt);
+        bool * r = jsonbset_path_match_tz_true(p0, p1, p2, in3[i], &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3382,7 +3619,7 @@ static void Gen_jsonbset_path_match_v2(DataChunk &args, ExpressionState &, Vecto
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_match_v3(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_match_tz_true_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3399,7 +3636,7 @@ static void Gen_jsonbset_path_match_v3(DataChunk &args, ExpressionState &, Vecto
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
         int cnt = 0;
-        bool * r = jsonbset_path_match(p0, p1, p2, false, true, &cnt);
+        bool * r = jsonbset_path_match_tz_true(p0, p1, p2, false, &cnt);
         free(p0);
         free(p1);
         free(p2);
@@ -3417,7 +3654,38 @@ static void Gen_jsonbset_path_match_v3(DataChunk &args, ExpressionState &, Vecto
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_array(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_match_tz_true_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        JsonPath *p1 = BlobToJsonpath(in1[i]);
+        int cnt = 0;
+        bool * r = jsonbset_path_match_tz_true(p0, p1, MeosJsonbLiteral("{}"), false, &cnt);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<bool>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_jsonbset_path_query_array_tz_false(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3435,7 +3703,7 @@ static void Gen_jsonbset_path_query_array(DataChunk &args, ExpressionState &, Ve
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_array(p0, p1, p2, in3[i], false);
+        Set *r = jsonbset_path_query_array_tz_false(p0, p1, p2, in3[i]);
         free(p0);
         free(p1);
         free(p2);
@@ -3445,7 +3713,7 @@ static void Gen_jsonbset_path_query_array(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_array_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_array_tz_false_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3461,7 +3729,7 @@ static void Gen_jsonbset_path_query_array_v1(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_array(p0, p1, p2, false, false);
+        Set *r = jsonbset_path_query_array_tz_false(p0, p1, p2, false);
         free(p0);
         free(p1);
         free(p2);
@@ -3471,7 +3739,7 @@ static void Gen_jsonbset_path_query_array_v1(DataChunk &args, ExpressionState &,
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_array_v2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_array_tz_true(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3489,7 +3757,7 @@ static void Gen_jsonbset_path_query_array_v2(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_array(p0, p1, p2, in3[i], true);
+        Set *r = jsonbset_path_query_array_tz_true(p0, p1, p2, in3[i]);
         free(p0);
         free(p1);
         free(p2);
@@ -3499,7 +3767,7 @@ static void Gen_jsonbset_path_query_array_v2(DataChunk &args, ExpressionState &,
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_array_v3(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_array_tz_true_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3515,7 +3783,7 @@ static void Gen_jsonbset_path_query_array_v3(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_array(p0, p1, p2, false, true);
+        Set *r = jsonbset_path_query_array_tz_true(p0, p1, p2, false);
         free(p0);
         free(p1);
         free(p2);
@@ -3525,7 +3793,7 @@ static void Gen_jsonbset_path_query_array_v3(DataChunk &args, ExpressionState &,
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_first(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_first_tz_false(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3543,7 +3811,7 @@ static void Gen_jsonbset_path_query_first(DataChunk &args, ExpressionState &, Ve
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_first(p0, p1, p2, in3[i], false);
+        Set *r = jsonbset_path_query_first_tz_false(p0, p1, p2, in3[i]);
         free(p0);
         free(p1);
         free(p2);
@@ -3553,7 +3821,7 @@ static void Gen_jsonbset_path_query_first(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_first_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_first_tz_false_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3569,7 +3837,7 @@ static void Gen_jsonbset_path_query_first_v1(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_first(p0, p1, p2, false, false);
+        Set *r = jsonbset_path_query_first_tz_false(p0, p1, p2, false);
         free(p0);
         free(p1);
         free(p2);
@@ -3579,7 +3847,7 @@ static void Gen_jsonbset_path_query_first_v1(DataChunk &args, ExpressionState &,
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_first_v2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_first_tz_true(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3597,7 +3865,7 @@ static void Gen_jsonbset_path_query_first_v2(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_first(p0, p1, p2, in3[i], true);
+        Set *r = jsonbset_path_query_first_tz_true(p0, p1, p2, in3[i]);
         free(p0);
         free(p1);
         free(p2);
@@ -3607,7 +3875,7 @@ static void Gen_jsonbset_path_query_first_v2(DataChunk &args, ExpressionState &,
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_jsonbset_path_query_first_v3(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_jsonbset_path_query_first_tz_true_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3623,7 +3891,7 @@ static void Gen_jsonbset_path_query_first_v3(DataChunk &args, ExpressionState &,
         Set *p0 = BlobToSet(in0[i]);
         JsonPath *p1 = BlobToJsonpath(in1[i]);
         Jsonb *p2 = BlobToJsonb(in2[i]);
-        Set *r = jsonbset_path_query_first(p0, p1, p2, false, true);
+        Set *r = jsonbset_path_query_first_tz_true(p0, p1, p2, false);
         free(p0);
         free(p1);
         free(p2);
@@ -8639,6 +8907,10 @@ void RegisterGenerated_meos_json_set_json(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("||", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_concat_jsonb_jsonbset));
     RegisterMeosFunction(loader, ScalarFunction("setConcat", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_concat_jsonbset_jsonb));
     RegisterMeosFunction(loader, ScalarFunction("||", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_concat_jsonbset_jsonb));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_silent_false_tz_false_vars_));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_silent_false_tz_true_vars_));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_silent_false_tz_false_vars_));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_silent_false_tz_true_vars_));
     RegisterMeosFunction(loader, ScalarFunction("setContained", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, LogicalType::BOOLEAN, Gen_contained_jsonb_set));
     RegisterMeosFunction(loader, ScalarFunction("<@", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, LogicalType::BOOLEAN, Gen_contained_jsonb_set));
     RegisterMeosFunction(loader, ScalarFunction("setIntersection", {TJsonbTypes::jsonb(), SetTypes::jsonbset()}, SetTypes::jsonbset(), Gen_intersection_jsonb_set));
@@ -8665,22 +8937,26 @@ void RegisterGenerated_meos_json_set_json(ExtensionLoader &loader) {
     { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN, LogicalType::VARCHAR}, SetTypes::jsonbset(), Gen_jsonbset_set_lax); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
     { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_set_lax_v1); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
     { ScalarFunction sf = ScalarFunction("jsonbsetSetLax", {SetTypes::jsonbset(), LogicalType::LIST(LogicalType::VARCHAR), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_set_lax_v2); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v1));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v2));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_v3));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v1));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v2));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_v3));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v1));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v2));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_v3));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v1));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v2));
-    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_v3));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_false));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_false_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExists", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_false_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_true));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_true_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathExistsTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_exists_tz_true_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_false));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_false_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatch", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_false_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_true));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_true_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathMatchTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath()}, LogicalType::LIST(LogicalType::BOOLEAN), Gen_jsonbset_path_match_tz_true_v2));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_tz_false));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArray", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_tz_false_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_tz_true));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryArrayTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_array_tz_true_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_tz_false));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirst", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_tz_false_v1));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_tz_true));
+    RegisterMeosFunction(loader, ScalarFunction("jsonbsetPathQueryFirstTz", {SetTypes::jsonbset(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, SetTypes::jsonbset(), Gen_jsonbset_path_query_first_tz_true_v1));
     RegisterMeosFunction(loader, ScalarFunction("setContains", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contains_set_jsonb));
     RegisterMeosFunction(loader, ScalarFunction("@>", {SetTypes::jsonbset(), TJsonbTypes::jsonb()}, LogicalType::BOOLEAN, Gen_contains_set_jsonb));
     RegisterMeosFunction(loader, ScalarFunction("jsonbsetArrayLength", {SetTypes::jsonbset()}, SetTypes::intset(), Gen_jsonbset_array_length));

@@ -139,6 +139,17 @@ struct MeosIntervalLiteral {
     operator const MeosInterval *() const { return p; }
 };
 
+/* A jsonb SQL literal (a parameter's DEFAULT '{}') passed as the `const Jsonb *` a MEOS function
+ * reads, parsed by the MEOS jsonb_in, as #MeosIntervalLiteral passes an interval */
+struct MeosJsonbLiteral {
+    Jsonb *p;
+    explicit MeosJsonbLiteral(const char *text) : p(jsonb_in(text)) {}
+    ~MeosJsonbLiteral() { meos_free(p); }
+    MeosJsonbLiteral(const MeosJsonbLiteral &) = delete;
+    MeosJsonbLiteral &operator=(const MeosJsonbLiteral &) = delete;
+    operator const Jsonb *() const { return p; }
+};
+
 /* A DuckDB timestamp_tz_t as the MEOS timestamptz a generated call passes, through
  * #ToMeosTimestamp */
 inline timestamp_tz_t DuckDBToMeosTimestamp(timestamp_tz_t duckdb_ts) {

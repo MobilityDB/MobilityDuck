@@ -382,6 +382,17 @@ struct MeosIntervalLiteral {{
     operator const MeosInterval *() const {{ return p; }}
 }};
 
+/* A jsonb SQL literal (a parameter's DEFAULT '{{}}') passed as the `const Jsonb *` a MEOS function
+ * reads, parsed by the MEOS jsonb_in, as #MeosIntervalLiteral passes an interval */
+struct MeosJsonbLiteral {{
+    Jsonb *p;
+    explicit MeosJsonbLiteral(const char *text) : p(jsonb_in(text)) {{}}
+    ~MeosJsonbLiteral() {{ {RELEASE}(p); }}
+    MeosJsonbLiteral(const MeosJsonbLiteral &) = delete;
+    MeosJsonbLiteral &operator=(const MeosJsonbLiteral &) = delete;
+    operator const Jsonb *() const {{ return p; }}
+}};
+
 /* A DuckDB timestamp_tz_t as the MEOS timestamptz a generated call passes, through
  * #ToMeosTimestamp */
 inline timestamp_tz_t DuckDBToMeosTimestamp(timestamp_tz_t duckdb_ts) {{
@@ -1704,7 +1715,7 @@ def yield_to_type_kernels(fns):
 def forward_literal(p, raw):
     """The C++ argument a SQL literal stands for in a call to a parameter of p's type, as the
     defaulted-ternary branch of the registration loop passes a default (#emit_defaulted_ternary):
-    a duration or timestamp through the MEOS parser of its type, a by-value literal as itself
+    a duration, timestamp or jsonb through the MEOS parser of its type, a by-value literal as itself
     (#sql_default_to_cpp, a MEOS macro read through MACRO_VALUES); None for a type with no such
     literal."""
     b, n = base(p["canonical"]), norm(p["canonical"])
@@ -1725,6 +1736,8 @@ def forward_literal(p, raw):
         return "NULL"
     if b == "Interval" and n.count("*") == 1:
         return 'MeosIntervalLiteral("%s")' % text
+    if b == "Jsonb" and n.count("*") == 1:
+        return 'MeosJsonbLiteral("%s")' % text.replace('"', '\\"')
     if b == "TimestampTz" and "*" not in n:
         return 'timestamptz_in("%s", -1)' % text
     if b == "DateADT" and "*" not in n:
@@ -1822,8 +1835,8 @@ def project_signature_forms(f):
     out = [dict(f, sqlSignatures=keep, sqlfn=sqlfn)] if keep else []
     names = Counter("_".join(k for k, _v in key) for key in forms)
     # every form is checked before any is recorded: a form left in FN_BY_NAME by a projection
-    # that then answers [f] claims the signatures f keeps (tjsonbPathExists, whose jsonb default
-    # '{}' no literal forwards), and a signature two public functions claim registers nothing
+    # that then answers [f] claims the signatures f keeps, and a signature two public functions
+    # claim registers nothing
     allits = {}
     for key, fsigs in forms.items():
         fixed = dict(key)
