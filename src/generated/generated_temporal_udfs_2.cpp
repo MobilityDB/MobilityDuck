@@ -514,6 +514,54 @@ inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
 }
+inline double temporal_dyn_time_warp_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, p2);
+}
+inline Match * temporal_dyn_time_warp_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_dyn_time_warp_path(p0, p1, p2, p3);
+}
+inline double temporal_frechet_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_frechet_distance(p0, p1, p2);
+}
+inline Match * temporal_frechet_distance_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_frechet_distance_path(p0, p1, p2, p3);
+}
+inline double temporal_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_average_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_average_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_lcss_distance_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::temporal_lcss_distance(p0, p1, p2, p3);
+}
+inline double geo_area_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_area(p0, p1);
+}
+inline GSERIALIZED * geo_centroid_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_centroid(p0, p1);
+}
+inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_length(p0, p1);
+}
+inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_perimeter(p0, p1);
+}
+inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::geo_dwithin(p0, p1, p2, p3);
+}
+inline double geo_distance_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_distance(p0, p1, p2);
+}
+inline GSERIALIZED * geo_shortestline_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_shortestline(p0, p1, p2);
+}
+inline double distance_geoset_geoset_full(const Set * p0, const Set * p1, bool p2) {
+    return ::distance_geoset_geoset(p0, p1, p2);
+}
+inline double distance_set_geo_full(const Set * p0, const GSERIALIZED * p1, bool p2) {
+    return ::distance_set_geo(p0, p1, p2);
+}
 inline Temporal * tgeo_centroid_full(const Temporal * p0, bool p1) {
     return ::tgeo_centroid(p0, p1);
 }
@@ -528,6 +576,84 @@ inline double tpoint_length_full(const Temporal * p0, bool p1) {
 }
 inline Temporal * tpoint_speed_full(const Temporal * p0, bool p1) {
     return ::tpoint_speed(p0, p1);
+}
+inline int adwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int * edwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::edwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline int * adwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::adwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline Temporal * tdistance_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::tdistance_tgeo_geo(p0, p1, p2);
+}
+inline Temporal * tdistance_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::tdistance_tgeo_tgeo(p0, p1, p2);
+}
+inline double nad_stbox_geo_full(const STBox * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_stbox_geo(p0, p1, p2);
+}
+inline double nad_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_tgeo_geo(p0, p1, p2);
+}
+inline double nad_tgeo_stbox_full(const Temporal * p0, const STBox * p1, bool p2) {
+    return ::nad_tgeo_stbox(p0, p1, p2);
+}
+inline double nad_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nad_tgeo_tgeo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nai_tgeo_geo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nai_tgeo_tgeo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::shortestline_tgeo_geo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::shortestline_tgeo_tgeo(p0, p1, p2);
+}
+inline double mindistance_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, bool p4) {
+    return ::mindistance_tgeoarr_tgeoarr(p0, p1, p2, p3, p4);
+}
+inline TSequence * tpointseq_cumulative_length_full(const TSequence * p0, double p1, bool p2) {
+    return ::tpointseq_cumulative_length(p0, p1, p2);
+}
+inline double tpointseq_length_full(const TSequence * p0, bool p1) {
+    return ::tpointseq_length(p0, p1);
+}
+inline TSequenceSet * tpointseqset_cumulative_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_cumulative_length(p0, p1);
+}
+inline double tpointseqset_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_length(p0, p1);
 }
 inline char * set_out_maxdd(const Set * p0) {
     return SizedCall(::set_out, p0, 15);
@@ -5109,6 +5235,232 @@ static void Gen_temporal_lcss_distance(DataChunk &args, ExpressionState &, Vecto
         });
 }
 
+static void Gen_temporal_dyn_time_warp_distance_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = temporal_dyn_time_warp_distance_full(p0, p1, in2[i]);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+struct PathBind_temporal_dyn_time_warp_path_full : public TableFunctionData { string_t a, b; bool c; };
+struct PathState_temporal_dyn_time_warp_path_full : public GlobalTableFunctionState {
+    idx_t idx = 0;
+    std::vector<int32_t> col0;
+    std::vector<int32_t> col1;
+};
+static unique_ptr<FunctionData> PathBindFn_temporal_dyn_time_warp_path_full(ClientContext &, TableFunctionBindInput &input,
+        vector<LogicalType> &return_types, vector<string> &names) {
+    if (input.inputs.size() != 3 || input.inputs[0].IsNull() || input.inputs[1].IsNull() || input.inputs[2].IsNull())
+        throw BinderException("dynTimeWarpPath: expects two non-null temporal arguments and a non-null boolean");
+    auto bind = make_uniq<PathBind_temporal_dyn_time_warp_path_full>();
+    bind->a = StringValue::Get(input.inputs[0]);
+    bind->b = StringValue::Get(input.inputs[1]);
+    bind->c = BooleanValue::Get(input.inputs[2]);
+    return_types = {LogicalType::INTEGER, LogicalType::INTEGER};
+    names = {"i", "j"};
+    return std::move(bind);
+}
+static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyn_time_warp_path_full(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &bind = input.bind_data->Cast<PathBind_temporal_dyn_time_warp_path_full>();
+    auto state = make_uniq<PathState_temporal_dyn_time_warp_path_full>();
+    Temporal *t1 = BlobToTemporal(bind.a);
+    Temporal *t2 = BlobToTemporal(bind.b);
+    int count = 0;
+    Match *path = temporal_dyn_time_warp_path_full(t1, t2, bind.c, &count);
+    free(t1); free(t2);
+    if (path) {
+            state->col0.reserve(count);
+            state->col1.reserve(count);
+        for (int k = 0; k < count; k++) {
+                state->col0.push_back(path[k].i);
+                state->col1.push_back(path[k].j);
+        }
+        meos_free(path);
+    }
+    return std::move(state);
+}
+static void PathExec_temporal_dyn_time_warp_path_full(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &state = input.global_state->Cast<PathState_temporal_dyn_time_warp_path_full>();
+    idx_t total = state.col0.size();
+    idx_t count = MinValue<idx_t>(STANDARD_VECTOR_SIZE, total - state.idx);
+    auto out0 = FlatVector::GetData<int32_t>(output.data[0]);
+    auto out1 = FlatVector::GetData<int32_t>(output.data[1]);
+    for (idx_t k = 0; k < count; k++) {
+        out0[k] = state.col0[state.idx + k];
+        out1[k] = state.col1[state.idx + k];
+    }
+    state.idx += count;
+    output.SetCardinality(count);
+}
+
+static void Gen_temporal_frechet_distance_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = temporal_frechet_distance_full(p0, p1, in2[i]);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+struct PathBind_temporal_frechet_distance_path_full : public TableFunctionData { string_t a, b; bool c; };
+struct PathState_temporal_frechet_distance_path_full : public GlobalTableFunctionState {
+    idx_t idx = 0;
+    std::vector<int32_t> col0;
+    std::vector<int32_t> col1;
+};
+static unique_ptr<FunctionData> PathBindFn_temporal_frechet_distance_path_full(ClientContext &, TableFunctionBindInput &input,
+        vector<LogicalType> &return_types, vector<string> &names) {
+    if (input.inputs.size() != 3 || input.inputs[0].IsNull() || input.inputs[1].IsNull() || input.inputs[2].IsNull())
+        throw BinderException("frechetDistancePath: expects two non-null temporal arguments and a non-null boolean");
+    auto bind = make_uniq<PathBind_temporal_frechet_distance_path_full>();
+    bind->a = StringValue::Get(input.inputs[0]);
+    bind->b = StringValue::Get(input.inputs[1]);
+    bind->c = BooleanValue::Get(input.inputs[2]);
+    return_types = {LogicalType::INTEGER, LogicalType::INTEGER};
+    names = {"i", "j"};
+    return std::move(bind);
+}
+static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_distance_path_full(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &bind = input.bind_data->Cast<PathBind_temporal_frechet_distance_path_full>();
+    auto state = make_uniq<PathState_temporal_frechet_distance_path_full>();
+    Temporal *t1 = BlobToTemporal(bind.a);
+    Temporal *t2 = BlobToTemporal(bind.b);
+    int count = 0;
+    Match *path = temporal_frechet_distance_path_full(t1, t2, bind.c, &count);
+    free(t1); free(t2);
+    if (path) {
+            state->col0.reserve(count);
+            state->col1.reserve(count);
+        for (int k = 0; k < count; k++) {
+                state->col0.push_back(path[k].i);
+                state->col1.push_back(path[k].j);
+        }
+        meos_free(path);
+    }
+    return std::move(state);
+}
+static void PathExec_temporal_frechet_distance_path_full(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &state = input.global_state->Cast<PathState_temporal_frechet_distance_path_full>();
+    idx_t total = state.col0.size();
+    idx_t count = MinValue<idx_t>(STANDARD_VECTOR_SIZE, total - state.idx);
+    auto out0 = FlatVector::GetData<int32_t>(output.data[0]);
+    auto out1 = FlatVector::GetData<int32_t>(output.data[1]);
+    for (idx_t k = 0; k < count; k++) {
+        out0[k] = state.col0[state.idx + k];
+        out1[k] = state.col1[state.idx + k];
+    }
+    state.idx += count;
+    output.SetCardinality(count);
+}
+
+static void Gen_temporal_hausdorff_distance_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = temporal_hausdorff_distance_full(p0, p1, in2[i]);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_average_hausdorff_distance_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = temporal_average_hausdorff_distance_full(p0, p1, in2[i]);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_lcss_distance_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        double r = temporal_lcss_distance_full(p0, p1, in2[i], in3[i]);
+        free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 } // anonymous
 
 void RegisterGenerated_meos_box_comp(ExtensionLoader &loader) {
@@ -6761,6 +7113,13 @@ void RegisterGenerated_meos_temporal_analytics_similarity(ExtensionLoader &loade
     RegisterMeosFunction(loader, ScalarFunction("lcssDistance", {TemporalTypes::tfloat(), TemporalTypes::tfloat(), LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_temporal_lcss_distance));
     RegisterMeosFunction(loader, ScalarFunction("lcssDistance", {TgeompointType::tgeompoint(), TgeompointType::tgeompoint(), LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_temporal_lcss_distance));
     RegisterMeosFunction(loader, ScalarFunction("lcssDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_temporal_lcss_distance));
+    RegisterMeosFunction(loader, ScalarFunction("dynTimeWarpDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_temporal_dyn_time_warp_distance_full));
+    loader.RegisterFunction(TableFunction("dynTimeWarpPath", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, PathExec_temporal_dyn_time_warp_path_full, PathBindFn_temporal_dyn_time_warp_path_full, PathInit_temporal_dyn_time_warp_path_full));
+    RegisterMeosFunction(loader, ScalarFunction("frechetDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_temporal_frechet_distance_full));
+    loader.RegisterFunction(TableFunction("frechetDistancePath", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, PathExec_temporal_frechet_distance_path_full, PathBindFn_temporal_frechet_distance_path_full, PathInit_temporal_frechet_distance_path_full));
+    RegisterMeosFunction(loader, ScalarFunction("hausdorffDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_temporal_hausdorff_distance_full));
+    RegisterMeosFunction(loader, ScalarFunction("averageHausdorffDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_temporal_average_hausdorff_distance_full));
+    RegisterMeosFunction(loader, ScalarFunction("lcssDistance", {TgeogpointType::tgeogpoint(), TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_temporal_lcss_distance_full));
 }
 
 } // namespace duckdb

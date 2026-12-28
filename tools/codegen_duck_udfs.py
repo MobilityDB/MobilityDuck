@@ -1655,21 +1655,21 @@ def project_bound_tail(f, fixed=()):
 PROJECTED_TAIL = {}
 
 def keep_declared_tail(f):
-    """[record] for the longer call of a function #project_bound_tail shortened, when its group is
-    retired: the catalog's own record, its signatures those declaring the projected parameter
-    (with a default) stripped of the default, named `<fn>_full` and forwarded to the MEOS function
-    as #project_signature_forms forwards a form; [] otherwise."""
+    """[record] for the longer call of a function #project_bound_tail shortened: the catalog's own
+    record, its signatures those declaring the projected parameter (with a default) stripped of
+    the default, named `<fn>_full` and forwarded to the MEOS function as #project_signature_forms
+    forwards a form; [] otherwise. The binary shape registers the one of a spatial accessor; any
+    other is `asDeclared`, placed by #shape_sig_call alone, since the shapes over two temporal
+    values or arrays register a type of the family the longer call does not declare."""
     orig = PROJECTED_TAIL.get(f["name"])
-    # the spatial accessors, whose longer call the binary shape registers as declared; the
-    # similarity distances and the array relationships keep their shorter call alone, their
-    # shapes registering a signature of their own
-    if orig is None or not retired(orig) or orig.get("group") != "meos_geo_accessor":
+    if orig is None:
         return []
+    accessor = retired(orig) and orig.get("group") == "meos_geo_accessor"
     sigs = [{k: v for k, v in s.items() if k != "argDefaults"}
             for s in orig.get("sqlSignatures") or [] if s.get("argDefaults")]
     if not sigs:
         return []
-    g = dict(orig, name=orig["name"] + "_full", sqlSignatures=sigs)
+    g = dict(orig, name=orig["name"] + "_full", sqlSignatures=sigs, asDeclared=not accessor)
     decl = ", ".join("%s p%d" % (re.sub(r"\bInterval\b", "MeosInterval", p["cType"]), i)
                      for i, p in enumerate(orig["params"]))
     call = ", ".join("p%d" % i for i in range(len(orig["params"])))
@@ -3454,6 +3454,9 @@ def shape_path(f):
     lf = ar.get("lengthFrom") or {}
     if lf.get("kind") != "param" or not lf.get("name"): return None
     ins = [p for p in f["params"] if p.get("name") != lf["name"]]   # drop the count out-param
+    # the longer call of #keep_declared_tail states a boolean after the two temporal values
+    if f.get("asDeclared") and len(ins) == 3 and norm(ins[2]["canonical"]) == "bool":
+        ins = ins[:2]
     if len(ins) != 2: return None
     if not all(base(p["canonical"]) == "Temporal" and norm(p["canonical"]).endswith("*") for p in ins):
         return None
@@ -3463,8 +3466,14 @@ def shape_path(f):
 def emit_path_table(f):
     """DuckDB TABLE function for a catalog array-return-struct fn (the canonical SETOF surface,
     e.g. frechetDistancePath -> RETURNS SETOF warp). Mirrors the hand SimilarityPath bind/init/exec;
-    return schema + per-row marshalling are field-driven from the catalog struct (warp/Match)."""
+    return schema + per-row marshalling are field-driven from the catalog struct (warp/Match).
+    The longer call of #keep_declared_tail reads its boolean after the two temporal values."""
     name = f["name"]; sqlfn = f["sqlfn"]
+    flag = bool(f.get("asDeclared"))
+    nargs = 3 if flag else 2
+    nulls = " || ".join("input.inputs[%d].IsNull()" % k for k in range(nargs))
+    expects = ("two non-null temporal arguments and a non-null boolean" if flag else
+               "two non-null temporal arguments")
     rb = base(f["returnType"]["canonical"]); flds = STRUCTS[rb]["fields"]
     state_cols = "".join(f"    std::vector<{path_field(rb, fl)[1]}> col{i};\n"
                          for i, fl in enumerate(flds))
@@ -3477,16 +3486,17 @@ def emit_path_table(f):
                         for i, fl in enumerate(flds))
     out_fill  = "".join(f"        out{i}[k] = state.col{i}[state.idx + k];\n" for i in range(len(flds)))
     return (
-f"struct PathBind_{name} : public TableFunctionData {{ string_t a, b; }};\n"
+f"struct PathBind_{name} : public TableFunctionData {{ string_t a, b;{' bool c;' if flag else ''} }};\n"
 f"struct PathState_{name} : public GlobalTableFunctionState {{\n"
 f"    idx_t idx = 0;\n{state_cols}}};\n"
 f"static unique_ptr<FunctionData> PathBindFn_{name}(ClientContext &, TableFunctionBindInput &input,\n"
 f"        vector<LogicalType> &return_types, vector<string> &names) {{\n"
-f"    if (input.inputs.size() != 2 || input.inputs[0].IsNull() || input.inputs[1].IsNull())\n"
-f"        throw BinderException(\"{sqlfn}: expects two non-null temporal arguments\");\n"
+f"    if (input.inputs.size() != {nargs} || {nulls})\n"
+f"        throw BinderException(\"{sqlfn}: expects {expects}\");\n"
 f"    auto bind = make_uniq<PathBind_{name}>();\n"
 f"    bind->a = StringValue::Get(input.inputs[0]);\n"
 f"    bind->b = StringValue::Get(input.inputs[1]);\n"
+f"{'    bind->c = BooleanValue::Get(input.inputs[2]);' + chr(10) if flag else ''}"
 f"    return_types = {{{ret_types}}};\n"
 f"    names = {{{names_list}}};\n"
 f"    return std::move(bind);\n}}\n"
@@ -3497,7 +3507,7 @@ f"    auto state = make_uniq<PathState_{name}>();\n"
 f"    Temporal *t1 = BlobToTemporal(bind.a);\n"
 f"    Temporal *t2 = BlobToTemporal(bind.b);\n"
 f"    int count = 0;\n"
-f"    {rb} *path = {name}(t1, t2, &count);\n"
+f"    {rb} *path = {name}(t1, t2, {'bind.c, ' if flag else ''}&count);\n"
 f"    free(t1); free(t2);\n"
 f"    if (path) {{\n{reserve}"
 f"        for (int k = 0; k < count; k++) {{\n{fill}        }}\n"
@@ -9144,6 +9154,8 @@ def gen_cpp(fns, out_path, aliases=None):
     spanset_generic_regs = GReg(); box_regs = GReg()
     temporal_box_bodies, temporal_box_regs = GReg(), GReg()
     n_un = n_bin = n_ter = n_set = n_span = 0
+    as_declared = [f for f in fns if f.get("asDeclared")]      # #keep_declared_tail
+    fns = [f for f in fns if not f.get("asDeclared")]
     for f in fns:
         tfb = shape_temporal_from_base(f)
         if tfb:
@@ -10737,7 +10749,18 @@ def gen_cpp(fns, out_path, aliases=None):
                           ("SpansetTypes::AllTypes()", spanset_generic_regs),
                           ("", specific_regs), ("", set_specific_regs), ("", span_specific_regs),
                           ("", box_regs), ("", temporal_box_regs))))
-    for f in fns:
+    for f in fns + as_declared:
+        if f.get("asDeclared") and shape_path(f):
+            # a table function as its shorter call is one, over the declared operand types
+            STATE["grp"] = f.get("group") or "meos_ungrouped"
+            fn = f["name"]
+            bodies.append(emit_path_table(f))
+            for s in f["sqlSignatures"]:
+                slots = ", ".join([SIG_TEMPORAL_ACC[a] for a in s["args"][:2]] + ["LogicalType::BOOLEAN"])
+                specific_regs.append(
+                    f'    loader.RegisterFunction(TableFunction("{reg_name(f["sqlfn"], f)}", {{{slots}}}, '
+                    f'PathExec_{fn}, PathBindFn_{fn}, PathInit_{fn}));')
+            continue
         plans = shape_sig_call(f)
         if not plans:
             continue
@@ -11887,7 +11910,7 @@ def main():
     fixed = {p["name"] for f in fns if projected[f["name"]]
              for p in f["params"] if p not in projected[f["name"]]["params"]}
     fns = [projected[f["name"]] or project_bound_tail(f, fixed) or f for f in fns]
-    # A retired group's projected function keeps the longer call too, over the signatures that
+    # A projected function keeps the longer call too, over the signatures that
     # declare the parameter (length(tgeogpoint, boolean DEFAULT true), where a false asks for the
     # sphere): its own record #keep_declared_tail forwards under another name, without the
     # default, so the shorter call stays the projected record's alone.
