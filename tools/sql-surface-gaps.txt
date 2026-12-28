@@ -318,11 +318,6 @@ tgeography(geography, tstzspan, text)	no DuckDB type: geography: tgeoseq_from_ba
 tgeography(geography, tstzspanset)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
 tgeography(geography, tstzspanset, text)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
 touches(geography, geography)	no DuckDB type: geography: geo_touches
-tpcboxT(tstzspan)	not emitted: tpcbox_make
-tpcboxX(float, float, float, float)	not emitted: tpcbox_make
-tpcboxXT(float, float, float, float, tstzspan)	not emitted: tpcbox_make
-tpcboxZ(float, float, float, float, float, float)	not emitted: tpcbox_make
-tpcboxZT(float, float, float, float, float, float, tstzspan)	not emitted: tpcbox_make
 transform(geography, integer)	no DuckDB type: geography: geo_transform
 transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline

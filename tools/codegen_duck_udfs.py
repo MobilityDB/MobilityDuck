@@ -8317,6 +8317,10 @@ def sig_call_literal(p, raw):
     if b in CELL_UINT and "*" not in n:
         lit = str(raw).strip()
         return None if lit.upper() == "NULL" else "static_cast<uint64_t>(%s)" % lit
+    # an unsigned number, passed as the argument of its type is (pcid of tpcbox_make, DEFAULT 0)
+    if b == "uint32_t" and "*" not in n:
+        lit = str(raw).strip()
+        return "static_cast<uint32_t>(%s)" % lit if lit.isdigit() else None
     # a text MEOS reads (handle_null of jsonbSetLax, DEFAULT 'use_json_null'), a NULL one the null
     # pointer Tjsonb_set_common passes for tjsonbSet
     if b == "text" and n.count("*") == 1 and "const" in p["canonical"]:

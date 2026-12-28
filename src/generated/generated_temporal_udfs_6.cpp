@@ -5105,6 +5105,28 @@ static void Gen_tpcbox_make(DataChunk &args, ExpressionState &, Vector &result) 
 static void Gen_tpcbox_make_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *r = tpcbox_make(true, false, false, static_cast<uint32_t>(0), in0[i], in2[i], in1[i], in3[i], 0.0, 0.0, NULL);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpcbox_make_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
     for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
     auto in0 = FlatVector::GetData<double>(args.data[0]);
     auto in1 = FlatVector::GetData<double>(args.data[1]);
@@ -5130,7 +5152,33 @@ static void Gen_tpcbox_make_v1(DataChunk &args, ExpressionState &, Vector &resul
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tpcbox_make_v2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcbox_make_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 6; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto in4 = FlatVector::GetData<double>(args.data[4]);
+    auto in5 = FlatVector::GetData<double>(args.data[5]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[5]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TPCBox *r = tpcbox_make(true, true, false, static_cast<uint32_t>(0), in0[i], in3[i], in1[i], in4[i], in2[i], in5[i], NULL);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpcbox_make_v4(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -5150,7 +5198,25 @@ static void Gen_tpcbox_make_v2(DataChunk &args, ExpressionState &, Vector &resul
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tpcbox_make_v3(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcbox_make_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        const bool n0 = !FlatVector::Validity(args.data[0]).RowIsValid(i);
+        Span *p0 = n0 ? nullptr : BlobToSpan(in0[i]);
+        TPCBox *r = tpcbox_make(false, false, false, static_cast<uint32_t>(0), 0, 0, 0, 0, 0, 0, (n0 ? nullptr : p0));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpcbox_make_v6(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 6; c++) args.data[c].Flatten(rows);
@@ -5178,7 +5244,33 @@ static void Gen_tpcbox_make_v3(DataChunk &args, ExpressionState &, Vector &resul
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tpcbox_make_v4(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tpcbox_make_v7(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const bool n4 = !FlatVector::Validity(args.data[4]).RowIsValid(i);
+        Span *p4 = n4 ? nullptr : BlobToSpan(in4[i]);
+        TPCBox *r = tpcbox_make(true, false, false, static_cast<uint32_t>(0), in0[i], in2[i], in1[i], in3[i], 0.0, 0.0, (n4 ? nullptr : p4));
+        free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpcbox_make_v8(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 8; c++) args.data[c].Flatten(rows);
@@ -5203,6 +5295,36 @@ static void Gen_tpcbox_make_v4(DataChunk &args, ExpressionState &, Vector &resul
         if (!FlatVector::Validity(args.data[7]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         Span *p6 = n6 ? nullptr : BlobToSpan(in6[i]);
         TPCBox *r = tpcbox_make(true, true, false, static_cast<uint32_t>(in7[i]), in0[i], in3[i], in1[i], in4[i], in2[i], in5[i], (n6 ? nullptr : p6));
+        free(p6);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TpcboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tpcbox_make_v9(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto in4 = FlatVector::GetData<double>(args.data[4]);
+    auto in5 = FlatVector::GetData<double>(args.data[5]);
+    auto in6 = FlatVector::GetData<string_t>(args.data[6]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[5]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const bool n6 = !FlatVector::Validity(args.data[6]).RowIsValid(i);
+        Span *p6 = n6 ? nullptr : BlobToSpan(in6[i]);
+        TPCBox *r = tpcbox_make(true, true, false, static_cast<uint32_t>(0), in0[i], in3[i], in1[i], in4[i], in2[i], in5[i], (n6 ? nullptr : p6));
         free(p6);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TpcboxToBlob(result, r);
@@ -6475,10 +6597,15 @@ void RegisterGenerated_meos_npoint_set_accessor(ExtensionLoader &loader) {
 void RegisterGenerated_meos_pointcloud_box_constructor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tpcbox", {TPcpointTypes::pcpoint()}, TpcboxType::tpcbox(), Gen_pcpoint_to_tpcbox));
     RegisterMeosFunction(loader, ScalarFunction("tpcboxX", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make));
-    RegisterMeosFunction(loader, ScalarFunction("tpcboxZ", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v1));
-    { ScalarFunction sf = ScalarFunction("tpcboxT", {SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v2); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
-    { ScalarFunction sf = ScalarFunction("tpcboxXT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v3); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
-    { ScalarFunction sf = ScalarFunction("tpcboxZT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v4); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxX", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TpcboxType::tpcbox(), Gen_tpcbox_make_v1));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxZ", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v2));
+    RegisterMeosFunction(loader, ScalarFunction("tpcboxZ", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, TpcboxType::tpcbox(), Gen_tpcbox_make_v3));
+    { ScalarFunction sf = ScalarFunction("tpcboxT", {SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v4); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("tpcboxT", {SpanTypes::tstzspan()}, TpcboxType::tpcbox(), Gen_tpcbox_make_v5); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("tpcboxXT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v6); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("tpcboxXT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan()}, TpcboxType::tpcbox(), Gen_tpcbox_make_v7); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("tpcboxZT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan(), LogicalType::INTEGER}, TpcboxType::tpcbox(), Gen_tpcbox_make_v8); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
+    { ScalarFunction sf = ScalarFunction("tpcboxZT", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, SpanTypes::tstzspan()}, TpcboxType::tpcbox(), Gen_tpcbox_make_v9); sf.null_handling = FunctionNullHandling::SPECIAL_HANDLING; RegisterMeosFunction(loader, sf); }
 }
 
 void RegisterGenerated_meos_posechain_base_comp(ExtensionLoader &loader) {
