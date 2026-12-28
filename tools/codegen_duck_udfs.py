@@ -11749,7 +11749,9 @@ def _agg_ops(n, a, fns_by_name):
     # and the state is released after the final, as PyMEOS-CFFI and JMEOS read the same field
     keeps = bool(ff and ff.get("params") and ff["params"][0].get("ownership") not in ("freed", "replaced"))
     res_c = base((ff or tf)["returnType"]["canonical"])
-    if (sr[0] != res_c) if sr else (res_c not in AGG_WRITE):
+    # A final answering a truth value (raster_same_alignment_finalfn) hands no value of MEOS back
+    flag = bool(ff) and norm(ff["returnType"]["canonical"]) == "bool" and ret == "boolean"
+    if not flag and ((sr[0] != res_c) if sr else (res_c not in AGG_WRITE)):
         return None, "result %s" % res_c
     cast = lambda fn, i: "static_cast<%s>" % norm(fn["params"][i]["canonical"])  # noqa: E731
     name = "AggOps_%d" % n
@@ -11799,6 +11801,11 @@ def _agg_ops(n, a, fns_by_name):
               "    static void *Final(void *s) {",
               "        %s *r = %s(%s(s));" % (res_c, ff["name"], cast(ff, 0)),
               "        return r ? r : Empty();", "    }"]
+    elif flag:
+        # one of two static values stands for the answer until Write, and none is released
+        L += ["    static void *Final(void *s) {",
+              "        static bool answers[2] = {false, true};",
+              "        return &answers[%s(%s(s)) ? 1 : 0];" % (ff["name"], cast(ff, 0)), "    }"]
     elif ff:
         L += ["    static void *Final(void *s) {",
               "        return %s(%s(s));" % (ff["name"], cast(ff, 0)), "    }"]
@@ -11815,13 +11822,17 @@ def _agg_ops(n, a, fns_by_name):
         else:
             L += ["        %s" % w for w in writes]
         L += ["        Drop(x);", "    }"]
+    elif flag:
+        L += ["    static void Write(Vector &result, idx_t i, void *r) {",
+              "        FlatVector::GetData<bool>(result)[i] = *static_cast<bool *>(r);", "    }"]
     else:
         L += ["    static void Write(Vector &result, idx_t i, void *r) {",
               "        FlatVector::GetData<string_t>(result)[i] = %s;"
               % (AGG_WRITE[res_c] % ("static_cast<%s *>(r)" % res_c)), "    }"]
     # What Final answers is a value MEOS returns, released with meos_free, but for the empty
     # structure a counting final answers in place of none
-    L += ["    static void Drop(void *r) {",
+    L += ["    static void Drop(void *) {", "    }", "};", ""] if flag else [
+          "    static void Drop(void *r) {",
           f"        if (r != Empty()) {RELEASE}(r);" if ff and counts else f"        {RELEASE}(r);",
           "    }", "};", ""]
     reg = "MeosAggregate<%s>::Function({%s}, %s)" % (
