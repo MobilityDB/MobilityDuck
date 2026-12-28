@@ -1,0 +1,514 @@
+# name: test/sql/interval_and_spanset_calls.test
+# description: The calls that take or answer an interval and those that answer a span set: the time
+#              distance between a span or a span set and a temporal value or a box, the union,
+#              difference and intersection of a set with a span or a span set, the boxes of the time
+#              bins of a temporal number, and the shift and the precision of a timestamp.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone='UTC';
+
+# ── the time distance to a value of every temporal type and to a box ──────────
+
+query I
+SELECT [spanDistance(tbool 't@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tbool 't@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tbool 't@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tbool 't@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tint '1@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tint '1@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tint '1@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tint '1@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tbigint '1@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tbigint '1@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tbigint '1@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tbigint '1@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tfloat '1.5@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tfloat '1.5@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tfloat '1.5@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tfloat '1.5@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(ttext 'a@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', ttext 'a@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(ttext 'a@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', ttext 'a@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tgeompoint 'Point(1 1)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tgeompoint 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tgeompoint 'Point(1 1)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tgeompoint 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tgeogpoint 'Point(1 1)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tgeogpoint 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tgeogpoint 'Point(1 1)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tgeogpoint 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tgeometry 'Point(1 1)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tgeometry 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tgeometry 'Point(1 1)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tgeometry 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tgeography 'Point(1 1)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tgeography 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tgeography 'Point(1 1)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tgeography 'Point(1 1)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tnpoint 'NPoint(1,0.5)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tnpoint 'NPoint(1,0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tnpoint 'NPoint(1,0.5)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tnpoint 'NPoint(1,0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tpose 'Pose(Point(1 1),0.5)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tpose 'Pose(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tpose 'Pose(Point(1 1),0.5)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tpose 'Pose(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tposechain 'PoseChain(Pose(Point(1 1),0))@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tposechain 'PoseChain(Pose(Point(1 1),0))@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tposechain 'PoseChain(Pose(Point(1 1),0))@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tposechain 'PoseChain(Pose(Point(1 1),0))@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.5)@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.5)@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.5)@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(th3index '8a2a1072b59ffff@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', th3index '8a2a1072b59ffff@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(th3index '8a2a1072b59ffff@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', th3index '8a2a1072b59ffff@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tquadbin '48427fffffffffff@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tquadbin '48427fffffffffff@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tquadbin '48427fffffffffff@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tquadbin '48427fffffffffff@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(ts2cell '89c25a31@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', ts2cell '89c25a31@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(ts2cell '89c25a31@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', ts2cell '89c25a31@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tjsonb '"{\"a\": 1}"@2001-01-05', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tjsonb '"{\"a\": 1}"@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tjsonb '"{\"a\": 1}"@2001-01-05', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tjsonb '"{\"a\": 1}"@2001-01-05')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(tbox 'TBOX T([2001-01-05, 2001-01-06])', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', tbox 'TBOX T([2001-01-05, 2001-01-06])')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(tbox 'TBOX T([2001-01-05, 2001-01-06])', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', tbox 'TBOX T([2001-01-05, 2001-01-06])')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spanDistance(stbox 'STBOX T([2001-01-05, 2001-01-06])', tstzspan '[2001-01-01, 2001-01-03]'), spanDistance(tstzspan '[2001-01-01, 2001-01-03]', stbox 'STBOX T([2001-01-05, 2001-01-06])')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT [spansetDistance(stbox 'STBOX T([2001-01-05, 2001-01-06])', tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}'), spansetDistance(tstzspanset '{[2000-01-01, 2000-01-02], [2001-01-01, 2001-01-03]}', stbox 'STBOX T([2001-01-05, 2001-01-06])')] = [INTERVAL '2 days', INTERVAL '2 days'];
+----
+true
+
+query I
+SELECT spanDistance(tint '{1@2001-01-02, 2@2001-01-08}', tstzspan '[2001-01-01, 2001-01-03]') = INTERVAL '0';
+----
+true
+
+# the distance is the one to the time span of the value
+
+query I
+SELECT count(*) FROM range(12) t(i), range(12) u(j) WHERE spanDistance(tfloat('1@' || (DATE '2001-01-01' + i::INT)), tstzspan('[' || (DATE '2001-01-01' + j::INT) || ', ' || (DATE '2001-01-03' + j::INT) || ']')) IS DISTINCT FROM to_days(greatest(0, j - i, i - j - 2)::INT);
+----
+0
+
+query I
+SELECT spanDistance(NULL::tint, tstzspan '[2001-01-01, 2001-01-03]');
+----
+NULL
+
+# ── a set with a span or a span set ───────────────────────────────────────────
+
+query I
+SELECT setUnion(intset '{1, 2, 3, 5}', intspan '[2, 4)') IS NOT DISTINCT FROM spansetUnion(spanset(intset '{1, 2, 3, 5}'), intspan '[2, 4)') AND setUnion(intset '{1, 2, 3, 5}', intspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetUnion(spanset(intset '{1, 2, 3, 5}'), intspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanUnion(intspan '[2, 4)', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}')) AND spansetUnion(intspanset '{[2, 4)}', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setMinus(intset '{1, 2, 3, 5}', intspan '[2, 4)') IS NOT DISTINCT FROM spansetMinus(spanset(intset '{1, 2, 3, 5}'), intspan '[2, 4)') AND setMinus(intset '{1, 2, 3, 5}', intspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetMinus(spanset(intset '{1, 2, 3, 5}'), intspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanMinus(intspan '[2, 4)', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}')) AND spansetMinus(intspanset '{[2, 4)}', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setIntersection(intset '{1, 2, 3, 5}', intspan '[2, 4)') IS NOT DISTINCT FROM spansetIntersection(spanset(intset '{1, 2, 3, 5}'), intspan '[2, 4)') AND setIntersection(intset '{1, 2, 3, 5}', intspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetIntersection(spanset(intset '{1, 2, 3, 5}'), intspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanIntersection(intspan '[2, 4)', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}')) AND spansetIntersection(intspanset '{[2, 4)}', intset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(intspanset '{[2, 4)}', spanset(intset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setUnion(bigintset '{1, 2, 3, 5}', bigintspan '[2, 4)') IS NOT DISTINCT FROM spansetUnion(spanset(bigintset '{1, 2, 3, 5}'), bigintspan '[2, 4)') AND setUnion(bigintset '{1, 2, 3, 5}', bigintspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetUnion(spanset(bigintset '{1, 2, 3, 5}'), bigintspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanUnion(bigintspan '[2, 4)', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}')) AND spansetUnion(bigintspanset '{[2, 4)}', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setMinus(bigintset '{1, 2, 3, 5}', bigintspan '[2, 4)') IS NOT DISTINCT FROM spansetMinus(spanset(bigintset '{1, 2, 3, 5}'), bigintspan '[2, 4)') AND setMinus(bigintset '{1, 2, 3, 5}', bigintspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetMinus(spanset(bigintset '{1, 2, 3, 5}'), bigintspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanMinus(bigintspan '[2, 4)', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}')) AND spansetMinus(bigintspanset '{[2, 4)}', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setIntersection(bigintset '{1, 2, 3, 5}', bigintspan '[2, 4)') IS NOT DISTINCT FROM spansetIntersection(spanset(bigintset '{1, 2, 3, 5}'), bigintspan '[2, 4)') AND setIntersection(bigintset '{1, 2, 3, 5}', bigintspanset '{[2, 4)}') IS NOT DISTINCT FROM spansetIntersection(spanset(bigintset '{1, 2, 3, 5}'), bigintspanset '{[2, 4)}');
+----
+true
+
+query I
+SELECT spanIntersection(bigintspan '[2, 4)', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}')) AND spansetIntersection(bigintspanset '{[2, 4)}', bigintset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(bigintspanset '{[2, 4)}', spanset(bigintset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setUnion(floatset '{1, 2, 3, 5}', floatspan '[2, 4]') IS NOT DISTINCT FROM spansetUnion(spanset(floatset '{1, 2, 3, 5}'), floatspan '[2, 4]') AND setUnion(floatset '{1, 2, 3, 5}', floatspanset '{[2, 4]}') IS NOT DISTINCT FROM spansetUnion(spanset(floatset '{1, 2, 3, 5}'), floatspanset '{[2, 4]}');
+----
+true
+
+query I
+SELECT spanUnion(floatspan '[2, 4]', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}')) AND spansetUnion(floatspanset '{[2, 4]}', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetUnion(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setMinus(floatset '{1, 2, 3, 5}', floatspan '[2, 4]') IS NOT DISTINCT FROM spansetMinus(spanset(floatset '{1, 2, 3, 5}'), floatspan '[2, 4]') AND setMinus(floatset '{1, 2, 3, 5}', floatspanset '{[2, 4]}') IS NOT DISTINCT FROM spansetMinus(spanset(floatset '{1, 2, 3, 5}'), floatspanset '{[2, 4]}');
+----
+true
+
+query I
+SELECT spanMinus(floatspan '[2, 4]', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}')) AND spansetMinus(floatspanset '{[2, 4]}', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetMinus(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setIntersection(floatset '{1, 2, 3, 5}', floatspan '[2, 4]') IS NOT DISTINCT FROM spansetIntersection(spanset(floatset '{1, 2, 3, 5}'), floatspan '[2, 4]') AND setIntersection(floatset '{1, 2, 3, 5}', floatspanset '{[2, 4]}') IS NOT DISTINCT FROM spansetIntersection(spanset(floatset '{1, 2, 3, 5}'), floatspanset '{[2, 4]}');
+----
+true
+
+query I
+SELECT spanIntersection(floatspan '[2, 4]', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}')) AND spansetIntersection(floatspanset '{[2, 4]}', floatset '{1, 2, 3, 5}') IS NOT DISTINCT FROM spansetIntersection(floatspanset '{[2, 4]}', spanset(floatset '{1, 2, 3, 5}'));
+----
+true
+
+query I
+SELECT setUnion(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespan '[2001-01-02, 2001-01-04)') IS NOT DISTINCT FROM spansetUnion(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespan '[2001-01-02, 2001-01-04)') AND setUnion(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespanset '{[2001-01-02, 2001-01-04)}') IS NOT DISTINCT FROM spansetUnion(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespanset '{[2001-01-02, 2001-01-04)}');
+----
+true
+
+query I
+SELECT spanUnion(datespan '[2001-01-02, 2001-01-04)', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetUnion(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetUnion(datespanset '{[2001-01-02, 2001-01-04)}', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetUnion(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setMinus(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespan '[2001-01-02, 2001-01-04)') IS NOT DISTINCT FROM spansetMinus(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespan '[2001-01-02, 2001-01-04)') AND setMinus(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespanset '{[2001-01-02, 2001-01-04)}') IS NOT DISTINCT FROM spansetMinus(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespanset '{[2001-01-02, 2001-01-04)}');
+----
+true
+
+query I
+SELECT spanMinus(datespan '[2001-01-02, 2001-01-04)', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetMinus(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetMinus(datespanset '{[2001-01-02, 2001-01-04)}', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetMinus(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setIntersection(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespan '[2001-01-02, 2001-01-04)') IS NOT DISTINCT FROM spansetIntersection(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespan '[2001-01-02, 2001-01-04)') AND setIntersection(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', datespanset '{[2001-01-02, 2001-01-04)}') IS NOT DISTINCT FROM spansetIntersection(spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), datespanset '{[2001-01-02, 2001-01-04)}');
+----
+true
+
+query I
+SELECT spanIntersection(datespan '[2001-01-02, 2001-01-04)', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetIntersection(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetIntersection(datespanset '{[2001-01-02, 2001-01-04)}', dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetIntersection(datespanset '{[2001-01-02, 2001-01-04)}', spanset(dateset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setUnion(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspan '[2001-01-02, 2001-01-04]') IS NOT DISTINCT FROM spansetUnion(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspan '[2001-01-02, 2001-01-04]') AND setUnion(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspanset '{[2001-01-02, 2001-01-04]}') IS NOT DISTINCT FROM spansetUnion(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspanset '{[2001-01-02, 2001-01-04]}');
+----
+true
+
+query I
+SELECT spanUnion(tstzspan '[2001-01-02, 2001-01-04]', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetUnion(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetUnion(tstzspanset '{[2001-01-02, 2001-01-04]}', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetUnion(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setMinus(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspan '[2001-01-02, 2001-01-04]') IS NOT DISTINCT FROM spansetMinus(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspan '[2001-01-02, 2001-01-04]') AND setMinus(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspanset '{[2001-01-02, 2001-01-04]}') IS NOT DISTINCT FROM spansetMinus(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspanset '{[2001-01-02, 2001-01-04]}');
+----
+true
+
+query I
+SELECT spanMinus(tstzspan '[2001-01-02, 2001-01-04]', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetMinus(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetMinus(tstzspanset '{[2001-01-02, 2001-01-04]}', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetMinus(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setIntersection(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspan '[2001-01-02, 2001-01-04]') IS NOT DISTINCT FROM spansetIntersection(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspan '[2001-01-02, 2001-01-04]') AND setIntersection(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}', tstzspanset '{[2001-01-02, 2001-01-04]}') IS NOT DISTINCT FROM spansetIntersection(spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'), tstzspanset '{[2001-01-02, 2001-01-04]}');
+----
+true
+
+query I
+SELECT spanIntersection(tstzspan '[2001-01-02, 2001-01-04]', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetIntersection(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}')) AND spansetIntersection(tstzspanset '{[2001-01-02, 2001-01-04]}', tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}') IS NOT DISTINCT FROM spansetIntersection(tstzspanset '{[2001-01-02, 2001-01-04]}', spanset(tstzset '{2001-01-01, 2001-01-02, 2001-01-03, 2001-01-05}'));
+----
+true
+
+query I
+SELECT setUnion(intset '{1, 2, 3, 5}', intspan '[2, 4)');
+----
+{[1, 4), [5, 6)}
+
+query I
+SELECT setMinus(intset '{1, 2, 3, 5}', intspan '[2, 4)');
+----
+{[1, 2), [5, 6)}
+
+query I
+SELECT setIntersection(intset '{1, 2, 3, 5}', intspan '[2, 4)');
+----
+{[2, 4)}
+
+query I
+SELECT spanMinus(floatspan '[1, 5]', floatset '{2, 5}');
+----
+{[1, 2), (2, 5)}
+
+query I
+SELECT setIntersection(intset '{1}', intspan '[2, 4)');
+----
+NULL
+
+# ── the operator cases of MobilityDB, as calls ────────────────────────────────
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT setIntersection(tstzset '{2001-01-01, 2001-01-03, 2001-01-05}', tstzspan '[2001-01-02, 2001-01-04]') = tstzspanset '{[2001-01-03 00:00:00-08, 2001-01-03 00:00:00-08]}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT spansetIntersection(tstzspanset '{[2001-01-02, 2001-01-04], [2001-01-05, 2001-01-06]}', tstzset '{2001-01-01, 2001-01-03, 2001-01-05}') = tstzspanset '{[2001-01-03 00:00:00-08, 2001-01-03 00:00:00-08], [2001-01-05 00:00:00-08, 2001-01-05 00:00:00-08]}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT setUnion(tstzset '{2001-01-01, 2001-01-03, 2001-01-05}', tstzspan '[2001-01-02, 2001-01-04]') = tstzspanset '{[2001-01-01 00:00:00-08, 2001-01-01 00:00:00-08], [2001-01-02 00:00:00-08, 2001-01-04 00:00:00-08], [2001-01-05 00:00:00-08, 2001-01-05 00:00:00-08]}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT spanMinus(tstzspan '[2001-01-02, 2001-01-04]', tstzset '{2001-01-01, 2001-01-03, 2001-01-05}') = tstzspanset '{[2001-01-02 00:00:00-08, 2001-01-03 00:00:00-08), (2001-01-03 00:00:00-08, 2001-01-04 00:00:00-08]}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT setMinus(intset '{1, 3, 5}', intspan '[2, 4]') = intspanset '{[1, 2), [5, 6)}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+query I
+SELECT spansetUnion(intspanset '{[1, 2], [4, 9]}', intset '{3, 11}') = intspanset '{[1, 10), [11, 12)}';
+----
+true
+
+statement ok
+SET TimeZone='UTC';
+
+# ── the boxes of the time bins of a temporal number ───────────────────────────
+
+query I
+SELECT len(timeBoxes(tint '[1@2001-01-01, 2@2001-01-05]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-01'));
+----
+3
+
+query I
+SELECT timeBoxes(tfloat '[1@2001-01-01, 5@2001-01-05]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-01')[1] = tbox 'TBOXFLOAT XT([1, 3),[2001-01-01, 2001-01-03))';
+----
+true
+
+query I
+SELECT len(valueTimeBoxes(tbigint '{1@2001-01-01, 2@2001-01-02, 1@2001-01-03}', 2::BIGINT, INTERVAL '1 week', 0::BIGINT, TIMESTAMPTZ '2001-01-01'));
+----
+2
+
+# ── timestamps ────────────────────────────────────────────────────────────────
+
+query I
+SELECT shift(TIMESTAMPTZ '2001-01-31', INTERVAL '1 month') = TIMESTAMPTZ '2001-02-28';
+----
+true
+
+query I
+SELECT tprecision(TIMESTAMPTZ '2001-01-04 13:00', INTERVAL '1 day') = TIMESTAMPTZ '2001-01-04';
+----
+true
+
+query I
+SELECT tprecision(TIMESTAMPTZ '2001-01-04 13:00', INTERVAL '2 days', TIMESTAMPTZ '2001-01-01') = TIMESTAMPTZ '2001-01-03';
+----
+true
+
+query I
+SELECT origins(dateset '{2026-01-30, 2026-01-31}', 'UTC', INTERVAL '1 month') = tstzset '{2026-02-28}';
+----
+true

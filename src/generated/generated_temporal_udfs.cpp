@@ -272,6 +272,7 @@ using namespace duckdb;
 namespace duckdb {
 
 void RegisterGenerated_meos_base_float(ExtensionLoader &loader);
+void RegisterGenerated_meos_base_timestamp(ExtensionLoader &loader);
 void RegisterGenerated_meos_base_types(ExtensionLoader &loader);
 void RegisterGenerated_meos_box_accessor(ExtensionLoader &loader);
 void RegisterGenerated_meos_box_bbox_pos(ExtensionLoader &loader);
@@ -595,6 +596,7 @@ void RegisterGeneratedBindingVersion(ExtensionLoader &loader);
 
 void RegisterGeneratedTemporalUdfs(ExtensionLoader &loader) {
     RegisterGenerated_meos_base_float(loader);
+    RegisterGenerated_meos_base_timestamp(loader);
     RegisterGenerated_meos_base_types(loader);
     RegisterGenerated_meos_box_accessor(loader);
     RegisterGenerated_meos_box_bbox_pos(loader);

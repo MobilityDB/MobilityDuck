@@ -5710,6 +5710,30 @@ static void Gen_text_to_set(DataChunk &args, ExpressionState &, Vector &result) 
         });
 }
 
+static void Gen_dateset_origins_interval(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<interval_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        text *p1 = MakeText(in1[i]);
+        Set *r = dateset_origins_interval(p0, p1, MeosIntervalArg(in2[i]));
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_dateset_origins(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
@@ -6760,6 +6784,7 @@ void RegisterGenerated_meos_setspan_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("span", {LogicalType::TIMESTAMP_TZ}, SpanTypes::tstzspan(), Gen_timestamptz_to_span));
     RegisterMeosFunction(loader, ScalarFunction("spanset", {LogicalType::TIMESTAMP_TZ}, SpansetTypes::tstzspanset(), Gen_timestamptz_to_spanset));
     RegisterMeosFunction(loader, ScalarFunction("set", {LogicalType::VARCHAR}, SetTypes::textset(), Gen_text_to_set));
+    RegisterMeosFunction(loader, ScalarFunction("origins", {SetTypes::dateset(), LogicalType::VARCHAR, LogicalType::INTERVAL}, SetTypes::tstzset(), Gen_dateset_origins_interval));
     RegisterMeosFunction(loader, ScalarFunction("origins", {SetTypes::dateset(), LogicalType::VARCHAR}, SetTypes::tstzset(), Gen_dateset_origins));
     RegisterMeosFunction(loader, ScalarFunction("tstzset", {SetTypes::dateset()}, SetTypes::tstzset(), Gen_dateset_to_tstzset));
     RegisterMeosFunction(loader, ScalarFunction("intset", {SetTypes::floatset()}, SetTypes::intset(), Gen_floatset_to_intset));

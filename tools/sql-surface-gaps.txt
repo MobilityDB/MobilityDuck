@@ -260,7 +260,6 @@ npoint(geometry)	arg:GSERIALIZED *: geompoint_to_npoint
 npoint(geometry, float)	arg:GSERIALIZED *: geompoint_to_npoint_tolerance
 nsegment(geometry)	arg:GSERIALIZED *: geom_to_nsegment
 orderingEquals	arg:GSERIALIZED *: geo_same
-origins(dateset, text, interval)	not emitted: dateset_origins_interval
 pcpatch(integer, double precision[])	arg:double *: pcpatch_make_coords
 pcpoint	arg:double *: pcpoint_make
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
@@ -319,53 +318,22 @@ setDistance(geogset, geography, boolean)	no DuckDB type: geography: distance_set
 setDistance(geogset, geogset, boolean)	not emitted: distance_geoset_geoset
 setDistance(geometry, geomset)	arg:GSERIALIZED *: distance_set_geo
 setDistance(geomset, geometry)	arg:GSERIALIZED *: distance_set_geo
-setIntersection(bigintset, bigintspan)	not emitted: intersection_set_span
-setIntersection(bigintset, bigintspanset)	not emitted: intersection_set_spanset
-setIntersection(dateset, datespan)	not emitted: intersection_set_span
-setIntersection(dateset, datespanset)	not emitted: intersection_set_spanset
-setIntersection(floatset, floatspan)	not emitted: intersection_set_span
-setIntersection(floatset, floatspanset)	not emitted: intersection_set_spanset
 setIntersection(geography, geogset)	no DuckDB type: geography: intersection_geo_set
 setIntersection(geogset, geography)	no DuckDB type: geography: intersection_set_geo
 setIntersection(geometry, geomset)	arg:GSERIALIZED *: intersection_geo_set
 setIntersection(geomset, geometry)	arg:GSERIALIZED *: intersection_set_geo
-setIntersection(intset, intspan)	not emitted: intersection_set_span
-setIntersection(intset, intspanset)	not emitted: intersection_set_spanset
-setIntersection(tstzset, tstzspan)	not emitted: intersection_set_span
-setIntersection(tstzset, tstzspanset)	not emitted: intersection_set_spanset
-setMinus(bigintset, bigintspan)	not emitted: minus_set_span
-setMinus(bigintset, bigintspanset)	not emitted: minus_set_spanset
-setMinus(dateset, datespan)	not emitted: minus_set_span
-setMinus(dateset, datespanset)	not emitted: minus_set_spanset
-setMinus(floatset, floatspan)	not emitted: minus_set_span
-setMinus(floatset, floatspanset)	not emitted: minus_set_spanset
 setMinus(geography, geogset)	no DuckDB type: geography: minus_geo_set
 setMinus(geogset, geography)	no DuckDB type: geography: minus_set_geo
 setMinus(geometry, geomset)	arg:GSERIALIZED *: minus_geo_set
 setMinus(geomset, geometry)	arg:GSERIALIZED *: minus_set_geo
-setMinus(intset, intspan)	not emitted: minus_set_span
-setMinus(intset, intspanset)	not emitted: minus_set_spanset
-setMinus(tstzset, tstzspan)	not emitted: minus_set_span
-setMinus(tstzset, tstzspanset)	not emitted: minus_set_spanset
 setSRID(geography, integer)	no DuckDB type: geography: geo_set_srid
-setUnion(bigintset, bigintspan)	not emitted: union_set_span
-setUnion(bigintset, bigintspanset)	not emitted: union_set_spanset
-setUnion(dateset, datespan)	not emitted: union_set_span
-setUnion(dateset, datespanset)	not emitted: union_set_spanset
-setUnion(floatset, floatspan)	not emitted: union_set_span
-setUnion(floatset, floatspanset)	not emitted: union_set_spanset
 setUnion(geography, geogset)	no DuckDB type: geography: union_geo_set
 setUnion(geogset, geography)	no DuckDB type: geography: union_set_geo
 setUnion(geometry, geomset)	arg:GSERIALIZED *: union_geo_set
 setUnion(geomset, geometry)	arg:GSERIALIZED *: union_set_geo
-setUnion(intset, intspan)	not emitted: union_set_span
-setUnion(intset, intspanset)	not emitted: union_set_spanset
-setUnion(tstzset, tstzspan)	not emitted: union_set_span
-setUnion(tstzset, tstzspanset)	not emitted: union_set_spanset
 setValues(raster, integer, integer, integer, float[])	arg:double *: raster_set_values
 setValues(raster, integer, integer, integer, float[], boolean[])	arg:double *: raster_set_values
 setValues(raster, integer, integer, integer, float[], boolean[], boolean)	arg:double *: raster_set_values
-shift(timestamptz, interval)	not emitted: timestamptz_shift
 shortestLine(geography, geography)	no DuckDB type: geography: geo_shortestline
 shortestLine(geography, geography, boolean)	no DuckDB type: geography: geo_shortestline
 shortestLine(geography, tgeogpoint)	no DuckDB type: geography: shortestline_tgeo_geo
@@ -408,124 +376,6 @@ spaceTimeSplit(tgeogpoint, float, interval, geography)	no DuckDB type: geography
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
-spanDistance(stbox, tstzspan)	not emitted: distance_tstzspan_stbox
-spanDistance(tbigint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tbool, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tbox, tstzspan)	not emitted: distance_tstzspan_tbox
-spanDistance(tcbuffer, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tfloat, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tgeogpoint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tgeography, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tgeometry, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tgeompoint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(th3index, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tjsonb, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tnpoint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tpcpatch, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tpcpoint, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tpose, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tposechain, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tquadbin, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(trgeometry, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(ts2cell, tstzspan)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, stbox)	not emitted: distance_tstzspan_stbox
-spanDistance(tstzspan, tbigint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tbool)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tbox)	not emitted: distance_tstzspan_tbox
-spanDistance(tstzspan, tcbuffer)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tfloat)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tgeogpoint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tgeography)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tgeometry)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tgeompoint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, th3index)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tjsonb)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tnpoint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tpcpatch)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tpcpoint)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tpose)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tposechain)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, tquadbin)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, trgeometry)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, ts2cell)	not emitted: distance_tstzspan_temporal
-spanDistance(tstzspan, ttext)	not emitted: distance_tstzspan_temporal
-spanDistance(ttext, tstzspan)	not emitted: distance_tstzspan_temporal
-spanIntersection(bigintspan, bigintset)	not emitted: intersection_span_set
-spanIntersection(datespan, dateset)	not emitted: intersection_span_set
-spanIntersection(floatspan, floatset)	not emitted: intersection_span_set
-spanIntersection(intspan, intset)	not emitted: intersection_span_set
-spanIntersection(tstzspan, tstzset)	not emitted: intersection_span_set
-spanMinus(bigintspan, bigintset)	not emitted: minus_span_set
-spanMinus(datespan, dateset)	not emitted: minus_span_set
-spanMinus(floatspan, floatset)	not emitted: minus_span_set
-spanMinus(intspan, intset)	not emitted: minus_span_set
-spanMinus(tstzspan, tstzset)	not emitted: minus_span_set
-spanUnion(bigintspan, bigintset)	not emitted: union_span_set
-spanUnion(datespan, dateset)	not emitted: union_span_set
-spanUnion(floatspan, floatset)	not emitted: union_span_set
-spanUnion(intspan, intset)	not emitted: union_span_set
-spanUnion(tstzspan, tstzset)	not emitted: union_span_set
-spansetDistance(stbox, tstzspanset)	not emitted: distance_tstzspanset_stbox
-spansetDistance(tbigint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tbool, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tbox, tstzspanset)	not emitted: distance_tstzspanset_tbox
-spansetDistance(tcbuffer, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tfloat, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tgeogpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tgeography, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tgeometry, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tgeompoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(th3index, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tjsonb, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tnpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tpcpatch, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tpcpoint, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tpose, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tposechain, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tquadbin, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(trgeometry, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(ts2cell, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, stbox)	not emitted: distance_tstzspanset_stbox
-spansetDistance(tstzspanset, tbigint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tbool)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tbox)	not emitted: distance_tstzspanset_tbox
-spansetDistance(tstzspanset, tcbuffer)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tfloat)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tgeogpoint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tgeography)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tgeometry)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tgeompoint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, th3index)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tjsonb)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tnpoint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tpcpatch)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tpcpoint)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tpose)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tposechain)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, tquadbin)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, trgeometry)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, ts2cell)	not emitted: distance_tstzspanset_temporal
-spansetDistance(tstzspanset, ttext)	not emitted: distance_tstzspanset_temporal
-spansetDistance(ttext, tstzspanset)	not emitted: distance_tstzspanset_temporal
-spansetIntersection(bigintspanset, bigintset)	not emitted: intersection_spanset_set
-spansetIntersection(datespanset, dateset)	not emitted: intersection_spanset_set
-spansetIntersection(floatspanset, floatset)	not emitted: intersection_spanset_set
-spansetIntersection(intspanset, intset)	not emitted: intersection_spanset_set
-spansetIntersection(tstzspanset, tstzset)	not emitted: intersection_spanset_set
-spansetMinus(bigintspanset, bigintset)	not emitted: minus_spanset_set
-spansetMinus(datespanset, dateset)	not emitted: minus_spanset_set
-spansetMinus(floatspanset, floatset)	not emitted: minus_spanset_set
-spansetMinus(intspanset, intset)	not emitted: minus_spanset_set
-spansetMinus(tstzspanset, tstzset)	not emitted: minus_spanset_set
-spansetUnion(bigintspanset, bigintset)	not emitted: union_spanset_set
-spansetUnion(datespanset, dateset)	not emitted: union_spanset_set
-spansetUnion(floatspanset, floatset)	not emitted: union_spanset_set
-spansetUnion(intspanset, intset)	not emitted: union_spanset_set
-spansetUnion(tstzspanset, tstzset)	not emitted: union_spanset_set
 splitEachNStboxes(geography, integer)	no DuckDB type: geography: geo_split_each_n_stboxes
 splitNStboxes(geography, integer)	no DuckDB type: geography: geo_split_n_stboxes
 stbox(box2d)	no DuckDB type: box2d: gbox_to_stbox
@@ -603,9 +453,6 @@ timeBins(tbool, interval, timestamptz)	arg:int *: temporal_time_bins
 timeBins(tfloat, interval, timestamptz)	arg:int *: temporal_time_bins
 timeBins(tint, interval, timestamptz)	arg:int *: temporal_time_bins
 timeBins(ttext, interval, timestamptz)	arg:int *: temporal_time_bins
-timeBoxes(tbigint, interval, timestamptz)	arg:int *: tbigint_time_boxes
-timeBoxes(tfloat, interval, timestamptz)	arg:int *: tfloat_time_boxes
-timeBoxes(tint, interval, timestamptz)	arg:int *: tint_time_boxes
 touches(geography, geography)	no DuckDB type: geography: geo_touches
 tpcboxT(tstzspan)	not emitted: tpcbox_make
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
@@ -613,8 +460,6 @@ tpcboxX(float, float, float, float)	not emitted: tpcbox_make
 tpcboxXT(float, float, float, float, tstzspan)	not emitted: tpcbox_make
 tpcboxZ(float, float, float, float, float, float)	not emitted: tpcbox_make
 tpcboxZT(float, float, float, float, float, float, tstzspan)	not emitted: tpcbox_make
-tprecision(timestamptz, interval)	not emitted: timestamptz_tprecision
-tprecision(timestamptz, interval, timestamptz)	not emitted: timestamptz_tprecision
 transform(geography, integer)	no DuckDB type: geography: geo_transform
 transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline
@@ -627,8 +472,5 @@ valueBins(tbigint, bigint, bigint)	arg:int *: tbigint_value_bins
 valueBins(tfloat, float, float)	arg:int *: tfloat_value_bins
 valueBins(tint, integer, integer)	arg:int *: tint_value_bins
 valueN(tnpoint, integer)	not emitted: tnpoint_value_n
-valueTimeBoxes(tbigint, bigint, interval, bigint, timestamptz)	arg:int *: tbigint_value_time_boxes
-valueTimeBoxes(tfloat, float, interval, float, timestamptz)	arg:int *: tfloat_value_time_boxes
-valueTimeBoxes(tint, integer, interval, integer, timestamptz)	arg:int *: tint_value_time_boxes
 wAvg	aggregate not emitted: tnumber_wavg_transfn
 ypr	ret:double *: pose_ypr

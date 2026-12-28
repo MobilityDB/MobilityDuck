@@ -5235,6 +5235,42 @@ static void Gen_tstzspanset_tprecision_d(DataChunk &args, ExpressionState &state
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_timestamptz_tprecision(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<timestamp_tz_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TimestampTz r = timestamptz_tprecision(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value);
+        out[i] = TakeTimestamp(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_timestamptz_tprecision_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto out = FlatVector::GetData<timestamp_tz_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        TimestampTz r = timestamptz_tprecision(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), timestamptz_in("2000-01-03", -1));
+        out[i] = TakeTimestamp(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_bigintset_scale(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, int64_t, string_t>(args.data[0], args.data[1], result, args.size(),
@@ -9293,6 +9329,8 @@ void RegisterGenerated_meos_setspan_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("shiftScale", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::INTERVAL}, SpansetTypes::tstzspanset(), Gen_tstzspanset_shift_scale));
     RegisterMeosFunction(loader, ScalarFunction("tprecision", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, SpansetTypes::tstzspanset(), Gen_tstzspanset_tprecision));
     RegisterMeosFunction(loader, ScalarFunction("tprecision", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL}, SpansetTypes::tstzspanset(), Gen_tstzspanset_tprecision_d));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::TIMESTAMP_TZ, Gen_timestamptz_tprecision));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL}, LogicalType::TIMESTAMP_TZ, Gen_timestamptz_tprecision_v1));
     RegisterMeosFunction(loader, ScalarFunction("scale", {SetTypes::bigintset(), LogicalType::BIGINT}, SetTypes::bigintset(), Gen_bigintset_scale));
     RegisterMeosFunction(loader, ScalarFunction("shift", {SetTypes::bigintset(), LogicalType::BIGINT}, SetTypes::bigintset(), Gen_bigintset_shift));
     RegisterMeosFunction(loader, ScalarFunction("scale", {SetTypes::dateset(), LogicalType::INTEGER}, SetTypes::dateset(), Gen_dateset_scale));
