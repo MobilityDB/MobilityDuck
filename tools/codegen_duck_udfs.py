@@ -8206,9 +8206,11 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         acc = SIG_TEMPORAL_ACC.get(t)
         if not acc:
             return None
+        # a subtype parameter (asGeoPoseStreamElement's `const TInstant *inst`) takes the value cast to it,
+        # as MobilityDB's wrapper passes it; MEOS tests the subtype and refuses another
         return dict(kind="ptr", dt=acc, cpp="string_t",
                     pre=["Temporal *p%d = BlobToTemporal(%s);" % (k, v)], post=["free(p%d);" % k],
-                    cexpr={p["name"]: "p%d" % k})
+                    cexpr={p["name"]: "p%d" % k if b == "Temporal" else "(%s *) p%d" % (b, k)})
     if n.count("*") == 1 and b in PTR_IN:
         # or the SQL type the pointer's own DuckDB type is named after (jsonpath for JsonPath,
         # TJsonbTypes::jsonpath()), a type no base, span or set map carries
@@ -8700,7 +8702,10 @@ def sig_call_ret(f, s, outs, cexpr=None):
         cloc, cpp = OUTPARAM_LOCAL[on]
         return (dt, cpp, ["%s v{};" % cloc,
                           "bool found = CALL;"], ["if (!found) { %s }" % null,
-                                                  "out[i] = (%s) v;" % cpp], {vals[0]["name"]: "&v"})
+                                                  "out[i] = %s;" % (OUTPARAM_TAKE[on] % "v"
+                                                                    if on in OUTPARAM_TAKE else
+                                                                    "(%s) v" % cpp)],
+                {vals[0]["name"]: "&v"})
     if len(sizes) > 1:
         return None
     if sizes:
@@ -8782,10 +8787,10 @@ def sig_claims(s, f):
 
 def shape_sig_call(f):
     """[(signature, [argument marshallings], parameter literals, NULL binds, result)] for a public
-    function of a retired group, one entry per declared signature the catalog places on its C
-    parameters (see the section comment) and no other public function declares; None if none.
-    #gen_cpp asks it last, of the functions with no body yet, after #shape_static_retired."""
-    if not retired(f) or f.get("api") != "public" or not f.get("sqlfn"):
+    function, one entry per declared signature the catalog places on its C parameters (see the
+    section comment) and no other public function declares; None if none. #gen_cpp asks it last,
+    of every function, for the signatures no shape before it registers."""
+    if f.get("api") != "public" or not f.get("sqlfn"):
         return None
     if type_support_name(f["sqlfn"]) or unregistered_family_ref(f["name"]):
         return None
@@ -8805,7 +8810,11 @@ def shape_sig_call(f):
     facing = [p for p in ps if p["name"] not in outn and p["name"] not in lenof]
     plans = []
     for s in f.get("sqlSignatures") or []:
-        if s.get("typeSupport") or sig_claims(s, f) > 1:
+        if s.get("typeSupport") or s.get("aggregateSupport") or sig_claims(s, f) > 1:
+            continue
+        # a set-returning signature with a name of its own in the other engines (unnest over a set,
+        # setUnnest) is the table function #emit_set_unnest or #shape_unnest registers
+        if s.get("retSet") and s.get("altSqlName"):
             continue
         # the C parameters in order, but for those the signature binds to a literal (tz of
         # tjsonbPathExists and tjsonbPathExistsTz, one C function under two SQL names)
@@ -10668,20 +10677,25 @@ def gen_cpp(fns, out_path, aliases=None):
         for a in su_accs:
             specific_regs.append(f'    loader.RegisterFunction(SetUnnest_{f["name"]}Table({a}));')
 
-    # The functions of a retired group no shape above emits, called per declared signature as the
-    # catalog places its arguments (#shape_sig_call). A signature whose name and DuckDB arguments
-    # another registration already takes registers nothing, as DuckDB refuses a second one.
+    # The signatures no shape above registers, each called as the catalog places its arguments
+    # (#shape_sig_call): those of a function no shape emits, and those a shape leaves out of a
+    # function it emits, whose bodies then take a suffix of their own. A signature whose name and
+    # DuckDB arguments another registration already takes registers nothing, as DuckDB refuses a
+    # second one.
     _made = {m for acc in (bodies, set_bodies, span_bodies, temporal_box_bodies)
              for _g, _line in acc.items
              for m in re.findall(r'\bstatic void Gen_([A-Za-z0-9_]+)\(', _line)}
-    _regd = {(m.group(1).lower(), m.group(2))
-             for acc in (generic_regs, specific_regs, set_generic_regs, set_specific_regs,
-                         span_generic_regs, span_specific_regs, temporal_box_regs)
-             for _g, _line in acc.items
-             for m in [re.search(r'ScalarFunction\("([^"]+)", \{([^}]*)\}', _line)] if m}
+    _regd = registered_signatures("".join(
+        "for (auto &type : %s) {\n" % over + "".join(_line + "\n" for _g, _line in acc.items)
+        for over, acc in (("TemporalTypes::AllTypes()", generic_regs),
+                          ("std::vector<LogicalType>{%s}" % ", ".join(GENERIC_BLANKET_SPATIAL),
+                           generic_regs),
+                          ("SetTypes::AllTypes()", set_generic_regs),
+                          ("SpanTypes::AllTypes()", span_generic_regs),
+                          ("SpansetTypes::AllTypes()", spanset_generic_regs),
+                          ("", specific_regs), ("", set_specific_regs), ("", span_specific_regs),
+                          ("", box_regs), ("", temporal_box_regs))))
     for f in fns:
-        if f["name"] in _made:
-            continue
         plans = shape_sig_call(f)
         if not plans:
             continue
@@ -10691,17 +10705,19 @@ def gen_cpp(fns, out_path, aliases=None):
         for plan in plans:
             s, _order, sargs, _bound, nb, sret = plan
             for nargs, omitted in sig_call_forms(f, plan):
-                slots = ", ".join(a["dt"] for a in sargs[:nargs])
+                dts = tuple(a["dt"] for a in sargs[:nargs])
+                slots = ", ".join(dts)
                 names = [nm for nm in reg_names(f, s.get("sqlName", f["sqlfn"]), aliases,
                                                 "{%s}" % slots)
-                         if (reg_name(nm, f).lower(), slots) not in _regd]
+                         if dts not in _regd[reg_name(nm, f).lower()]]
                 if not names:
                     continue
-                sfx = "" if nbody == 0 else "_v%d" % nbody
+                sfx = ("_s%d" % nbody if fn in _made else
+                       "" if nbody == 0 else "_v%d" % nbody)
                 nbody += 1
                 bodies.append(emit_sig_call(f, plan, sfx, nargs, omitted))
                 for nm in names:
-                    _regd.add((reg_name(nm, f).lower(), slots))
+                    _regd[reg_name(nm, f).lower()].add(dts)
                     sf = (f'ScalarFunction("{reg_name(nm, f)}", {{{slots}}}, {sret[0]}, '
                           f'Gen_{fn}{sfx})')
                     if any(k < nargs for k in nb):

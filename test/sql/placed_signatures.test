@@ -1,0 +1,1168 @@
+# name: test/sql/placed_signatures.test
+# description: The signatures the generator calls as the catalog places their arguments: the
+#              functions of a circular buffer, a network segment, a pose and a pose chain, those of
+#              the point cloud boxes, the GeoPose documents and the jsonpath queries of a jsonb.
+#              The first section holds MobilityDB's regression answers.
+# group: [sql]
+
+require mobilityduck
+
+# ── MobilityDB's regression answers ──────────────────────────────────────────
+
+query I
+SELECT nsegment(1);
+----
+NSegment(1,0,1)
+
+query I
+SELECT npoint(1, 0.5);
+----
+NPoint(1,0.5)
+
+query I
+SELECT npoint(1, 0.0);
+----
+NPoint(1,0)
+
+query I
+SELECT nsegment(1, 0.2);
+----
+NSegment(1,0.2,1)
+
+query I
+SELECT asText(NULL::jsonb);
+----
+NULL
+
+query I
+SELECT centroid(NULL::tcbuffer);
+----
+NULL
+
+query I
+SELECT asHexWKB(s2cell '47c3c444c');
+----
+01550000000000C044C4C347
+
+query I
+SELECT round(stbox(npoint 'NPoint(1,0.5)'), 6);
+----
+SRID=5676;STBOX X((48.718663,77.764071),(48.718663,77.764071))
+
+query I
+SELECT NULL::pose <-> pose 'Pose(Point(4 0),0)';
+----
+NULL
+
+query I
+SELECT routes(tnpoint 'Npoint(1, 0.5)@2001-01-01');
+----
+{1}
+
+query I
+SELECT round(stbox(pose 'Pose(Point(1 1),0.5)'), 6);
+----
+STBOX X((1,1),(1,1))
+
+query I
+SELECT asEWKT(posechain(pose 'Pose(Point(1 2), 0.5)'));
+----
+PoseChain(Pose(POINT(1 2),0.5))
+
+query I
+SELECT round(stbox(nsegment 'NSegment(1,0.5,0.7)'), 6);
+----
+SRID=5676;STBOX X((34.650693,75.384585),(48.718663,77.764071))
+
+query I
+SELECT tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1);
+----
+TPCBOX(T([2024-01-01 00:00:00+01, 2024-01-02 00:00:00+01]), 1)
+
+query I
+SELECT asText(poseNormalize(pose 'Pose(Point(1 1), 0.5)'));
+----
+Pose(POINT(1 1),0.5)
+
+query I
+SELECT tnpoint('npoint(1,0)'::npoint, '2012-01-01'::timestamp);
+----
+NPoint(1,0)@2012-01-01 00:00:00+01
+
+query I
+SELECT asGeoPose(tpose 'Geodpose(Point(8 47), 0)@2026-01-01', 0, 6);
+----
+{"position":{"lat":47,"lon":8,"h":0},"quaternion":{"x":0,"y":0,"z":0,"w":1},"validTime":1767222000000}
+
+query I
+SELECT jsonbPathExists(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ > 2)');
+----
+true
+
+query I
+SELECT asText(centroid(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01'));
+----
+POINT(1 1)@2001-01-01 00:00:00+01
+
+query I
+SELECT setMinus(npoint 'Npoint(1,0.5)', npointset '{"Npoint(2,0.5)"}');
+----
+{"NPoint(1,0.5)"}
+
+query I
+SELECT asText(tpose('Pose(Point(1 1),0)'::pose, '2012-01-01'::timestamp));
+----
+Pose(POINT(1 1),0)@2012-01-01 00:00:00+01
+
+query I
+SELECT jsonbPathQueryArray(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ >= 2)');
+----
+[2, 3]
+
+query I
+SELECT jsonbPathQueryFirst(jsonb '{"a": [1, 2, 3]}', '$.a[*] ? (@ >= 2)');
+----
+2
+
+query I
+SELECT s2cellFromBinary(asBinary(s2cell '47c3c444c')) = s2cell '47c3c444c';
+----
+true
+
+query I
+SELECT jsonbPathExists(jsonb '{"a": 1}', 'strict $.b', '{}', true) IS NULL;
+----
+true
+
+query I
+SELECT jsonbPathQueryFirst(jsonb '{"a": [1]}', '$.a[*] ? (@ > 5)') IS NULL;
+----
+true
+
+query I
+SELECT cmp(nsegment 'nsegment(1,0.3,0.5)', nsegment 'nsegment(1,0.3,0.4)');
+----
+1
+
+query I
+SELECT jsonbPathMatch(jsonb '{"a": [1, 2, 3]}', 'exists($.a[*] ? (@ > 2))');
+----
+true
+
+query I
+SELECT asGeoPose(pose 'SRID=4979;Geodpose(Point(8 47 1500), 1, 0, 0, 0)', 0, 6);
+----
+{"position":{"lat":47,"lon":8,"h":1500},"quaternion":{"x":0,"y":0,"z":0,"w":1}}
+
+query I
+SELECT round(distance(pose 'Pose(Point(0 0),0)', pose 'Pose(Point(3 4),0)'), 6);
+----
+5.0
+
+query I
+SELECT asText(tcbuffer('Cbuffer(Point(1 1),0)'::cbuffer, '2012-01-01'::timestamp));
+----
+Cbuffer(POINT(1 1),0)@2012-01-01 00:00:00+01
+
+query I
+SELECT hashExtended(geomset '{"Linestring(0 0,2 0)", "Point(1 1)"}', 0) IS NOT NULL;
+----
+true
+
+query I
+SELECT hashExtended(geogset '{"Linestring(0 0,2 0)", "Point(1 1)"}', 1) IS NOT NULL;
+----
+true
+
+query I
+SELECT cbufferTouches(cbuffer 'Cbuffer(Point(3 4),0)', cbuffer 'Cbuffer(Point(0 0),5)');
+----
+true
+
+query I
+SELECT cbufferTouches(cbuffer 'Cbuffer(Point(0 0),5)', cbuffer 'Cbuffer(Point(3 4),0)');
+----
+true
+
+query I
+SELECT asText(setMinus(pose 'Pose(Point(1 1),0.5)', poseset '{"Pose(Point(2 2),0.5)"}'));
+----
+{"Pose(POINT(1 1),0.5)"}
+
+query I
+SELECT round(setDistance(geomset '{"Point(1 1)"}', geomset '{"Point(4 5)"}')::numeric, 6);
+----
+5.000
+
+query I
+SELECT distance(pose 'Pose(Point(0 0),0)', pose 'Pose(Point(1.7976931348623157e+308 0),0)') > 1e308;
+----
+true
+
+query I
+SELECT asText(tposeFromGeoPose(asGeoPose(tpose 'Geodpose(Point(8 47), 0)@2026-01-01', 0, 6)));
+----
+GeodPose(POINT Z (8 47 0),1,0,0,0)@2026-01-01 00:00:00+01
+
+query I
+SELECT eCovers(cbuffer 'Cbuffer(Point(1 1),1)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+true
+
+query I
+SELECT setIntersection(npoint 'Npoint(1,0.5)', npointset '{"Npoint(1,0.5)", "Npoint(2,0.5)"}');
+----
+{"NPoint(1,0.5)"}
+
+query I
+SELECT setIntersection(npointset '{"Npoint(1,0.5)", "Npoint(2,0.5)"}', npoint 'Npoint(1,0.5)');
+----
+{"NPoint(1,0.5)"}
+
+query I
+SELECT eTouches(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+false
+
+query I
+SELECT asEWKT(appendPose(posechain 'PoseChain(Pose(Point(0 0), 0))', pose 'Pose(Point(1 0), 0)'));
+----
+PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))
+
+query I
+SELECT eContains(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+true
+
+query I
+SELECT eDisjoint(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+false
+
+query I
+SELECT round(nearestApproachDistance(stbox 'STBOX X((1,-1),(3,1))', pose 'Pose(Point(4 0),0)'), 6);
+----
+1.0
+
+query I
+SELECT round(nearestApproachDistance(pose 'Pose(Point(4 0),0)', stbox 'STBOX X((1,-1),(3,1))'), 6);
+----
+1.0
+
+query I
+SELECT cmp(posechain 'PoseChain(Pose(Point(0 0), 0))', posechain 'PoseChain(Pose(Point(1 0), 0))');
+----
+-1
+
+query I
+SELECT eIntersects(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+true
+
+query I
+SELECT round(nearestApproachDistance(stbox 'STBOX X((1,-1),(3,1))', cbuffer 'Cbuffer(Point(4 0),0.5)'), 6);
+----
+0.5
+
+query I
+SELECT routes(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}');
+----
+{1}
+
+query I
+SELECT eDisjoint(cbuffer 'Cbuffer(Point(1 1),0.70710678118654746)', tcbuffer 'Cbuffer(Point(0 0),0.70710678118654746)@2001-01-01');
+----
+true
+
+query I
+SELECT asText(atStbox(tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-01', stbox 'STBOX X((4,-1),(6,1))'));
+----
+NULL
+
+query I
+SELECT aIntersects(cbuffer 'Cbuffer(Point(1 1),0.70710678118654746)', tcbuffer 'Cbuffer(Point(0 0),0.70710678118654746)@2001-01-01');
+----
+false
+
+query I
+SELECT asText(minusStbox(tposechain 'PoseChain(Pose(Point(0 0), 0), Pose(Point(10 0), 0))@2001-01-01', stbox 'STBOX X((4,-1),(6,1))'));
+----
+PoseChain(Pose(POINT(0 0),0),Pose(POINT(10 0),0))@2001-01-01 00:00:00+01
+
+query I
+SELECT aIntersects(cbuffer 'Cbuffer(Point(5 1.5),1)', tcbuffer '[Cbuffer(Point(0 0),1)@2001-01-01, Cbuffer(Point(10 0),1)@2001-01-02]');
+----
+false
+
+query I
+SELECT eCovers(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(-1 1),0)@2001-01-01, Cbuffer(Point(1 1),0)@2001-01-01 00:00:02]');
+----
+true
+
+query I
+SELECT eContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '(Cbuffer(Point(0 0),0)@2001-01-01, Cbuffer(Point(3 0),0)@2001-01-01 00:00:02]');
+----
+true
+
+query I
+SELECT aContains(cbuffer 'Cbuffer(Point(0 0),1)', tcbuffer '[Cbuffer(Point(0 0),0)@2001-01-01, Cbuffer(Point(3 0),0)@2001-01-01 00:00:02)');
+----
+false
+
+query I
+SELECT round(tDistance(posechain 'PoseChain(Pose(Point(1 0),0))', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'), 6);
+----
+[1@2001-01-01 00:00:00+01, 0@2001-01-02 00:00:00+01, 3@2001-01-05 00:00:00+01]
+
+query I
+SELECT eTouches(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer '{Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02, Cbuffer(Point(1 1),0.5)@2001-01-03}');
+----
+false
+
+query I
+SELECT eIntersects(cbuffer 'Cbuffer(Point(1 1),0.5)', tcbuffer '{Cbuffer(Point(1 1),0.5)@2001-01-01, Cbuffer(Point(2 2),0.5)@2001-01-02, Cbuffer(Point(1 1),0.5)@2001-01-03}');
+----
+true
+
+query I
+SELECT asText(nearestApproachInstant(posechain 'PoseChain(Pose(Point(2 0),0))', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'));
+----
+PoseChain(Pose(POINT(2 0),0))@2001-01-03 00:00:00+01
+
+# ── sets, spans and span sets of times ────────────────────────────────────────
+
+query I
+SELECT setBefore(dateset '{2001-01-01, 2001-01-02}', dateset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setBefore(dateset '{2001-01-02, 2001-01-04}', dateset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setOverbefore(dateset '{2001-01-01, 2001-01-02}', dateset '{2001-01-02, 2001-01-04}');
+----
+true
+
+query I
+SELECT setOverbefore(dateset '{2001-01-02, 2001-01-04}', dateset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setAfter(dateset '{2001-01-01, 2001-01-02}', dateset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setAfter(dateset '{2001-01-02, 2001-01-04}', dateset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setOverafter(dateset '{2001-01-01, 2001-01-02}', dateset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setOverafter(dateset '{2001-01-02, 2001-01-04}', dateset '{2001-01-01, 2001-01-02}');
+----
+true
+
+query I
+SELECT setBefore(dateset '{2001-01-01, 2001-01-02}', dateset '{2001-01-03}');
+----
+true
+
+query I
+SELECT setAfter(dateset '{2001-01-03}', dateset '{2001-01-01, 2001-01-02}');
+----
+true
+
+query I
+SELECT setBefore(tstzset '{2001-01-01, 2001-01-02}', tstzset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setBefore(tstzset '{2001-01-02, 2001-01-04}', tstzset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setOverbefore(tstzset '{2001-01-01, 2001-01-02}', tstzset '{2001-01-02, 2001-01-04}');
+----
+true
+
+query I
+SELECT setOverbefore(tstzset '{2001-01-02, 2001-01-04}', tstzset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setAfter(tstzset '{2001-01-01, 2001-01-02}', tstzset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setAfter(tstzset '{2001-01-02, 2001-01-04}', tstzset '{2001-01-01, 2001-01-02}');
+----
+false
+
+query I
+SELECT setOverafter(tstzset '{2001-01-01, 2001-01-02}', tstzset '{2001-01-02, 2001-01-04}');
+----
+false
+
+query I
+SELECT setOverafter(tstzset '{2001-01-02, 2001-01-04}', tstzset '{2001-01-01, 2001-01-02}');
+----
+true
+
+query I
+SELECT setBefore(tstzset '{2001-01-01, 2001-01-02}', tstzset '{2001-01-03}');
+----
+true
+
+query I
+SELECT setAfter(tstzset '{2001-01-03}', tstzset '{2001-01-01, 2001-01-02}');
+----
+true
+
+query I
+SELECT spanBefore(datespan '[2001-01-01, 2001-01-03)', datespan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spanOverbefore(datespan '[2001-01-01, 2001-01-03)', datespan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spanAfter(datespan '[2001-01-01, 2001-01-03)', datespan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spanOverafter(datespan '[2001-01-01, 2001-01-03)', datespan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spanBefore(datespan '[2001-01-01, 2001-01-03)', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spanOverbefore(datespan '[2001-01-01, 2001-01-03)', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spanAfter(datespan '[2001-01-01, 2001-01-03)', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spanOverafter(datespan '[2001-01-01, 2001-01-03)', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spansetBefore(datespanset '{[2001-01-01, 2001-01-03)}', datespan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spansetOverbefore(datespanset '{[2001-01-01, 2001-01-03)}', datespan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spansetAfter(datespanset '{[2001-01-01, 2001-01-03)}', datespan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spansetOverafter(datespanset '{[2001-01-01, 2001-01-03)}', datespan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spansetBefore(datespanset '{[2001-01-01, 2001-01-03)}', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spansetOverbefore(datespanset '{[2001-01-01, 2001-01-03)}', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spansetAfter(datespanset '{[2001-01-01, 2001-01-03)}', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spansetOverafter(datespanset '{[2001-01-01, 2001-01-03)}', datespanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spanBefore(tstzspan '[2001-01-01, 2001-01-03)', tstzspan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spanOverbefore(tstzspan '[2001-01-01, 2001-01-03)', tstzspan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spanAfter(tstzspan '[2001-01-01, 2001-01-03)', tstzspan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spanOverafter(tstzspan '[2001-01-01, 2001-01-03)', tstzspan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spanBefore(tstzspan '[2001-01-01, 2001-01-03)', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spanOverbefore(tstzspan '[2001-01-01, 2001-01-03)', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spanAfter(tstzspan '[2001-01-01, 2001-01-03)', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spanOverafter(tstzspan '[2001-01-01, 2001-01-03)', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spansetBefore(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spansetOverbefore(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspan '[2001-01-05, 2001-01-07)');
+----
+true
+
+query I
+SELECT spansetAfter(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spansetOverafter(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspan '[2001-01-05, 2001-01-07)');
+----
+false
+
+query I
+SELECT spansetBefore(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spansetOverbefore(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+true
+
+query I
+SELECT spansetAfter(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+query I
+SELECT spansetOverafter(tstzspanset '{[2001-01-01, 2001-01-03)}', tstzspanset '{[2001-01-05, 2001-01-07)}');
+----
+false
+
+# ── the values of a set of poses or circular buffers ──────────────────────────
+
+query I
+SELECT setContains(poseset '{"Pose(Point(1 1),0.5)"}', pose 'Pose(Point(1 1),0.5)');
+----
+true
+
+query I
+SELECT setContains(poseset '{"Pose(Point(1 1),0.5)"}', pose 'Pose(Point(2 1),0.5)');
+----
+false
+
+query I
+SELECT setContained(cbuffer 'Cbuffer(Point(1 1),1)', cbufferset '{"Cbuffer(Point(1 1),1)"}');
+----
+true
+
+query I
+SELECT numValues(setUnion(npointset '{"NPoint(1,0.5)"}', npoint 'NPoint(2,0.5)'));
+----
+2
+
+# ── two circular buffers ──────────────────────────────────────────────────────
+
+query I
+SELECT cbufferContains(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(1 0),0.5)');
+----
+true
+
+query I
+SELECT cbufferContains(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)');
+----
+false
+
+query I
+SELECT cbufferCovers(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(1 0),0.5)');
+----
+true
+
+query I
+SELECT cbufferCovers(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)');
+----
+false
+
+query I
+SELECT cbufferIntersects(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(1 0),0.5)');
+----
+true
+
+query I
+SELECT cbufferIntersects(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)');
+----
+false
+
+query I
+SELECT cbufferDisjoint(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(1 0),0.5)');
+----
+false
+
+query I
+SELECT cbufferDisjoint(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)');
+----
+true
+
+query I
+SELECT cbufferDwithin(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)', 3);
+----
+true
+
+query I
+SELECT cbufferDwithin(cbuffer 'Cbuffer(Point(0 0),2)', cbuffer 'Cbuffer(Point(6 0),1)', 2.5);
+----
+false
+
+query I
+SELECT tCovers(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01') = tbool 't@2001-01-01';
+----
+true
+
+query I
+SELECT tDisjoint(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01') = tbool 'f@2001-01-01';
+----
+true
+
+query I
+SELECT tIntersects(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01') = tbool 't@2001-01-01';
+----
+true
+
+query I
+SELECT tTouches(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01') = tbool 'f@2001-01-01';
+----
+true
+
+query I
+SELECT aCovers(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01');
+----
+true
+
+query I
+SELECT aDisjoint(cbuffer 'Cbuffer(Point(6 0),1)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01');
+----
+true
+
+query I
+SELECT aTouches(cbuffer 'Cbuffer(Point(0 0),2)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01');
+----
+false
+
+query I
+SELECT tDwithin(cbuffer 'Cbuffer(Point(6 0),1)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01', 3.5) = tbool 't@2001-01-01';
+----
+true
+
+query I
+SELECT eDwithin(cbuffer 'Cbuffer(Point(6 0),1)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01', 3);
+----
+false
+
+query I
+SELECT aDwithin(cbuffer 'Cbuffer(Point(6 0),1)', tcbuffer 'Cbuffer(Point(1 0),0.5)@2001-01-01', 3.5);
+----
+true
+
+# ── a pose chain and a temporal one ───────────────────────────────────────────
+
+query I
+SELECT eEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}');
+----
+true
+
+query I
+SELECT aEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}');
+----
+false
+
+query I
+SELECT eNotEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}');
+----
+true
+
+query I
+SELECT aNotEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}');
+----
+false
+
+query I
+SELECT tEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}') = tbool '{t@2001-01-01, f@2001-01-02}';
+----
+true
+
+query I
+SELECT tNotEqual(posechain 'PoseChain(Pose(Point(0 0),0))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}') = tbool '{f@2001-01-01, t@2001-01-02}';
+----
+true
+
+query I
+SELECT eOverlaps(stbox 'STBOX X((0.5,-1),(2,1))', tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}');
+----
+true
+
+query I
+SELECT aOverlaps(tposechain '{PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(1 0),0))@2001-01-02}', stbox 'STBOX X((0.5,-1),(2,1))');
+----
+false
+
+# ── angles, cells, GeoPose documents and jsonpath queries ─────────────────────
+
+query I
+SELECT round(angularDifference(350, 10), 6);
+----
+20.0
+
+query I
+SELECT numValues(compactCells(cellToChildren(h3index '8a2a1072b59ffff', 11)));
+----
+1
+
+query I
+SELECT th3ChildPosToCell(th3CellToChildPos(th3index '8a2a1072b59ffff@2001-01-01', 9), cellToParent(th3index '8a2a1072b59ffff@2001-01-01', 9), 10) = th3index '8a2a1072b59ffff@2001-01-01';
+----
+true
+
+query I
+SELECT th3LocalIjToCell(th3index '880326b885fffff@2001-01-01', th3CellToLocalIj(th3index '880326b885fffff@2001-01-01', th3index '880326b88dfffff@2001-01-01')) = th3index '880326b88dfffff@2001-01-01';
+----
+true
+
+query I
+SELECT h3indexFromBinary(asBinary(h3index '831c02fffffffff')) = h3index '831c02fffffffff';
+----
+true
+
+query I
+SELECT quadbinFromBinary(asBinary(quadbin '48427fffffffffff')) = quadbin '48427fffffffffff';
+----
+true
+
+query I
+SELECT asText(poseFromGeoPose(asGeoPose(pose 'SRID=4979;Geodpose(Point(8 47 1500), 1, 0, 0, 0)', 0, 6)));
+----
+GeodPose(POINT Z (8 47 1500),1,0,0,0)
+
+query I
+SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01, Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02]', tpose 'Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02 00:00:00+00', 6);
+----
+{"streamElement":{"frame":{"authority":"/geopose/1.0","id":"RotateTranslate","parameters":"translation=[0, 0, 0]&rotation=[0.707107, 0, 0, 0.707107]"},"validTime":1767312000000}}
+
+# the second value is one instant
+
+statement error
+SELECT asGeoPoseStreamElement(tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01, Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02]', tpose '[Geodpose(Point(0 0 0), 1, 0, 0, 0)@2026-01-01, Geodpose(Point(0 0 0), 0.707107, 0, 0, 0.707107)@2026-01-02]', 6);
+----
+must be of subtype Instant
+
+query I
+SELECT [asText(j) FOR j IN jsonbPathQuery(jsonb '{"a": [1, 2, 3]}', jsonpath '$.a[*] ? (@ >= 2)')];
+----
+[2, 3]
+
+query I
+SELECT jsonbPathExistsTz(jsonb '{"a": 1}', jsonpath '$.a');
+----
+true
+
+query I
+SELECT jsonbPathMatchTz(jsonb '{"a": 1}', jsonpath '$.a == 1');
+----
+true
+
+# ── the box of a value at an instant ──────────────────────────────────────────
+
+query I
+SELECT tMin(stbox(cbuffer 'Cbuffer(Point(1 1),0.5)', timestamptz '2001-01-01')) = timestamptz '2001-01-01';
+----
+true
+
+query I
+SELECT tMin(stbox(pose 'Pose(Point(1 1),0.5)', timestamptz '2001-01-01')) = timestamptz '2001-01-01';
+----
+true
+
+query I
+SELECT tMin(stbox(npoint 'NPoint(1,0.5)', timestamptz '2001-01-01')) = timestamptz '2001-01-01';
+----
+true
+
+query I
+SELECT tMin(stbox(posechain 'PoseChain(Pose(Point(1 1),0))', timestamptz '2001-01-01')) = timestamptz '2001-01-01';
+----
+true
+
+# ── the boxes of point clouds ─────────────────────────────────────────────────
+
+# The text of a pcpoint and of a pcpatch is the hex of its pgPointCloud WKB, read through the
+# schema its pcid names, so the schema of pcid 1 is registered first: three dimensions X, Y
+# and Z of type double.
+statement ok
+CREATE TABLE pointcloud_schemas (
+  pcid         integer PRIMARY KEY,
+  srid         integer NOT NULL,
+  compression  text    NOT NULL DEFAULT 'none',
+  description  text
+);
+
+statement ok
+CREATE TABLE pointcloud_dimensions (
+  pcid            integer NOT NULL,
+  dim_no          integer NOT NULL,
+  dim_name        text    NOT NULL,
+  interpretation  text    NOT NULL,
+  dim_scale       double  NOT NULL DEFAULT 1,
+  dim_offset      double  NOT NULL DEFAULT 0,
+  active          boolean NOT NULL DEFAULT true,
+  description     text,
+  PRIMARY KEY (pcid, dim_no)
+);
+
+statement ok
+INSERT INTO pointcloud_schemas VALUES (1, 0, 'none', 'Three dimensions of type double');
+
+statement ok
+INSERT INTO pointcloud_dimensions VALUES
+  (1, 1, 'X', 'double', 1, 0, true, NULL),
+  (1, 2, 'Y', 'double', 1, 0, true, NULL),
+  (1, 3, 'Z', 'double', 1, 0, true, NULL);
+
+query I
+SELECT pointCloudSchemaRegister(s.pcid, s.srid, s.compression,
+         list({'dim_no': d.dim_no, 'dim_name': d.dim_name,
+               'interpretation': d.interpretation, 'dim_scale': d.dim_scale,
+               'dim_offset': d.dim_offset, 'active': d.active,
+               'description': d.description} ORDER BY d.dim_no))
+FROM pointcloud_schemas s JOIN pointcloud_dimensions d USING (pcid)
+GROUP BY s.pcid, s.srid, s.compression;
+----
+true
+
+# the first value is before the second on every axis and in time
+
+statement ok
+CREATE TABLE cloud AS SELECT
+  tpcpoint 'Interp=Step;[0101000000000000000000F03F000000000000F03F000000000000F03F@2024-01-01, 0101000000000000000000004000000000000000400000000000000040@2024-01-02]' AS p,
+  tpcboxZT(5, 5, 5, 6, 6, 6, tstzspan '[2024-01-05, 2024-01-06]', 1) AS b,
+  tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-31]', 1) AS w;
+
+query I
+SELECT tpcboxLeft(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxRight(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxRight(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxLeft(b, p) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverleft(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxOverright(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverright(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxBelow(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxAbove(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxAbove(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxBelow(b, p) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverbelow(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxOverabove(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverabove(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxFront(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxBack(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxBack(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxFront(b, p) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverfront(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxOverback(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverback(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxBefore(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxAfter(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxAfter(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxBefore(b, p) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverbefore(p, b) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxOverafter(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverafter(b, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxOverlaps(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxOverlaps(p, w) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxContained(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxContained(p, w) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxContains(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxContains(p, w) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxSame(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxSame(p, w) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxAdjacent(p, b) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxAdjacent(p, w) FROM cloud;
+----
+false
+
+query I
+SELECT tpcboxContains(w, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxSame(p, p) FROM cloud;
+----
+true
+
+query I
+SELECT tpcboxSame(tpcbox(p), p) FROM cloud;
+----
+true
+
+query I
+SELECT eOverlaps(w, p) FROM cloud;
+----
+true
+
+query I
+SELECT aOverlaps(b, p) FROM cloud;
+----
+false
+
+query I
+SELECT atTpcbox(p, w) = p FROM cloud;
+----
+true
+
+query I
+SELECT atTpcbox(p, b) FROM cloud;
+----
+NULL
+
+query I
+SELECT minusTpcbox(p, w) FROM cloud;
+----
+NULL
+
+query I
+SELECT minusTpcbox(p, b) = p FROM cloud;
+----
+true
+
+query I
+SELECT [xMin(b), yMin(b), zMin(b), xMax(b), yMax(b), zMax(b)] FROM cloud;
+----
+[5.0, 5.0, 5.0, 6.0, 6.0, 6.0]
+
+query I
+SELECT tMin(b) = timestamptz '2024-01-05' AND tMax(b) = timestamptz '2024-01-06' AND tMinInc(b) AND tMaxInc(b) FROM cloud;
+----
+true
+
+query I
+SELECT [getX(startValue(p)), getY(startValue(p)), getZ(startValue(p)), getDim(startValue(p), 'Y')] FROM cloud;
+----
+[1.0, 1.0, 1.0, 1.0]
+
+query I
+SELECT getX(pointN(pcpatch([startValue(p), endValue(p)]), 2)) FROM cloud;
+----
+2.0
+
+query I
+SELECT pcpointFromHexWKB(asHexWKB(startValue(p))) = startValue(p) AND pcpointFromBinary(asBinary(startValue(p))) = startValue(p) FROM cloud;
+----
+true
+
+query I
+SELECT eq(startValue(p), startValue(p)) AND ne(startValue(p), endValue(p)) AND cmp(startValue(p), startValue(p)) = 0 FROM cloud;
+----
+true
+
+statement error
+SELECT atTpcbox(p, tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-31]', 999)) FROM cloud;
+----
+No schema registered for pcid 999
