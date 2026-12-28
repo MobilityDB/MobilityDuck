@@ -2193,6 +2193,190 @@ static void Gen_ever_overlaps_tgeo_stbox_v3(DataChunk &args, ExpressionState &, 
 }
 
 
+// ===== @ingroup meos_geo_set_setops =====
+static void Gen_contained_geo_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p1 = BlobToSet(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : spatialset_srid(p1));
+        bool r = contained_geo_set(p0, p1);
+        meos_free(p0);
+        free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_contains_set_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : spatialset_srid(p0));
+        bool r = contains_set_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_geo_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p1 = BlobToSet(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : spatialset_srid(p1));
+        Set *r = intersection_geo_set(p0, p1);
+        meos_free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intersection_set_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : spatialset_srid(p0));
+        Set *r = intersection_set_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_geo_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p1 = BlobToSet(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : spatialset_srid(p1));
+        Set *r = minus_geo_set(p0, p1);
+        meos_free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_minus_set_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : spatialset_srid(p0));
+        Set *r = minus_set_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_geo_set(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p1 = BlobToSet(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : spatialset_srid(p1));
+        Set *r = union_geo_set(p0, p1);
+        meos_free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_union_set_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : spatialset_srid(p0));
+        Set *r = union_set_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SetToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_h3_latlng =====
 static void Gen_tgeogpoint_to_th3index(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -4492,6 +4676,52 @@ static void Gen_tpose_to_tgeompoint_s0(DataChunk &args, ExpressionState &, Vecto
 
 
 // ===== @ingroup meos_posechain_base_dist =====
+static void Gen_distance_posechain_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        PoseChain *p0 = BlobToPosechain(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : posechain_srid(p0));
+        double r = distance_posechain_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_posechain_geo_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        PoseChain *p1 = BlobToPosechain(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : posechain_srid(p1));
+        double r = distance_posechain_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_posechain_posechain(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -6459,6 +6689,25 @@ void RegisterGenerated_meos_geo_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TgeogpointType::tgeogpoint(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tgeo_stbox_v3));
 }
 
+void RegisterGenerated_meos_geo_set_setops(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setContained", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, LogicalType::BOOLEAN, Gen_contained_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("<@", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, LogicalType::BOOLEAN, Gen_contained_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("setContains", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_contains_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("@>", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_contains_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_intersection_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("*", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_intersection_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("setIntersection", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_intersection_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("*", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_intersection_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_minus_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("-", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_minus_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("setMinus", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_minus_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("-", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_minus_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_union_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("+", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, SpatialSetType::geomset(), Gen_union_geo_set));
+    RegisterMeosFunction(loader, ScalarFunction("setUnion", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_union_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("+", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_union_set_geo));
+}
+
 void RegisterGenerated_meos_h3_latlng(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("th3index", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, H3indexTypes::th3index(), Gen_tgeogpoint_to_th3index));
     RegisterMeosFunction(loader, ScalarFunction("th3index", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, H3indexTypes::th3index(), Gen_tgeogpoint_to_th3index_d));
@@ -6657,6 +6906,10 @@ void RegisterGenerated_meos_pose_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_posechain_base_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("distance", {PosechainTypes::posechain(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_posechain_geo));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {PosechainTypes::posechain(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_posechain_geo));
+    RegisterMeosFunction(loader, ScalarFunction("distance", {MobilityDuckGeometryType(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_posechain_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {MobilityDuckGeometryType(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_posechain_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("distance", {PosechainTypes::posechain(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_posechain_posechain));
     RegisterMeosFunction(loader, ScalarFunction("<->", {PosechainTypes::posechain(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_posechain_posechain));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {PosechainTypes::posechain(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_distance_posechain_stbox));

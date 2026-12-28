@@ -2654,6 +2654,126 @@ static void Gen_union_set_cbuffer(DataChunk &args, ExpressionState &, Vector &re
 }
 
 
+// ===== @ingroup meos_geo_base_accessor =====
+static void Gen_geo_is_empty(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        bool r = geo_is_empty(p0);
+        meos_free(p0);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_mem_size(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<int32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        int32_t r = geo_mem_size(p0);
+        meos_free(p0);
+        out[i] = (int32_t) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_area(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        double r = geo_area(p0);
+        meos_free(p0);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_length(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        double r = geo_length(p0);
+        meos_free(p0);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_perimeter(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        double r = geo_perimeter(p0);
+        meos_free(p0);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geom_azimuth(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : crs1 ? crs1 : 0);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs0 ? crs0 : 0);
+        double v{};
+        bool found = geom_azimuth(p0, p1, &v);
+        meos_free(p0);
+        meos_free(p1);
+        if (!found) { outv.SetInvalid(i); continue; }
+        out[i] = (double) v;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_geo_box_inout =====
 static void Gen_stbox_as_ewkb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -5058,7 +5178,6 @@ static void Gen_raster_clip_v3(DataChunk &args, ExpressionState &, Vector &resul
                 throw InvalidInputException("null array element not allowed in this context");
             v1.push_back(ch1d[le1.offset + j]);
         }
-        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         vector<double> v3;
         if (!n3) {
             const list_entry_t le3 = in3[i];
@@ -5069,6 +5188,7 @@ static void Gen_raster_clip_v3(DataChunk &args, ExpressionState &, Vector &resul
                 v3.push_back(ch3d[le3.offset + j]);
             }
         }
+        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), in4[i], in5[i]);
         free(p0);
         meos_free(p2);
@@ -5113,7 +5233,6 @@ static void Gen_raster_clip_v4(DataChunk &args, ExpressionState &, Vector &resul
                 throw InvalidInputException("null array element not allowed in this context");
             v1.push_back(ch1d[le1.offset + j]);
         }
-        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         vector<double> v3;
         if (!n3) {
             const list_entry_t le3 = in3[i];
@@ -5124,6 +5243,7 @@ static void Gen_raster_clip_v4(DataChunk &args, ExpressionState &, Vector &resul
                 v3.push_back(ch3d[le3.offset + j]);
             }
         }
+        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), in4[i], false);
         free(p0);
         meos_free(p2);
@@ -5166,7 +5286,6 @@ static void Gen_raster_clip_v5(DataChunk &args, ExpressionState &, Vector &resul
                 throw InvalidInputException("null array element not allowed in this context");
             v1.push_back(ch1d[le1.offset + j]);
         }
-        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         vector<double> v3;
         if (!n3) {
             const list_entry_t le3 = in3[i];
@@ -5177,6 +5296,7 @@ static void Gen_raster_clip_v5(DataChunk &args, ExpressionState &, Vector &resul
                 v3.push_back(ch3d[le3.offset + j]);
             }
         }
+        GSERIALIZED *p2 = GeometryToGSerialized(in2[i], crs2 ? crs2 : raster_srid(p0));
         Raster *r = raster_clip(p0, (const int *) v1.data(), (int) v1.size(), p2, (n3 ? NULL : (const double *) v3.data()), (n3 ? 0 : (int) v3.size()), true, false);
         free(p0);
         meos_free(p2);
@@ -7685,6 +7805,15 @@ void RegisterGenerated_meos_cbuffer_set_setops(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("+", {CbufferTypes::cbuffer(), SetTypes::cbufferset()}, SetTypes::cbufferset(), Gen_union_cbuffer_set));
     RegisterMeosFunction(loader, ScalarFunction("setUnion", {SetTypes::cbufferset(), CbufferTypes::cbuffer()}, SetTypes::cbufferset(), Gen_union_set_cbuffer));
     RegisterMeosFunction(loader, ScalarFunction("+", {SetTypes::cbufferset(), CbufferTypes::cbuffer()}, SetTypes::cbufferset(), Gen_union_set_cbuffer));
+}
+
+void RegisterGenerated_meos_geo_base_accessor(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("isEmpty", {MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_is_empty));
+    RegisterMeosFunction(loader, ScalarFunction("memSize", {MobilityDuckGeometryType()}, LogicalType::INTEGER, Gen_geo_mem_size));
+    RegisterMeosFunction(loader, ScalarFunction("area", {MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geo_area));
+    RegisterMeosFunction(loader, ScalarFunction("length", {MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geo_length));
+    RegisterMeosFunction(loader, ScalarFunction("perimeter", {MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geo_perimeter));
+    RegisterMeosFunction(loader, ScalarFunction("azimuth", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_geom_azimuth));
 }
 
 void RegisterGenerated_meos_geo_box_inout(ExtensionLoader &loader) {

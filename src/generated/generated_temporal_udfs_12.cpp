@@ -1122,6 +1122,29 @@ static void Gen_tcbuffer_radius(DataChunk &args, ExpressionState &, Vector &resu
 }
 
 
+// ===== @ingroup meos_cbuffer_base_constructor =====
+static void Gen_cbuffer_make(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        Cbuffer *r = cbuffer_make(p0, in1[i]);
+        meos_free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = CbufferToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_cbuffer_box =====
 static void Gen_cbuffer_tstzspan_to_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -7513,6 +7536,10 @@ void RegisterGenerated_meos_cbuffer_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("valueN", {CbufferTypes::tcbuffer(), LogicalType::INTEGER}, CbufferTypes::cbuffer(), Gen_tcbuffer_value_n));
     RegisterMeosFunction(loader, ScalarFunction("points", {CbufferTypes::tcbuffer()}, SpatialSetType::geomset(), Gen_tcbuffer_points));
     RegisterMeosFunction(loader, ScalarFunction("radius", {CbufferTypes::tcbuffer()}, SetTypes::floatset(), Gen_tcbuffer_radius));
+}
+
+void RegisterGenerated_meos_cbuffer_base_constructor(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("cbuffer", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, CbufferTypes::cbuffer(), Gen_cbuffer_make));
 }
 
 void RegisterGenerated_meos_cbuffer_box(ExtensionLoader &loader) {

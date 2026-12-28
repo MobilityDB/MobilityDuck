@@ -1180,6 +1180,74 @@ static void Gen_cbuffer_to_stbox(DataChunk &args, ExpressionState &, Vector &res
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_geom_to_cbuffer(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        Cbuffer *r = geom_to_cbuffer(p0);
+        meos_free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = CbufferToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
+// ===== @ingroup meos_geo_base_comp =====
+static void Gen_geo_equals(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : crs1 ? crs1 : 0);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs0 ? crs0 : 0);
+        int r = geo_equals(p0, p1);
+        meos_free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_same(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : crs1 ? crs1 : 0);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : crs0 ? crs0 : 0);
+        bool r = geo_same(p0, p1);
+        meos_free(p0);
+        meos_free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_geo_box_topo =====
 static void Gen_adjacent_stbox_tstzspan(DataChunk &args, ExpressionState &, Vector &result) {
@@ -1876,6 +1944,34 @@ static void Gen_mindistance_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
+}
+
+static void Gen_nad_stbox_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p0 = BlobToStbox(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : stbox_srid(p0));
+        if (MEOS_FLAGS_GET_GEODETIC(p0->flags)) {
+            GSERIALIZED *geog1 = geom_to_geog(p1);
+            meos_free(p1);
+            p1 = geog1;
+        }
+        double r = nad_stbox_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 static void Gen_nad_stbox_stbox(DataChunk &args, ExpressionState &, Vector &result) {
@@ -5289,6 +5385,12 @@ void RegisterGenerated_meos_box_constructor(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_cbuffer_base_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("stbox", {CbufferTypes::cbuffer()}, StboxType::stbox(), Gen_cbuffer_to_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("cbuffer", {MobilityDuckGeometryType()}, CbufferTypes::cbuffer(), Gen_geom_to_cbuffer));
+}
+
+void RegisterGenerated_meos_geo_base_comp(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geoEquals", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_equals));
+    RegisterMeosFunction(loader, ScalarFunction("orderingEquals", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_geo_same));
 }
 
 void RegisterGenerated_meos_geo_box_topo(ExtensionLoader &loader) {
@@ -5421,6 +5523,8 @@ void RegisterGenerated_meos_geo_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("minDistance", {LogicalType::LIST(TgeogpointType::tgeogpoint()), LogicalType::LIST(TgeogpointType::tgeogpoint())}, LogicalType::DOUBLE, Gen_mindistance_tgeoarr_tgeoarr));
     RegisterMeosFunction(loader, ScalarFunction("minDistance", {LogicalType::LIST(TGeometryTypes::tgeometry()), LogicalType::LIST(TGeometryTypes::tgeometry())}, LogicalType::DOUBLE, Gen_mindistance_tgeoarr_tgeoarr));
     RegisterMeosFunction(loader, ScalarFunction("minDistance", {LogicalType::LIST(TGeographyTypes::tgeography()), LogicalType::LIST(TGeographyTypes::tgeography())}, LogicalType::DOUBLE, Gen_mindistance_tgeoarr_tgeoarr));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_stbox_geo));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_stbox_geo));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), StboxType::stbox(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_nad_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_stbox_v1));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_stbox_v1));

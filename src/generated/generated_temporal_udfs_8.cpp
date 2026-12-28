@@ -1016,6 +1016,52 @@ static void Gen_distance_cbuffer_cbuffer(DataChunk &args, ExpressionState &, Vec
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_distance_cbuffer_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Cbuffer *p0 = BlobToCbuffer(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : cbuffer_srid(p0));
+        double r = distance_cbuffer_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_cbuffer_geo_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Cbuffer *p1 = BlobToCbuffer(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : cbuffer_srid(p1));
+        double r = distance_cbuffer_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_cbuffer_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -2878,6 +2924,52 @@ static void Gen_tne_pcpatch_tpcpatch(DataChunk &args, ExpressionState &, Vector 
 
 
 // ===== @ingroup meos_pose_base_dist =====
+static void Gen_distance_pose_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : pose_srid(p0));
+        double r = distance_pose_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_pose_geo_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p1 = BlobToPose(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : pose_srid(p1));
+        double r = distance_pose_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_pose_pose(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -6309,6 +6401,10 @@ static void Gen_always_eq_ts2cell_s2cellset(DataChunk &args, ExpressionState &, 
 void RegisterGenerated_meos_cbuffer_base_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("distance", {CbufferTypes::cbuffer(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_cbuffer_cbuffer));
     RegisterMeosFunction(loader, ScalarFunction("<->", {CbufferTypes::cbuffer(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_cbuffer_cbuffer));
+    RegisterMeosFunction(loader, ScalarFunction("distance", {CbufferTypes::cbuffer(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_cbuffer_geo));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {CbufferTypes::cbuffer(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_cbuffer_geo));
+    RegisterMeosFunction(loader, ScalarFunction("distance", {MobilityDuckGeometryType(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_cbuffer_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {MobilityDuckGeometryType(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_cbuffer_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {CbufferTypes::cbuffer(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_distance_cbuffer_stbox));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {CbufferTypes::cbuffer(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_distance_cbuffer_stbox));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_cbuffer_stbox_v1));
@@ -6464,6 +6560,10 @@ void RegisterGenerated_meos_pointcloud_comp_temp(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pose_base_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("distance", {PoseTypes::pose(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_pose_geo));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {PoseTypes::pose(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_pose_geo));
+    RegisterMeosFunction(loader, ScalarFunction("distance", {MobilityDuckGeometryType(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_pose_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {MobilityDuckGeometryType(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_pose_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("distance", {PoseTypes::pose(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_pose_pose));
     RegisterMeosFunction(loader, ScalarFunction("<->", {PoseTypes::pose(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_pose_pose));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {PoseTypes::pose(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_distance_pose_stbox));

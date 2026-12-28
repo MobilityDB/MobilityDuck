@@ -8285,7 +8285,12 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
     return None
 
 # The SRID of a value a #shape_sig_call geometry argument is read against, by its C base type
-SIG_SRID_OF = {"Raster": "raster_srid(p%d)"}
+SIG_SRID_OF = {"Raster": "raster_srid(p%d)", "Set": "spatialset_srid(p%d)",
+               "STBox": "stbox_srid(p%d)", "Temporal": "tspatial_srid(p%d)",
+               "Cbuffer": "cbuffer_srid(p%d)", "Pose": "pose_srid(p%d)",
+               "PoseChain": "posechain_srid(p%d)"}
+# Of those, the values whose flags state planar or geodetic coordinates
+GEODETIC_FLAGS = {"Temporal", "STBox"}
 
 def sig_call_literal(p, raw):
     """The C argument SQL literal `raw` stands for in C parameter `p` (#forward_literal, and a C
@@ -8890,23 +8895,33 @@ def shape_sig_call(f):
             continue
         # GeometryToGSerialized reads the WKB of a DuckDB geometry, which carries no SRID, so a
         # geometry argument whose type states no CRS takes the SRID of the one value of the call
-        # that states one, read before it, as the geo shapes take the SRID of the temporal value
-        # (#shape_geo_temporal): clip(rast, geom) reads geom in the SRID of rast. One whose type
-        # states a CRS is read in its SRID (crs<k>, #emit_sig_call), which MEOS tests against
+        # that states one, as the geo shapes take the SRID of the temporal value
+        # (#shape_geo_temporal): clip(rast, geom) reads geom in the SRID of rast, and
+        # distance(geom, pose) reads it after the pose. Among geometries alone it takes the SRID
+        # another of them states, and 0 when none does, as #emit_geo_pair_out reads two; a network
+        # point or segment is read off a geometry in the SRID of the network. One whose
+        # type states a CRS is read in its SRID (crs<k>, #emit_sig_call), which MEOS tests against
         # that value's.
         srcs = [k for k, (nm, a) in enumerate(zip(order, args))
                 if a["kind"] == "ptr" and base(byname[nm]["canonical"]) in SIG_SRID_OF]
-        for k, a in enumerate(args):
-            if a["kind"] != "geo":
-                continue
-            if len(srcs) != 1 or srcs[0] > k:
-                args = None
-                break
-            src = SIG_SRID_OF[base(byname[order[srcs[0]]]["canonical"])] % srcs[0]
-            src = "crs%d ? crs%d : %s" % (k, k, src)
-            args[k] = dict(a, pre=[x.replace("SRID", src) for x in a["pre"]])
-        if args is None:
+        geos = [k for k, a in enumerate(args) if a["kind"] == "geo"]
+        if geos and len(srcs) > 1:
             continue
+        for k in geos:
+            others = "".join("crs%d ? crs%d : " % (g, g) for g in [k] + [g for g in geos if g != k])
+            src = (SIG_SRID_OF[base(byname[order[srcs[0]]]["canonical"])] % srcs[0] if srcs else
+                   "get_srid_ways()" if base(f["returnType"]["canonical"]) in ("Npoint", "Nsegment")
+                   else "0")
+            args[k] = dict(args[k], late=bool(srcs), pre=[
+                x.replace("SRID", ("crs%d ? crs%d : " % (k, k) if srcs else others) + src)
+                for x in args[k]["pre"]])
+            # beside a geodetic value the geometry is a geography, as #emit_geo_temporal reads it
+            if srcs and base(byname[order[srcs[0]]]["canonical"]) in GEODETIC_FLAGS:
+                args[k]["pre"] += [
+                    "if (MEOS_FLAGS_GET_GEODETIC(p%d->flags)) {" % srcs[0],
+                    "    GSERIALIZED *geog%d = geom_to_geog(p%d);" % (k, k),
+                    f"    {RELEASE}(p%d);" % k,
+                    "    p%d = geog%d;" % (k, k), "}"]
         for k, binds in present.items():
             lits = {cn: sig_call_literal(byname[cn], lit) for cn, lit in binds.items()
                     if cn in byname}
@@ -9101,8 +9116,10 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
     cexpr = dict(bound)
     cexpr.update(omitted)
     pre, post = [], []
-    for k, a in enumerate(args):
+    # a geometry read in the SRID of another value of the call is read after it
+    for a in sorted(args, key=lambda a: bool(a.get("late"))):
         pre += a["pre"]
+    for k, a in enumerate(args):
         post += a["post"]
         for cn, ex in a["cexpr"].items():
             cexpr[cn] = ("(n%d ? %s : %s)" % (k, nb[k][cn], ex)) if k in nb else ex
