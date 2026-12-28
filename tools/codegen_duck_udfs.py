@@ -8443,6 +8443,9 @@ def set_elem(t, celem):
     # given), freed by TakeCString as the single writers' strings are
     if b == "char" and t == "text":
         return ("LogicalType::VARCHAR", "TakeCString")
+    # a temporal value (temparr_round over tfloat[]), freed by TemporalToBlob
+    if b in TEMPORAL_PTR_RET and SIG_TEMPORAL_ACC.get(t):
+        return (SIG_TEMPORAL_ACC[t], "TemporalToBlob")
     acc = BASE_LOGICAL.get(t)
     if b in BASEVAL_PTR_RET and acc and PTR_RET[b][0] == acc:
         return (acc, PTR_RET[b][1].split("(", 1)[0])

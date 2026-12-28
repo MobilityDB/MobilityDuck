@@ -1,0 +1,164 @@
+# name: test/sql/round_of_temporal_arrays.test
+# description: round over an array of temporal values: MobilityDB's regression answers, then each
+#              element of the answer beside the round of that element, for every type it takes.
+# group: [sql]
+
+require mobilityduck
+
+# ── MobilityDB's regression answers ──────────────────────────────────────────
+
+query I
+SELECT round([tfloat '[1.55@2001-01-01, 2.55@2001-01-02, 1.55@2001-01-03]', tfloat '[3.55@2001-01-04, 3.55@2001-01-05]'], 1) = [tfloat '[1.6@2001-01-01, 2.5@2001-01-02, 1.6@2001-01-03]', tfloat '[3.5@2001-01-04, 3.5@2001-01-05]'];
+----
+true
+
+query I
+SELECT round([tgeompoint '[Point(1.55 1.55)@2001-01-01, Point(2.55 2.55)@2001-01-02, Point(1.55 1.55)@2001-01-03]', tgeompoint '[Point(3.55 3.55)@2001-01-04, Point(3.55 3.55)@2001-01-05]'], 1) = [tgeompoint '[Point(1.6 1.6)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.6 1.6)@2001-01-03]', tgeompoint '[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]'];
+----
+true
+
+query I
+SELECT round([tgeometry '[Point(1.55 1.55)@2001-01-01, Point(2.55 2.55)@2001-01-02, Point(1.55 1.55)@2001-01-03]', tgeometry '[Point(3.55 3.55)@2001-01-04, Point(3.55 3.55)@2001-01-05]'], 1) = [tgeometry '[Point(1.6 1.6)@2001-01-01, Point(2.5 2.5)@2001-01-02, Point(1.6 1.6)@2001-01-03]', tgeometry '[Point(3.5 3.5)@2001-01-04, Point(3.5 3.5)@2001-01-05]'];
+----
+true
+
+query I
+SELECT round([tnpoint '{[NPoint(1, 0.123456789)@2012-01-01, NPoint(1, 0.5)@2012-01-02)}', tnpoint 'NPoint(2, 0.987654321)@2012-01-03'], 6) = [tnpoint '{[NPoint(1, 0.123457)@2012-01-01, NPoint(1, 0.5)@2012-01-02)}', tnpoint 'NPoint(2, 0.987654)@2012-01-03'];
+----
+true
+
+query I
+SELECT typeof(round([tnpoint 'NPoint(1, 0.5)@2012-01-01'], 6));
+----
+tnpoint[]
+
+# ── each element is rounded as round of the element ──────────────────────────
+
+query I
+SELECT round([tfloat '1.123456@2001-01-01', tfloat '2.987654@2001-01-02'], 2) = [round(tfloat '1.123456@2001-01-01', 2), round(tfloat '2.987654@2001-01-02', 2)] AND round([tfloat '1.123456@2001-01-01', tfloat '2.987654@2001-01-02']) = [round(tfloat '1.123456@2001-01-01'), round(tfloat '2.987654@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tfloat '1.123456@2001-01-01'], 2)[1] = tfloat '1.123456@2001-01-01';
+----
+false
+
+query I
+SELECT round([tgeompoint 'Point(1.123456 2.654321)@2001-01-01', tgeompoint 'Point(3.55 4.55)@2001-01-02'], 2) = [round(tgeompoint 'Point(1.123456 2.654321)@2001-01-01', 2), round(tgeompoint 'Point(3.55 4.55)@2001-01-02', 2)] AND round([tgeompoint 'Point(1.123456 2.654321)@2001-01-01', tgeompoint 'Point(3.55 4.55)@2001-01-02']) = [round(tgeompoint 'Point(1.123456 2.654321)@2001-01-01'), round(tgeompoint 'Point(3.55 4.55)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tgeompoint 'Point(1.123456 2.654321)@2001-01-01'], 2)[1] = tgeompoint 'Point(1.123456 2.654321)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tgeogpoint 'Point(1.123456 2.654321)@2001-01-01', tgeogpoint 'Point(3.55 4.55)@2001-01-02'], 2) = [round(tgeogpoint 'Point(1.123456 2.654321)@2001-01-01', 2), round(tgeogpoint 'Point(3.55 4.55)@2001-01-02', 2)] AND round([tgeogpoint 'Point(1.123456 2.654321)@2001-01-01', tgeogpoint 'Point(3.55 4.55)@2001-01-02']) = [round(tgeogpoint 'Point(1.123456 2.654321)@2001-01-01'), round(tgeogpoint 'Point(3.55 4.55)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tgeogpoint 'Point(1.123456 2.654321)@2001-01-01'], 2)[1] = tgeogpoint 'Point(1.123456 2.654321)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tgeometry 'Point(1.123456 2.654321)@2001-01-01', tgeometry 'Linestring(1.123456 1,2 2.654321)@2001-01-02'], 2) = [round(tgeometry 'Point(1.123456 2.654321)@2001-01-01', 2), round(tgeometry 'Linestring(1.123456 1,2 2.654321)@2001-01-02', 2)] AND round([tgeometry 'Point(1.123456 2.654321)@2001-01-01', tgeometry 'Linestring(1.123456 1,2 2.654321)@2001-01-02']) = [round(tgeometry 'Point(1.123456 2.654321)@2001-01-01'), round(tgeometry 'Linestring(1.123456 1,2 2.654321)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tgeometry 'Point(1.123456 2.654321)@2001-01-01'], 2)[1] = tgeometry 'Point(1.123456 2.654321)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tgeography 'Point(1.123456 2.654321)@2001-01-01', tgeography 'Linestring(1.123456 1,2 2.654321)@2001-01-02'], 2) = [round(tgeography 'Point(1.123456 2.654321)@2001-01-01', 2), round(tgeography 'Linestring(1.123456 1,2 2.654321)@2001-01-02', 2)] AND round([tgeography 'Point(1.123456 2.654321)@2001-01-01', tgeography 'Linestring(1.123456 1,2 2.654321)@2001-01-02']) = [round(tgeography 'Point(1.123456 2.654321)@2001-01-01'), round(tgeography 'Linestring(1.123456 1,2 2.654321)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tgeography 'Point(1.123456 2.654321)@2001-01-01'], 2)[1] = tgeography 'Point(1.123456 2.654321)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01', tcbuffer 'Cbuffer(Point(1 1),0.987654)@2001-01-02'], 2) = [round(tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01', 2), round(tcbuffer 'Cbuffer(Point(1 1),0.987654)@2001-01-02', 2)] AND round([tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01', tcbuffer 'Cbuffer(Point(1 1),0.987654)@2001-01-02']) = [round(tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01'), round(tcbuffer 'Cbuffer(Point(1 1),0.987654)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01'], 2)[1] = tcbuffer 'Cbuffer(Point(1.123456 2.654321),0.123456)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tnpoint 'NPoint(1,0.123456)@2001-01-01', tnpoint 'NPoint(2,0.987654)@2001-01-02'], 2) = [round(tnpoint 'NPoint(1,0.123456)@2001-01-01', 2), round(tnpoint 'NPoint(2,0.987654)@2001-01-02', 2)] AND round([tnpoint 'NPoint(1,0.123456)@2001-01-01', tnpoint 'NPoint(2,0.987654)@2001-01-02']) = [round(tnpoint 'NPoint(1,0.123456)@2001-01-01'), round(tnpoint 'NPoint(2,0.987654)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tnpoint 'NPoint(1,0.123456)@2001-01-01'], 2)[1] = tnpoint 'NPoint(1,0.123456)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', tpose 'Pose(Point(1 1),0.987654)@2001-01-02'], 2) = [round(tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', 2), round(tpose 'Pose(Point(1 1),0.987654)@2001-01-02', 2)] AND round([tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', tpose 'Pose(Point(1 1),0.987654)@2001-01-02']) = [round(tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01'), round(tpose 'Pose(Point(1 1),0.987654)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01'], 2)[1] = tpose 'Pose(Point(1.123456 2.654321),0.123456)@2001-01-01';
+----
+false
+
+query I
+SELECT round([tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01', tposechain 'PoseChain(Pose(Point(1 1),0.987654))@2001-01-02'], 2) = [round(tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01', 2), round(tposechain 'PoseChain(Pose(Point(1 1),0.987654))@2001-01-02', 2)] AND round([tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01', tposechain 'PoseChain(Pose(Point(1 1),0.987654))@2001-01-02']) = [round(tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01'), round(tposechain 'PoseChain(Pose(Point(1 1),0.987654))@2001-01-02')];
+----
+true
+
+query I
+SELECT round([tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01'], 2)[1] = tposechain 'PoseChain(Pose(Point(1.123456 2.654321),0.123456))@2001-01-01';
+----
+false
+
+query I
+SELECT round([trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.987654)@2001-01-02'], 2) = [round(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', 2), round(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.987654)@2001-01-02', 2)] AND round([trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01', trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.987654)@2001-01-02']) = [round(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01'), round(trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1 1),0.987654)@2001-01-02')];
+----
+true
+
+query I
+SELECT round([trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01'], 2)[1] = trgeometry 'Polygon((0 0,1 0,1 1,0 0));Pose(Point(1.123456 2.654321),0.123456)@2001-01-01';
+----
+false
+
+# ── an empty array, a NULL one and a NULL element ────────────────────────────
+
+query I
+SELECT round([]::tfloat[], 6);
+----
+NULL
+
+query I
+SELECT round([]::tgeompoint[]);
+----
+NULL
+
+query I
+SELECT round(NULL::tfloat[], 6);
+----
+NULL
+
+statement error
+SELECT round([tfloat '1.5@2001-01-01', NULL], 1);
+----
+null array element not allowed in this context
+
+# several rows, each with its own length
+
+query I
+SELECT sum(len(round(v, 1))) FROM (SELECT list(tfloat((i + 0.25) || '@2001-01-01')) AS v FROM range(3000) r(i) GROUP BY i % 7);
+----
+3000

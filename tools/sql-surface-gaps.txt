@@ -283,26 +283,6 @@ rasterValue(tgeompoint, raster[], tstzspan[], integer)	arg:Raster **: raster_val
 rotate(geometry, float)	arg:GSERIALIZED *: geo_rotate_z
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
-round(tcbuffer[])	ret:Temporal **: temparr_round
-round(tcbuffer[], integer)	ret:Temporal **: temparr_round
-round(tfloat[])	ret:Temporal **: temparr_round
-round(tfloat[], integer)	ret:Temporal **: temparr_round
-round(tgeogpoint[])	ret:Temporal **: temparr_round
-round(tgeogpoint[], integer)	ret:Temporal **: temparr_round
-round(tgeography[])	ret:Temporal **: temparr_round
-round(tgeography[], integer)	ret:Temporal **: temparr_round
-round(tgeometry[])	ret:Temporal **: temparr_round
-round(tgeometry[], integer)	ret:Temporal **: temparr_round
-round(tgeompoint[])	ret:Temporal **: temparr_round
-round(tgeompoint[], integer)	ret:Temporal **: temparr_round
-round(tnpoint[])	ret:Temporal **: temparr_round
-round(tnpoint[], integer)	ret:Temporal **: temparr_round
-round(tpose[])	ret:Temporal **: temparr_round
-round(tpose[], integer)	ret:Temporal **: temparr_round
-round(tposechain[])	ret:Temporal **: temparr_round
-round(tposechain[], integer)	ret:Temporal **: temparr_round
-round(trgeometry[])	ret:Temporal **: temparr_round
-round(trgeometry[], integer)	ret:Temporal **: temparr_round
 s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
 set(geography)	no DuckDB type: geography: geo_to_set
