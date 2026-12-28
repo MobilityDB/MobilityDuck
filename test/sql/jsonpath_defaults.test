@@ -1,0 +1,106 @@
+# name: test/sql/jsonpath_defaults.test
+# description: The jsonpath functions called without their variables, which default to an empty jsonb
+# group: [sql]
+
+require mobilityduck
+
+query I
+SELECT jsonbsetPathExists(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.units');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathMatch(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.speed > 15');
+----
+[false, true]
+
+query I
+SELECT asText(jsonbsetPathQueryArray(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)'));
+----
+{[4], "[2, 3]"}
+
+query I
+SELECT asText(jsonbsetPathQueryFirst(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)'));
+----
+{2, 4}
+
+query I
+SELECT tjsonbPathExists(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a ? (@ > 1)') = tbool '[f@2001-01-01, t@2001-01-02]';
+----
+true
+
+query I
+SELECT tjsonbPathMatch(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a == 1') = tbool '[t@2001-01-01, f@2001-01-02]';
+----
+true
+
+query I
+SELECT tjsonbPathQueryArray(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a') = tjsonbPathQueryArray(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a', jsonb '{}');
+----
+true
+
+query I
+SELECT tjsonbPathQueryFirst(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a') = tjsonbPathQueryFirst(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a', jsonb '{}');
+----
+true
+
+query I
+SELECT jsonbsetPathExistsTz(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.units');
+----
+[false, true]
+
+query I
+SELECT jsonbsetPathMatchTz(jsonbset '{"{\"speed\": 10}", "{\"speed\": 20, \"units\": \"km/h\"}"}', jsonpath '$.speed > 15');
+----
+[false, true]
+
+query I
+SELECT asText(jsonbsetPathQueryArrayTz(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)'));
+----
+{[4], "[2, 3]"}
+
+query I
+SELECT asText(jsonbsetPathQueryFirstTz(jsonbset '{"{\"a\": [1, 2, 3]}", "{\"a\": [4]}"}', jsonpath '$.a[*] ? (@ >= 2)'));
+----
+{2, 4}
+
+query I
+SELECT tjsonbPathExistsTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a ? (@ > 1)') = tbool '[f@2001-01-01, t@2001-01-02]';
+----
+true
+
+query I
+SELECT tjsonbPathMatchTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a == 1') = tbool '[t@2001-01-01, f@2001-01-02]';
+----
+true
+
+query I
+SELECT tjsonbPathQueryArrayTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a') = tjsonbPathQueryArrayTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a', jsonb '{}');
+----
+true
+
+query I
+SELECT tjsonbPathQueryFirstTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a') = tjsonbPathQueryFirstTz(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', jsonpath '$.a', jsonb '{}');
+----
+true
+
+# a predicate whose answer is unknown answers no value
+
+query I
+SELECT tjsonbPathMatch(tjsonb '[{"a": 1}@2001-01-01]', jsonpath '$.a == "x"');
+----
+NULL
+
+# a NULL path answers NULL
+
+query I
+SELECT tjsonbPathExists(tjsonb '[{"a": 1}@2001-01-01, {"a": 2}@2001-01-02]', NULL::jsonpath);
+----
+NULL
+
+# silent is false when omitted: a strict path that misses its key raises
+
+statement error
+SELECT tjsonbPathExists(tjsonb '[{"a": 1}@2001-01-01]', jsonpath 'strict $.b');
+----
+JSON object does not contain key "b"
