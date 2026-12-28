@@ -8783,7 +8783,7 @@ def sig_call_ret(f, s, outs, cexpr=None):
                     ["if (!r) { %s }" % null, "out[i] = TemporalToBlob(result, r);"], {})
         if rb in PTR_RET and rb not in TEMPORAL_PTR_RET:
             acc = (BASE_LOGICAL.get(sqlr) or SQL_BASE_TO_DUCK.get(sqlr) or SET_SIG_ACC.get(sqlr)
-                   or SPANSET_TYPES.get(sqlr))
+                   or SPANSET_TYPES.get(sqlr) or SIGNATURE_TYPE.get(sqlr))
             if not acc or (rb in BASEVAL_PTR_RET and PTR_RET[rb][0] != acc):
                 return None
             return (acc, "string_t", ["%s *r = CALL;" % rb],

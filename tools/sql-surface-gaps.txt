@@ -139,7 +139,6 @@ getValues(geogset)	ret:GSERIALIZED **: geoset_values
 h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 intersects(geography, geography)	no DuckDB type: geography: geo_intersects
 isEmpty(geography)	no DuckDB type: geography: geo_is_empty
-jsonpathFromText	not emitted: jsonpath_in
 length(geography)	no DuckDB type: geography: geo_length
 length(geography, boolean)	no DuckDB type: geography: geo_length
 memSize(geography)	no DuckDB type: geography: geo_mem_size

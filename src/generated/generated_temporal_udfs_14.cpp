@@ -4610,6 +4610,23 @@ static void Gen_jsonb_path_query_first_v5(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_jsonpath_in(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        JsonPath *r = jsonpath_in(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = JsonpathToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_jsonpath_out(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -8144,6 +8161,7 @@ void RegisterGenerated_meos_json_base_jsonpath(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("jsonbPathQueryFirstTz", {TJsonbTypes::jsonb(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb(), LogicalType::BOOLEAN}, TJsonbTypes::jsonb(), Gen_jsonb_path_query_first_v3));
     RegisterMeosFunction(loader, ScalarFunction("jsonbPathQueryFirstTz", {TJsonbTypes::jsonb(), TJsonbTypes::jsonpath(), TJsonbTypes::jsonb()}, TJsonbTypes::jsonb(), Gen_jsonb_path_query_first_v4));
     RegisterMeosFunction(loader, ScalarFunction("jsonbPathQueryFirstTz", {TJsonbTypes::jsonb(), TJsonbTypes::jsonpath()}, TJsonbTypes::jsonb(), Gen_jsonb_path_query_first_v5));
+    RegisterMeosFunction(loader, ScalarFunction("jsonpathFromText", {LogicalType::VARCHAR}, TJsonbTypes::jsonpath(), Gen_jsonpath_in));
     RegisterMeosFunction(loader, ScalarFunction("asText", {TJsonbTypes::jsonpath()}, LogicalType::VARCHAR, Gen_jsonpath_out));
 }
 
