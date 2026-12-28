@@ -29,8 +29,8 @@
 
 #pragma once
 
-#include <iterator>
 #include <cstdlib>
+#include <memory>
 #include <new>
 #include <utility>
 #include <vector>
@@ -59,6 +59,7 @@ namespace duckdb {
  *   Transition(state, row) the state with the row folded in
  *   Free(row)              release what Read decoded
  *   Combine(a, b)          the two partial states joined
+ *   Copy(state)            a copy of a partial state
  *   Final(state)           the result over the state
  *   Write(result, i, r)    the result r encoded at row i of the result vector, r released
  *   Drop(r)                release a result Final answers, a value MEOS returns
@@ -70,6 +71,10 @@ namespace duckdb {
  * temporal_tagg_finalfn), so a state is released by releasing what its final answers; any
  * other final keeps it (temporal_append_finalfn answers a compact copy), and that state is
  * released after its final.
+ *
+ * DuckDB joins a partial state into several others where it answers a window, whose frames
+ * share the states of a tree, and says so by PRESERVE_INPUT: the source then stays as it is, and
+ * a copy of it is joined.
  *
  * An aggregate stating no combine is the constructor of a temporal value fed one row at a
  * time: appendInstantAgg builds a sequence from instants and appendSequenceAgg a sequence set
@@ -84,9 +89,19 @@ template <class OPS>
 struct MeosAggregate {
 	using Row = typename OPS::Row;
 
+	struct FreeRow {
+		void operator()(Row *row) const {
+			OPS::Free(*row);
+			delete row;
+		}
+	};
+
+	// The gathered rows, which a partial state and those it is joined into share
+	using Rows = std::vector<std::shared_ptr<Row>>;
+
 	struct State {
 		void *state;
-		std::vector<Row> *rows;
+		Rows *rows;
 	};
 
 	static idx_t StateSize(const AggregateFunction &) {
@@ -120,12 +135,6 @@ struct MeosAggregate {
 	}
 
 	static void ReleaseRows(State &s) {
-		if (!s.rows) {
-			return;
-		}
-		for (auto &row : *s.rows) {
-			OPS::Free(row);
-		}
 		delete s.rows;
 		s.rows = nullptr;
 	}
@@ -135,22 +144,11 @@ struct MeosAggregate {
 		if (!s.rows) {
 			return;
 		}
-		auto &rows = *s.rows;
-		idx_t done = 0;
-		try {
-			for (; done < rows.size(); done++) {
-				Fold(s, rows[done]);
-			}
-		} catch (...) {
-			for (done++; done < rows.size(); done++) {
-				OPS::Free(rows[done]);
-			}
-			delete s.rows;
-			s.rows = nullptr;
-			throw;
-		}
-		delete s.rows;
+		std::unique_ptr<Rows> rows(s.rows);
 		s.rows = nullptr;
+		for (auto &row : *rows) {
+			s.state = OPS::Transition(s.state, *row);
+		}
 	}
 
 	static void Update(Vector inputs[], AggregateInputData &, idx_t input_count, Vector &states, idx_t count) {
@@ -170,17 +168,18 @@ struct MeosAggregate {
 			}
 			if (OPS::GATHERS) {
 				if (!s.rows) {
-					s.rows = new std::vector<Row>();
+					s.rows = new Rows();
 				}
-				s.rows->push_back(std::move(row));
+				s.rows->push_back(std::shared_ptr<Row>(new Row(std::move(row)), FreeRow()));
 			} else {
 				Fold(s, row);
 			}
 		}
 	}
 
-	static void Combine(Vector &source, Vector &target, AggregateInputData &, idx_t count) {
+	static void Combine(Vector &source, Vector &target, AggregateInputData &input, idx_t count) {
 		EnsureMeosThreadInitialized();
+		const bool keep = input.combine_type == AggregateCombineType::PRESERVE_INPUT;
 		auto src = FlatVector::GetData<State *>(source);
 		auto dst = FlatVector::GetData<State *>(target);
 		for (idx_t i = 0; i < count; i++) {
@@ -191,18 +190,25 @@ struct MeosAggregate {
 					continue;
 				}
 				if (!a.rows) {
-					a.rows = b.rows;
+					a.rows = keep ? new Rows(*b.rows) : b.rows;
 				} else {
-					a.rows->insert(a.rows->end(), std::make_move_iterator(b.rows->begin()),
-					               std::make_move_iterator(b.rows->end()));
-					delete b.rows;
+					a.rows->insert(a.rows->end(), b.rows->begin(), b.rows->end());
+					if (!keep) {
+						delete b.rows;
+					}
 				}
-				b.rows = nullptr;
+				if (!keep) {
+					b.rows = nullptr;
+				}
 				continue;
 			}
 			void *x = a.state;
 			void *y = b.state;
-			b.state = nullptr;
+			if (keep) {
+				y = y ? OPS::Copy(y) : nullptr;
+			} else {
+				b.state = nullptr;
+			}
 			if (!x) {
 				a.state = y;
 				continue;
