@@ -1,0 +1,52 @@
+# name: test/sql/raster_union_operations.test
+# description: The union of rasters by a pixel operation, over every band or over one.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+CREATE TABLE tiles AS SELECT id, addBand(addBand(makeEmptyRaster(1, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 4326),
+  1, '16BUI', v), 2, '16BUI', v * 10) AS r FROM (VALUES (1, 5), (2, 2), (3, 11)) t(id, v);
+
+query TTT
+SELECT op, dumpValues(rasterUnion(r, op), 1)::VARCHAR, dumpValues(rasterUnion(r, op), 2)::VARCHAR
+FROM tiles, (VALUES ('MIN'), ('MAX'), ('COUNT'), ('SUM'), ('MEAN'), ('RANGE'), ('max')) o(op) GROUP BY op ORDER BY op;
+----
+COUNT	[[3.0]]	[[3.0]]
+MAX	[[11.0]]	[[110.0]]
+MEAN	[[6.0]]	[[60.0]]
+MIN	[[2.0]]	[[20.0]]
+RANGE	[[9.0]]	[[90.0]]
+SUM	[[18.0]]	[[180.0]]
+max	[[11.0]]	[[110.0]]
+
+# one band: the union holds it alone
+query TTI
+SELECT dumpValues(rasterUnion(r, 2, 'MIN'), 1)::VARCHAR, dumpValues(rasterUnion(r, 2, 'SUM'), 1)::VARCHAR,
+  numBands(rasterUnion(r, 2, 'SUM')) FROM tiles;
+----
+[[20.0]]	[[180.0]]	1
+
+# the first and the last raster, in the order the rows come
+query TT
+SELECT dumpValues(rasterUnion(r, 'FIRST'), 1)::VARCHAR, dumpValues(rasterUnion(r, 'LAST'), 1)::VARCHAR
+FROM (SELECT r FROM tiles ORDER BY id);
+----
+[[5.0]]	[[11.0]]
+
+# a NULL operation is the last raster, as in a call without one, and a NULL raster is left out
+query TT
+SELECT dumpValues(rasterUnion(r, NULL::VARCHAR), 1)::VARCHAR = dumpValues(rasterUnion(r), 1)::VARCHAR,
+  dumpValues(rasterUnion(CASE WHEN id <> 3 THEN r END, 'MAX'), 1)::VARCHAR FROM tiles;
+----
+true	[[5.0]]
+
+query T
+SELECT rasterUnion(r, 'MAX') IS NULL FROM tiles WHERE id > 3;
+----
+true
+
+statement error
+SELECT rasterUnion(r, 'BOGUS') FROM tiles;
+----
+Unknown union type: BOGUS

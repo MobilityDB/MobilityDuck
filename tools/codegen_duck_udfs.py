@@ -11693,6 +11693,8 @@ def _agg_input(p, sql, k):
                     f"{RELEASE}(%s);" % a)
         if b == "text" and sql == "text":
             return ["text *a%d;" % k], "%s = MakeText(v);" % a, a, f"{RELEASE}(%s);" % a
+        if b == "char" and sql == "text":
+            return ["char *a%d;" % k], "%s = strdup(v.GetString().c_str());" % a, a, "free(%s);" % a
         if b == "Interval" and sql == "interval":
             return (["MeosInterval a%d;" % k, "bool a%d_set;" % k],
                     "%s = IntervaltToInterval(v); %s_set = true;" % (a, a),

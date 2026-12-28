@@ -168,8 +168,6 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
-rasterUnion(raster, integer, text)	aggregate not emitted: raster_union_transfn
-rasterUnion(raster, text)	aggregate not emitted: raster_union_transfn
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
