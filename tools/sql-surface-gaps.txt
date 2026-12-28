@@ -127,7 +127,6 @@ geographyFromGeoJSON	not emitted: geog_from_geojson
 geographyFromHexWKB	not emitted: geog_from_hexewkb
 geographyFromText	not emitted: geog_from_ewkt
 getValues(geogset)	ret:GSERIALIZED **: geoset_values
-h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 intersects(geography, geography)	no DuckDB type: geography: geo_intersects
 isEmpty(geography)	no DuckDB type: geography: geo_is_empty
 length(geography)	no DuckDB type: geography: geo_length
@@ -169,11 +168,9 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
-quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
-s2Split	ret:Temporal **: tgeogpoint_s2cell_split, tgeompoint_s2cell_split
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
 set(geography)	no DuckDB type: geography: geo_to_set
 set(geography[])	no DuckDB type: geography[]: geoset_make

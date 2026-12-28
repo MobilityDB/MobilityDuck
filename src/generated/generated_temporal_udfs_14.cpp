@@ -7881,6 +7881,188 @@ static void Gen_tgeompoint_to_ts2cell_d(DataChunk &args, ExpressionState &, Vect
         });
 }
 
+struct Split_tgeogpoint_s2cell_split_24Info : public TableFunctionInfo {
+    Split_tgeogpoint_s2cell_split_24Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeogpoint_s2cell_split_24State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeogpoint_s2cell_split_24State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeogpoint_s2cell_split_24BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeogpoint_s2cell_split_24Info>();
+    types = {S2cellTypes::s2cell(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeogpoint_s2cell_split_24InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeogpoint_s2cell_split_24State>();
+}
+static OperatorResultType Split_tgeogpoint_s2cell_split_24InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeogpoint_s2cell_split_24State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeogpoint_s2cell_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeogpoint_s2cell_split_24Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeogpoint_s2cell_split_24BindFn;
+    fn.init_local = Split_tgeogpoint_s2cell_split_24InitFn;
+    fn.in_out_function = Split_tgeogpoint_s2cell_split_24InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeogpoint_s2cell_split_24Info>(t, std::move(names));
+    return fn;
+}
+
+struct Split_tgeompoint_s2cell_split_25Info : public TableFunctionInfo {
+    Split_tgeompoint_s2cell_split_25Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeompoint_s2cell_split_25State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeompoint_s2cell_split_25State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeompoint_s2cell_split_25BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeompoint_s2cell_split_25Info>();
+    types = {S2cellTypes::s2cell(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeompoint_s2cell_split_25InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeompoint_s2cell_split_25State>();
+}
+static OperatorResultType Split_tgeompoint_s2cell_split_25InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeompoint_s2cell_split_25State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeompoint_s2cell_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeompoint_s2cell_split_25Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeompoint_s2cell_split_25BindFn;
+    fn.init_local = Split_tgeompoint_s2cell_split_25InitFn;
+    fn.in_out_function = Split_tgeompoint_s2cell_split_25InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeompoint_s2cell_split_25Info>(t, std::move(names));
+    return fn;
+}
+
 
 // ===== @ingroup meos_s2cell_restrict =====
 static void Gen_ts2cell_at_value(DataChunk &args, ExpressionState &, Vector &result) {
@@ -8349,6 +8531,10 @@ void RegisterGenerated_meos_s2cell_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, S2cellTypes::ts2cell(), Gen_tgeogpoint_to_ts2cell_d));
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, S2cellTypes::ts2cell(), Gen_tgeompoint_to_ts2cell));
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, S2cellTypes::ts2cell(), Gen_tgeompoint_to_ts2cell_d));
+    loader.RegisterFunction(Split_tgeogpoint_s2cell_split_24Table(TableFunction("s2Split", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeogpoint_s2cell_split_24Table(TableFunction("s2Split", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_s2cell_split_25Table(TableFunction("s2Split", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_s2cell_split_25Table(TableFunction("s2Split", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
 }
 
 void RegisterGenerated_meos_s2cell_restrict(ExtensionLoader &loader) {

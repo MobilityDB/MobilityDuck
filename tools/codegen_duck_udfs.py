@@ -4370,7 +4370,8 @@ SPLIT_BODIES = {}  # split_body_key -> the name of the body emitted for it
 # The C element of a bin array -> (the C++ type of its column's vector, the conversion of `x`, None
 # for a by-value element stored as #shape_unnest stores one)
 SPLIT_BIN = {"TimestampTz": ("timestamp_tz_t", "TakeTimestamp(x)"), "int32_t": ("int32_t", None),
-             "int64_t": ("int64_t", None), "double": ("double", None)}
+             "int64_t": ("int64_t", None), "double": ("double", None),
+             "uint64_t": ("uint64_t", None)}
 
 
 def _split_arg(p, sqlt):
@@ -4401,7 +4402,8 @@ def _split_bin(f, oname, col):
     if elem == "GSERIALIZED *" and col["type"] in ("geometry", "geography"):
         return ("MobilityDuckGeometryType()", elem,
                 f"FlatVector::GetData<string_t>(v)[i] = GSerializedToGeometry(x, arena, v); {RELEASE}(x);", True)
-    dt = SQL_BASE_TO_DUCK.get(col["type"])
+    # a cell of a grid (h3index, quadbin, s2cell) is a base type of its own, as a cast names it
+    dt = SQL_BASE_TO_DUCK.get(col["type"]) or CAST_TYPE.get(col["type"])
     if elem in SPLIT_BIN and dt:
         cpp, conv = SPLIT_BIN[elem]
         return (dt, re.sub(r"^struct\s+", "", spelt(p["canonical"]))[:-2].strip(),
@@ -6654,6 +6656,9 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   # the tiles of a box as (index, tile) rows (#shape_box_tiles), the boxes of a
                   # spatial value and the tile of a point (#shape_box_scalars)
                   "meos_geo_bbox_split", "meos_rgeo_tile",
+                  # a trip split by the cells of a grid (#shape_split): h3Split, quadbinSplit and
+                  # s2Split
+                  "meos_h3_latlng", "meos_quadbin_conversion", "meos_s2cell_conversion",
                   # the set and span transformations: shiftScale and the duration forms of shift,
                   # scale, expand and tprecision reach #shape_nary_scalars' container arm
                   "meos_setspan_transf",
