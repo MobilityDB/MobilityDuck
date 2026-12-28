@@ -8625,8 +8625,8 @@ def sig_call_counted(f, s, outs, cexpr):
     length written through the one out-parameter `arrayReturn.lengthFrom` names, the sibling of
     #sig_call_mapped for a length MEOS writes back: the number of the cluster of each geometry
     (clusterKMeans, clusterDBSCAN), one collection per cluster (clusterIntersecting,
-    clusterWithin), a boolean per element of a set (jsonbsetExists), a box held by value as the
-    bytes of one (tpcboxes) or a base value written by its {Base}ToBlob (poses). An element equal to the `nullElement` its
+    clusterWithin), a boolean per element of a set (jsonbsetExists), a box or a span held by
+    value as the bytes of one (tpcboxes, bins) or a base value written by its {Base}ToBlob (poses). An element equal to the `nullElement` its
     `arrayShape` states is NULL, as clusterDBSCAN answers a noise point; an unsigned element is
     read as an integer only where that value is stated, since MEOS marks a missing one with the
     greatest uint32_t. An empty list answers NULL without the call, as MobilityDB's wrappers answer
@@ -8657,7 +8657,7 @@ def sig_call_counted(f, s, outs, cexpr):
     elif elem == "bool" and s.get("ret") == "boolean[]":
         dt = "LogicalType::BOOLEAN"
         writes = ["    FlatVector::GetData<bool>(ent)[off + j] = r[j];"]
-    elif elem in BOX_BYVAL and rn == elem + " *" and SQL_CONTAINER_ACC.get(sqle):
+    elif (elem in BOX_BYVAL or elem == "Span") and rn == elem + " *" and SQL_CONTAINER_ACC.get(sqle):
         dt = SQL_CONTAINER_ACC[sqle]
         writes = ["    FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob("
                   "ent, (const char *) &r[j], sizeof(%s));" % elem]

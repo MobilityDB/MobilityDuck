@@ -79,16 +79,6 @@ azimuth(geometry, geometry)	arg:GSERIALIZED *: geom_azimuth
 bearing(geography, geography)	no DuckDB type: geography: bearing_point_point
 bearing(geography, tgeogpoint)	no DuckDB type: geography: bearing_point_tpoint
 bearing(tgeogpoint, geography)	no DuckDB type: geography: bearing_tpoint_point
-bins(bigintspan, bigint, bigint)	arg:int *: bigintspan_bins
-bins(bigintspanset, bigint, bigint)	arg:int *: bigintspanset_bins
-bins(datespan, interval, date)	arg:int *: datespan_bins
-bins(datespanset, interval, date)	arg:int *: datespanset_bins
-bins(floatspan, float, float)	arg:int *: floatspan_bins
-bins(floatspanset, float, float)	arg:int *: floatspanset_bins
-bins(intspan, integer, integer)	arg:int *: intspan_bins
-bins(intspanset, integer, integer)	arg:int *: intspanset_bins
-bins(tstzspan, interval, timestamptz)	arg:int *: tstzspan_bins
-bins(tstzspanset, interval, timestamptz)	arg:int *: tstzspanset_bins
 box2d	ret:GBOX *: stbox_to_gbox
 buffer(geometry, float)	arg:GSERIALIZED *: geom_buffer
 cbuffer(geometry)	arg:GSERIALIZED *: geom_to_cbuffer
@@ -428,11 +418,6 @@ tgeography(geography, tstzspan)	no DuckDB type: geography: tgeoseq_from_base_tst
 tgeography(geography, tstzspan, text)	no DuckDB type: geography: tgeoseq_from_base_tstzspan
 tgeography(geography, tstzspanset)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
 tgeography(geography, tstzspanset, text)	no DuckDB type: geography: tgeoseqset_from_base_tstzspanset
-timeBins(tbigint, interval, timestamptz)	arg:int *: temporal_time_bins
-timeBins(tbool, interval, timestamptz)	arg:int *: temporal_time_bins
-timeBins(tfloat, interval, timestamptz)	arg:int *: temporal_time_bins
-timeBins(tint, interval, timestamptz)	arg:int *: temporal_time_bins
-timeBins(ttext, interval, timestamptz)	arg:int *: temporal_time_bins
 touches(geography, geography)	no DuckDB type: geography: geo_touches
 tpcboxT(tstzspan)	not emitted: tpcbox_make
 tpcboxUnion	not emitted: union_tpcbox_tpcbox
@@ -448,9 +433,6 @@ traversedArea(tcbuffer)	not emitted: tcbuffer_traversed_area
 traversedArea(tcbuffer, boolean)	not emitted: tcbuffer_traversed_area
 unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
 valueAtTimestamp(tnpoint, timestamptz)	not emitted: tnpoint_value_at_timestamptz
-valueBins(tbigint, bigint, bigint)	arg:int *: tbigint_value_bins
-valueBins(tfloat, float, float)	arg:int *: tfloat_value_bins
-valueBins(tint, integer, integer)	arg:int *: tint_value_bins
 valueN(tnpoint, integer)	not emitted: tnpoint_value_n
 wAvg	aggregate not emitted: tnumber_wavg_transfn
 ypr	ret:double *: pose_ypr

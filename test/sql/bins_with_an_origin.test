@@ -1,0 +1,159 @@
+# name: test/sql/bins_with_an_origin.test
+# description: bins, timeBins and valueBins given an origin and no boolean stating whether the last
+#              bin includes the upper bound: MobilityDB's regression answers, then the answer beside
+#              the one of the call that states the boolean's default, for every type they take.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone='America/Los_Angeles';
+
+# ── MobilityDB's regression answers ──────────────────────────────────────────
+
+query I
+SELECT valueBins(tint '[15@2001-01-15, 25@2001-01-25]', 2, 15) = [intspan '[15, 17)', intspan '[25, 27)'];
+----
+true
+
+query I
+SELECT valueBins(tbigint '[15@2001-01-15, 25@2001-01-25]', 2, 15) = [bigintspan '[15, 17)', bigintspan '[25, 27)'];
+----
+true
+
+query I
+SELECT valueBins(tfloat '[15@2001-01-15, 25@2001-01-25]', 2.5, 15.5) = [floatspan '[13, 15.5)', floatspan '[15.5, 18)', floatspan '[18, 20.5)', floatspan '[20.5, 23)', floatspan '[23, 25.5)'];
+----
+true
+
+query I
+SELECT valueBins(tfloat '[15@2001-01-15, 25@2001-01-25)', 2.5, 15.5) = [floatspan '[13, 15.5)', floatspan '[15.5, 18)', floatspan '[18, 20.5)', floatspan '[20.5, 23)', floatspan '[23, 25.5)'];
+----
+true
+
+query I
+SELECT timeBins(tint '[15@2001-01-15, 25@2001-01-25]', '2 days', '2001-01-01') = [tstzspan '[2001-01-15 00:00:00-08, 2001-01-17 00:00:00-08)', tstzspan '[2001-01-17 00:00:00-08, 2001-01-19 00:00:00-08)', tstzspan '[2001-01-19 00:00:00-08, 2001-01-21 00:00:00-08)', tstzspan '[2001-01-21 00:00:00-08, 2001-01-23 00:00:00-08)', tstzspan '[2001-01-23 00:00:00-08, 2001-01-25 00:00:00-08)', tstzspan '[2001-01-25 00:00:00-08, 2001-01-27 00:00:00-08)'];
+----
+true
+
+query I
+SELECT timeBins(tfloat '[15@2001-01-15, 25@2001-01-25]', '2 days', '2001-01-01') = [tstzspan '[2001-01-15 00:00:00-08, 2001-01-17 00:00:00-08)', tstzspan '[2001-01-17 00:00:00-08, 2001-01-19 00:00:00-08)', tstzspan '[2001-01-19 00:00:00-08, 2001-01-21 00:00:00-08)', tstzspan '[2001-01-21 00:00:00-08, 2001-01-23 00:00:00-08)', tstzspan '[2001-01-23 00:00:00-08, 2001-01-25 00:00:00-08)', tstzspan '[2001-01-25 00:00:00-08, 2001-01-27 00:00:00-08)'];
+----
+true
+
+query I
+SELECT bins(bigintspan '[5000000000, 5000000010]', 4, 5000000001) = [bigintspan '[4999999997, 5000000001)', bigintspan '[5000000001, 5000000005)', bigintspan '[5000000005, 5000000009)', bigintspan '[5000000009, 5000000013)'];
+----
+true
+
+query I
+SELECT timeBins(tint '[1@2001-01-01, 5@2001-01-05]', '2 days', '2001-01-01') = [tstzspan '[2001-01-01 00:00:00-08, 2001-01-03 00:00:00-08)', tstzspan '[2001-01-03 00:00:00-08, 2001-01-05 00:00:00-08)', tstzspan '[2001-01-05 00:00:00-08, 2001-01-07 00:00:00-08)'];
+----
+true
+
+# ── the boolean's default is true ───────────────────────────────────────────
+
+query I
+SELECT bins(intspan '[1, 7]', 2, 0) = bins(intspan '[1, 7]', 2, 0, true);
+----
+true
+
+query I
+SELECT bins(intspanset '{[1, 1], [7, 7]}', 2, 0) = bins(intspanset '{[1, 1], [7, 7]}', 2, 0, true);
+----
+true
+
+query I
+SELECT bins(bigintspan '[1, 7]', 2, 0) = bins(bigintspan '[1, 7]', 2, 0, true);
+----
+true
+
+query I
+SELECT bins(bigintspanset '{[1, 1], [7, 7]}', 2, 0) = bins(bigintspanset '{[1, 1], [7, 7]}', 2, 0, true);
+----
+true
+
+query I
+SELECT bins(floatspan '[1, 7]', 2.5, 0.5) = bins(floatspan '[1, 7]', 2.5, 0.5, true);
+----
+true
+
+query I
+SELECT bins(floatspanset '{[1, 1], [7, 7]}', 2.5, 0.5) = bins(floatspanset '{[1, 1], [7, 7]}', 2.5, 0.5, true);
+----
+true
+
+query I
+SELECT bins(datespan '[2001-01-01, 2001-01-07]', INTERVAL '2 days', DATE '2001-01-02') = bins(datespan '[2001-01-01, 2001-01-07]', INTERVAL '2 days', DATE '2001-01-02', true);
+----
+true
+
+query I
+SELECT bins(datespanset '{[2001-01-01, 2001-01-01], [2001-01-07, 2001-01-07]}', INTERVAL '2 days', DATE '2001-01-02') = bins(datespanset '{[2001-01-01, 2001-01-01], [2001-01-07, 2001-01-07]}', INTERVAL '2 days', DATE '2001-01-02', true);
+----
+true
+
+query I
+SELECT bins(tstzspan '[2001-01-01, 2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = bins(tstzspan '[2001-01-01, 2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT bins(tstzspanset '{[2001-01-01, 2001-01-01], [2001-01-07, 2001-01-07]}', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = bins(tstzspanset '{[2001-01-01, 2001-01-01], [2001-01-07, 2001-01-07]}', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT timeBins(tbool '[t@2001-01-01, t@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = timeBins(tbool '[t@2001-01-01, t@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT timeBins(tint '[1@2001-01-01, 1@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = timeBins(tint '[1@2001-01-01, 1@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT timeBins(tbigint '[1@2001-01-01, 1@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = timeBins(tbigint '[1@2001-01-01, 1@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT timeBins(tfloat '[1.5@2001-01-01, 1.5@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = timeBins(tfloat '[1.5@2001-01-01, 1.5@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT timeBins(ttext '[a@2001-01-01, a@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02') = timeBins(ttext '[a@2001-01-01, a@2001-01-07]', INTERVAL '2 days', TIMESTAMPTZ '2001-01-02', true);
+----
+true
+
+query I
+SELECT valueBins(tint '{1@2001-01-01, 7@2001-01-02}', 2, 1) = valueBins(tint '{1@2001-01-01, 7@2001-01-02}', 2, 1, true);
+----
+true
+
+query I
+SELECT valueBins(tbigint '{1@2001-01-01, 7@2001-01-02}', 2, 1) = valueBins(tbigint '{1@2001-01-01, 7@2001-01-02}', 2, 1, true);
+----
+true
+
+query I
+SELECT valueBins(tfloat '{1@2001-01-01, 7@2001-01-02}', 2.5, 0.5) = valueBins(tfloat '{1@2001-01-01, 7@2001-01-02}', 2.5, 0.5, true);
+----
+true
+
+query I
+SELECT bins(NULL::intspan, 2, 1);
+----
+NULL
+
+statement error
+SELECT bins(intspan '[1, 5]', 0, 1);
+----
+The value must be strictly positive
+
+query I
+SELECT sum(len(bins(intspan('[' || i || ', ' || i + 9 || ']'), 2, i::INT))) FROM range(3000) t(i);
+----
+15000
