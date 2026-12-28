@@ -20,8 +20,6 @@ aDwithin(tgeogpoint, geography, float)	no DuckDB type: geography: adwithin_tgeo_
 aDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: adwithin_tgeo_geo
 aDwithin(tgeography, geography, float)	no DuckDB type: geography: adwithin_tgeo_geo
 aDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: adwithin_tgeo_geo
-aDwithinPairs(tgeogpoint[], tgeogpoint[], float, boolean)	ret:int *: adwithin_tgeoarr_tgeoarr
-aDwithinPairs(tgeography[], tgeography[], float, boolean)	ret:int *: adwithin_tgeoarr_tgeoarr
 aEqual(geography, tgeogpoint)	no DuckDB type: geography: always_eq_geo_tgeo
 aEqual(geography, tgeography)	no DuckDB type: geography: always_eq_geo_tgeo
 aEqual(tgeogpoint, geography)	no DuckDB type: geography: always_eq_tgeo_geo
@@ -93,8 +91,6 @@ eDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: edwit
 eDwithin(tgeography, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
 eDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: edwithin_tgeo_geo
 eDwithin(tposechain, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
-eDwithinPairs(tgeogpoint[], tgeogpoint[], float, boolean)	ret:int *: edwithin_tgeoarr_tgeoarr
-eDwithinPairs(tgeography[], tgeography[], float, boolean)	ret:int *: edwithin_tgeoarr_tgeoarr
 eEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_eq_geo_tgeo
 eEqual(geography, tgeography)	no DuckDB type: geography: ever_eq_geo_tgeo
 eEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_eq_tgeo_geo

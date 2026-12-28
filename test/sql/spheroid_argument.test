@@ -303,3 +303,59 @@ statement error
 SELECT nearestApproachDistance(tgeometry 'Point(0 1)@2001-01-01', tgeometry 'Point(0 0)@2001-01-01', false);
 ----
 No function matches
+
+# the pairs of two arrays: the first element of each list is 1 degree of latitude from the second of
+# the other, so the sphere drops the pairs the spheroid answers and keeps those of equal elements
+
+query IIII
+SELECT t, list_sort([[p.i, p.j] for p in eDwithinPairs(a, a, 110800, true)]) = [[1, 1], [1, 2], [2, 1], [2, 2]],
+  list_sort([[p.i, p.j] for p in eDwithinPairs(a, a, 110800, false)]),
+  eDwithinPairs(a, a, 110800, true) = eDwithinPairs(a, a, 110800)
+FROM (SELECT 'tgeogpoint' AS t, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a) q;
+----
+tgeogpoint	true	[[1, 1], [2, 2]]	true
+
+query IIII
+SELECT t, list_sort([[p.i, p.j] for p in aDwithinPairs(a, a, 110800, true)]) = [[1, 1], [1, 2], [2, 1], [2, 2]],
+  list_sort([[p.i, p.j] for p in aDwithinPairs(a, a, 110800, false)]),
+  aDwithinPairs(a, a, 110800, true) = aDwithinPairs(a, a, 110800)
+FROM (SELECT 'tgeogpoint' AS t, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a) q;
+----
+tgeogpoint	true	[[1, 1], [2, 2]]	true
+
+query IIII
+SELECT len(eDwithinPairs(a, a, 110800, true)), len(eDwithinPairs(a, a, 110800, false)), len(aDwithinPairs(a, a, 110800, true)), len(aDwithinPairs(a, a, 110800, false))
+FROM (SELECT [tgeography 'Point(0 0)@2001-01-01', tgeography 'Point(0 1)@2001-01-01'] AS a) q;
+----
+4	2	4	2
+
+# a NULL boolean answers NULL, beside rows that state one
+
+query III
+SELECT s, len(eDwithinPairs(a, a, 110800, s)), len(aDwithinPairs(a, a, 110800, s))
+FROM (SELECT [tgeogpoint 'Point(0 0)@2001-01-01', tgeogpoint 'Point(0 1)@2001-01-01'] AS a, UNNEST([true, NULL, false]) AS s) q
+ORDER BY s NULLS LAST;
+----
+false	2	2
+true	4	4
+NULL	NULL	NULL
+
+statement error
+SELECT eDwithinPairs([tgeompoint 'Point(0 0)@2001-01-01'], [tgeompoint 'Point(0 0)@2001-01-01'], 1, false);
+----
+No function matches
+
+# the regression answers of MobilityDB (071_tpoint_setset, 071_tgeo_setset): the pair (1, 1) on the
+# spheroid, no pair on the sphere
+
+query IIII
+SELECT [[p.i, p.j] for p in eDwithinPairs(a, b, 110800)], len(eDwithinPairs(a, b, 110800, false)), [[p.i, p.j] for p in aDwithinPairs(a, b, 110800)], len(aDwithinPairs(a, b, 110800, false))
+FROM (SELECT [tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'] AS b) q;
+----
+[[1, 1]]	0	[[1, 1]]	0
+
+query IIII
+SELECT [[p.i, p.j] for p in eDwithinPairs(a, b, 110800)], len(eDwithinPairs(a, b, 110800, false)), [[p.i, p.j] for p in aDwithinPairs(a, b, 110800)], len(aDwithinPairs(a, b, 110800, false))
+FROM (SELECT [tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}'] AS a, [tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}'] AS b) q;
+----
+[[1, 1]]	0	[[1, 1]]	0

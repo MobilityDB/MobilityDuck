@@ -1658,9 +1658,10 @@ def keep_declared_tail(f):
     """[record] for the longer call of a function #project_bound_tail shortened: the catalog's own
     record, its signatures those declaring the projected parameter (with a default) stripped of
     the default, named `<fn>_full` and forwarded to the MEOS function as #project_signature_forms
-    forwards a form; [] otherwise. The binary shape registers the one of a spatial accessor; any
-    other is `asDeclared`, placed by #shape_sig_call alone, since the shapes over two temporal
-    values or arrays register a type of the family the longer call does not declare."""
+    forwards a form; [] otherwise. The binary shape registers the one of a spatial accessor and
+    #shape_tgeoarr the one of a *Pairs function, over the types its signatures declare; any other
+    is `asDeclared`, placed by #shape_sig_call alone, since the shapes over two temporal values
+    register a type of the family the longer call does not declare."""
     orig = PROJECTED_TAIL.get(f["name"])
     if orig is None:
         return []
@@ -1669,7 +1670,9 @@ def keep_declared_tail(f):
             for s in orig.get("sqlSignatures") or [] if s.get("argDefaults")]
     if not sigs:
         return []
-    g = dict(orig, name=orig["name"] + "_full", sqlSignatures=sigs, asDeclared=not accessor)
+    g = dict(orig, name=orig["name"] + "_full", sqlSignatures=sigs)
+    pairs = shape_tgeoarr(g)
+    g["asDeclared"] = not accessor and not (pairs and pairs[0] == "pairs")
     decl = ", ".join("%s p%d" % (re.sub(r"\bInterval\b", "MeosInterval", p["cType"]), i)
                      for i, p in enumerate(orig["params"]))
     call = ", ".join("p%d" % i for i in range(len(orig["params"])))
@@ -5224,6 +5227,11 @@ f"            if (!ok) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
 f"            return ({ecpp}) v;\n"
 f"        }});\n}}\n")
 
+def pairs_spheroid(f):
+    """Whether a *Pairs record of #shape_tgeoarr takes the boolean stating the spheroid: the longer
+    call #keep_declared_tail keeps does, the one #project_bound_tail shortened does not."""
+    return any(p["name"] == "spheroid" for p in f["params"])
+
 def emit_pairs_scalar(f, has_dist, has_periods):
     """DuckDB scalar over two LIST(temporal-blob) args (+ optional double dist) -> a
     LIST(STRUCT(i INTEGER, j INTEGER[, periods TSTZSPANSET])) (the NxN *Pairs SRFs). The MEOS kernel
@@ -5232,7 +5240,8 @@ def emit_pairs_scalar(f, has_dist, has_periods):
     UNNEST expands to rows. Mirrors emit_array's Reserve/SetListSize LIST-build over a STRUCT child.
     An index is the kernel's plus the `offset` the catalog states on its column, read from the
     signatures' `columns` as #sig_call_rows reads its own: the position of the element in its list.
-    A NULL distance answers NULL, as a NULL list does."""
+    A NULL distance answers NULL, as a NULL list does. The call stating whether the distance is
+    measured on the spheroid takes that boolean after the distance (#keep_declared_tail)."""
     name = f["name"]
     offsets = {tuple(c.get("offset", 0) for c in s["columns"] if c["name"] in ("i", "j"))
                for s in f["sqlSignatures"]}
@@ -5244,6 +5253,12 @@ def emit_pairs_scalar(f, has_dist, has_periods):
                  "    auto &dv = FlatVector::Validity(args.data[2]);\n") if has_dist else ""
     dist_null = " || !dv.RowIsValid(r)" if has_dist else ""
     dist_arg  = "dd[r], " if has_dist else ""
+    if pairs_spheroid(f):
+        dist_flat += ("    args.data[3].Flatten(row_count);\n"
+                      "    auto sd = FlatVector::GetData<bool>(args.data[3]);\n"
+                      "    auto &sv0 = FlatVector::Validity(args.data[3]);\n")
+        dist_null += " || !sv0.RowIsValid(r)"
+        dist_arg += "sd[r], "
     per_decl  = "        SpanSet **periods = nullptr;\n" if has_periods else ""
     per_arg   = ", &periods" if has_periods else ""
     per_field = "            auto &pv = *sf[2];\n" if has_periods else ""
@@ -9901,6 +9916,8 @@ def gen_cpp(fns, out_path, aliases=None):
                     slots = f"LogicalType::LIST({a}), LogicalType::LIST({a})"
                     if has_dist:
                         slots += ", LogicalType::DOUBLE"
+                    if pairs_spheroid(f):
+                        slots += ", LogicalType::BOOLEAN"
                     for nm in reg_names(f, sqlfn, aliases):
                         specific_regs.append(
                             f'    RegisterMeosFunction(loader, ScalarFunction('
