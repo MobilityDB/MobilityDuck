@@ -6956,6 +6956,33 @@ def registered_signatures(text):
             out[m.group(1).lower()].add(tuple(t if a == "type" else a for a in args))
     return out
 
+def registered_aggregates(text):
+    """{lowered name: {tuple of argument accessors}} of the aggregates the C++ `text` registers, as
+    #gen_aggregates writes a set and the functions added to it."""
+    out, name = defaultdict(set), None
+    for m in re.finditer(r'AggregateFunctionSet set\("([^"]+)"\)|'
+                         r'set\.AddFunction\(MeosAggregate<\w+>::Function\(\{(.*?)\}, ', text):
+        if m.group(1):
+            name = m.group(1).lower()
+        else:
+            out[name].add(tuple(a.strip() for a in m.group(2).split(",")))
+    return out
+
+def aggregate_gaps(d, text, unreached):
+    """{call: reason} of the catalog's aggregates no registration of `text` answers, each read
+    under the name DuckDB calls it by (`altSqlName` where it has one). A scalar function holding
+    the aggregate's name answers none of them. A name in `unreached` is listed whole."""
+    regs, gaps = registered_aggregates(text), {}
+    for a in d.get("aggregates") or []:
+        sql = a.get("args") or []
+        accs = tuple(AGG_SQL_TYPE.get(t) or signature_type(t) for t in sql)
+        if a["sqlName"] in unreached or accs in regs.get((a.get("altSqlName") or a["sqlName"]).lower(), ()):
+            continue
+        untyped = sorted({t for t, acc in zip(sql, accs) if acc is None})
+        why = "no DuckDB type: " + ", ".join(untyped) if untyped else "aggregate not emitted"
+        gaps["%s(%s)" % (a["sqlName"], ", ".join(sql))] = "%s: %s" % (why, a["transition"]["meos"])
+    return gaps
+
 def argument_type(f, s, k):
     """The accessor a registration states for argument `k` of signature `s` of `f`: that of the
     rows its `inputShape` lays out (#sig_call_block, #sig_call_struct_rows), that of the structure
@@ -7010,8 +7037,9 @@ def check_sql_gaps(d, src_dir, rebaseline):
     names a registration never carries: a backing-only tag, a type support function
     (#type_support_name), and an aggregate's transition, combine, final, serialize and
     deserialize functions, the plumbing of the aggregate, which is reached under the aggregate's
-    own `sqlName` instead. Under a name a registration reaches, a call none answers is a gap of
-    its own (#signature_gaps). The registrations are read off the sources under `src_dir` that the
+    own `sqlName` instead. A name is reached under the one DuckDB calls it by (`altSqlName`) too.
+    Under a name a registration reaches, a call none answers is a gap of its own (#signature_gaps,
+    #aggregate_gaps). The registrations are read off the sources under `src_dir` that the
     build compiles, generated and hand-written alike (#_REGISTRATION)."""
     roles = ("transition", "combine", "final", "serialize", "deserialize")
     plumbing = {a[r]["sqlName"] for a in d.get("aggregates", []) for r in roles if a.get(r)}
@@ -7032,9 +7060,17 @@ def check_sql_gaps(d, src_dir, rebaseline):
                     texts.append(fh.read())
                 reached.update(_REGISTRATION.findall(texts[-1]))
     aggs = {a["sqlName"]: a for a in d.get("aggregates", [])}
+    # The names DuckDB calls a function or an aggregate by in place of the one MobilityDB gives it
+    # (temporalUnnest for unnest, wAvgAgg for wAvg)
+    alts = defaultdict(set)
+    for nm, fs in names.items():
+        alts[nm] = {s["altSqlName"] for f in fs for s in f.get("sqlSignatures") or []
+                    if s.get("altSqlName")}
+        if nm in aggs and aggs[nm].get("altSqlName"):
+            alts[nm].add(aggs[nm]["altSqlName"])
     gaps = {}
     for nm, fs in sorted(names.items()):
-        if nm in reached:
+        if nm in reached or alts[nm] & reached:
             continue
         if not fs:
             gaps[nm] = "aggregate not emitted: " + aggs[nm]["transition"]["meos"]
@@ -7042,6 +7078,7 @@ def check_sql_gaps(d, src_dir, rebaseline):
         why = sorted({supported(f) or "not emitted" for f in fs})
         gaps[nm] = ", ".join(why) + ": " + ", ".join(sorted(f["name"] for f in fs))
     unreached = len(gaps)
+    gaps.update(aggregate_gaps(d, "\n".join(texts), set(gaps)))
     gaps.update(signature_gaps(d, "\n".join(texts), reached))
     if rebaseline:
         with open(SQL_GAPS, "w") as fh:

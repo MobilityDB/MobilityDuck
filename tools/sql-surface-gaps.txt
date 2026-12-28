@@ -168,6 +168,8 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
+rasterUnion(raster, integer, text)	aggregate not emitted: raster_union_transfn
+rasterUnion(raster, text)	aggregate not emitted: raster_union_transfn
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
@@ -184,6 +186,7 @@ setIntersection(geogset, geography)	no DuckDB type: geography: intersection_set_
 setMinus(geography, geogset)	no DuckDB type: geography: minus_geo_set
 setMinus(geogset, geography)	no DuckDB type: geography: minus_set_geo
 setSRID(geography, integer)	no DuckDB type: geography: geo_set_srid
+setUnion(geography)	no DuckDB type: geography: geo_union_transfn
 setUnion(geography, geogset)	no DuckDB type: geography: union_geo_set
 setUnion(geogset, geography)	no DuckDB type: geography: union_set_geo
 shortestLine(geography, geography)	no DuckDB type: geography: geo_shortestline
@@ -289,5 +292,3 @@ transform(geography, integer)	no DuckDB type: geography: geo_transform
 transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer, boolean)	no DuckDB type: geography: geo_transform_pipeline
-unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
-wAvg	aggregate not emitted: tnumber_wavg_transfn
