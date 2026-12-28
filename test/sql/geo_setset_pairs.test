@@ -1,7 +1,7 @@
 # NxN set-set relationships between two arrays of temporal geos:
 #   minDistance(LIST(tgeo), LIST(tgeo)) -> DOUBLE
 #   the *Pairs SRFs -> LIST(STRUCT(i INTEGER, j INTEGER[, periods TSTZSPANSET])), UNNEST to rows.
-# Pair indices are 0-based (the MEOS kernel indices; the PG wrapper exposes +1).
+# An index is the position of the element in its list, from 1, as in MobilityDB.
 
 require mobilityduck
 
@@ -36,15 +36,15 @@ SELECT round(minDistance(
 ----
 110575
 
-# ---- eDwithinPairs: [(0,0),(10,10)] x [(0,0),(1,1)] within dist 2 -> (0,0),(0,1) ----
+# ---- eDwithinPairs: [(0,0),(10,10)] x [(0,0),(1,1)] within dist 2 -> (1,1),(1,2) ----
 query II
 SELECT u.i, u.j FROM (SELECT UNNEST(eDwithinPairs(
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(10 10)@2000-01-01'],
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(1 1)@2000-01-01'], 2.0)) AS u) t
 ORDER BY 1, 2;
 ----
-0	0
-0	1
+1	1
+1	2
 
 # ---- aDwithinPairs: instantaneous points -> always == ever ----
 query II
@@ -53,8 +53,8 @@ SELECT u.i, u.j FROM (SELECT UNNEST(aDwithinPairs(
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(1 1)@2000-01-01'], 2.0)) AS u) t
 ORDER BY 1, 2;
 ----
-0	0
-0	1
+1	1
+1	2
 
 # ---- eIntersectsPairs: only coincident points intersect ----
 query II
@@ -63,7 +63,7 @@ SELECT u.i, u.j FROM (SELECT UNNEST(eIntersectsPairs(
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(9 9)@2000-01-01'])) AS u) t
 ORDER BY 1, 2;
 ----
-0	0
+1	1
 
 query II
 SELECT u.i, u.j FROM (SELECT UNNEST(aIntersectsPairs(
@@ -71,7 +71,7 @@ SELECT u.i, u.j FROM (SELECT UNNEST(aIntersectsPairs(
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(9 9)@2000-01-01'])) AS u) t
 ORDER BY 1, 2;
 ----
-0	0
+1	1
 
 # ---- eDisjointPairs: the complement of the intersecting pair ----
 query II
@@ -80,9 +80,9 @@ SELECT u.i, u.j FROM (SELECT UNNEST(eDisjointPairs(
   [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(9 9)@2000-01-01'])) AS u) t
 ORDER BY 1, 2;
 ----
-0	1
-1	0
-1	1
+1	2
+2	1
+2	2
 
 # ---- eTouchesPairs: tgeometry-only; points never touch -> empty ----
 query I
@@ -98,7 +98,7 @@ SELECT u.i, u.j, asText(u.periods) FROM (SELECT UNNEST(tDwithinPairs(
   [tgeompoint '[Point(0 0)@2000-01-01, Point(0 0)@2000-01-02]'], 1.0)) AS u) t
 ORDER BY 1, 2;
 ----
-0	0	{[2000-01-01 00:00:00+01, 2000-01-01 02:24:00+01]}
+1	1	{[2000-01-01 00:00:00+01, 2000-01-01 02:24:00+01]}
 
 # ---- tIntersectsPairs: two coincident stationary sequences intersect over the whole overlap ----
 query III
@@ -107,4 +107,35 @@ SELECT u.i, u.j, asText(u.periods) FROM (SELECT UNNEST(tIntersectsPairs(
   [tgeompoint '[Point(0 0)@2000-01-01, Point(0 0)@2000-01-02]'])) AS u) t
 ORDER BY 1, 2;
 ----
-0	0	{[2000-01-01 00:00:00+01, 2000-01-02 00:00:00+01]}
+1	1	{[2000-01-01 00:00:00+01, 2000-01-02 00:00:00+01]}
+
+# ---- the regression answer of MobilityDB (071_tpoint_setset) ----
+query II
+SELECT u.i, u.j FROM (SELECT UNNEST(eDwithinPairs(
+  [tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-02]',
+   tgeompoint '[Point(50 50)@2001-01-01, Point(50 60)@2001-01-02]'],
+  [tgeompoint '[Point(1 0)@2001-01-01, Point(1 10)@2001-01-02]',
+   tgeompoint '[Point(0 0)@2001-01-01, Point(0 10)@2001-01-02]'], 2.0)) AS u) t
+ORDER BY 1, 2;
+----
+1	1
+1	2
+
+# ---- an index reads its element out of the list ----
+query II
+SELECT names1[u.i], names2[u.j] FROM (SELECT ['a', 'b'] AS names1, ['c', 'd'] AS names2,
+  UNNEST(eDwithinPairs(
+  [tgeompoint 'Point(0 0)@2000-01-01', tgeompoint 'Point(5 5)@2000-01-01'],
+  [tgeompoint 'Point(9 9)@2000-01-01', tgeompoint 'Point(5 5)@2000-01-01'], 1.0)) AS u) t;
+----
+b	d
+
+# ---- a NULL distance answers NULL, beside rows that state one ----
+query IIII
+SELECT d, len(eDwithinPairs(a, a, d)), len(aDwithinPairs(a, a, d)), len(tDwithinPairs(a, a, d))
+FROM (SELECT [tgeompoint 'Point(0 0)@2000-01-01'] AS a, UNNEST([1.0, NULL, 2.0]::DOUBLE[]) AS d) t
+ORDER BY d NULLS LAST;
+----
+1.0	1	1	1
+2.0	1	1	1
+NULL	NULL	NULL	NULL
