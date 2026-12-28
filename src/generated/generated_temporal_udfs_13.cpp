@@ -1243,6 +1243,46 @@ static void Gen_tcbuffer_space_time_volume(DataChunk &args, ExpressionState &, V
         });
 }
 
+static void Gen_tcbuffer_traversed_area(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<bool>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        GSERIALIZED *r = tcbuffer_traversed_area(p0, in1[i]);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcbuffer_traversed_area_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        GSERIALIZED *r = tcbuffer_traversed_area(p0, false);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_geo_base_rel =====
 static void Gen_geo_contains(DataChunk &args, ExpressionState &state, Vector &result) {
@@ -5644,6 +5684,8 @@ void RegisterGenerated_meos_cbuffer_restrict(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_cbuffer_spatial_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("spaceTimeVolume", {CbufferTypes::tcbuffer()}, LogicalType::DOUBLE, Gen_tcbuffer_space_time_volume));
+    RegisterMeosFunction(loader, ScalarFunction("traversedArea", {CbufferTypes::tcbuffer(), LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_tcbuffer_traversed_area));
+    RegisterMeosFunction(loader, ScalarFunction("traversedArea", {CbufferTypes::tcbuffer()}, MobilityDuckGeometryType(), Gen_tcbuffer_traversed_area_v1));
 }
 
 void RegisterGenerated_meos_geo_base_rel(ExtensionLoader &loader) {

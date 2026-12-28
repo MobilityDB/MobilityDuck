@@ -2077,6 +2077,28 @@ static void Gen_line_substring(DataChunk &args, ExpressionState &state, Vector &
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_geom_buffer_s0(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        GSERIALIZED *r = geom_buffer(p0, in1[i], "");
+        meos_free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_geo_cluster_kmeans(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -3409,6 +3431,30 @@ static void Gen_geopose_frame_is_geographic(DataChunk &args, ExpressionState &, 
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         bool r = geopose_frame_is_geographic(in0[i]);
         out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pose_apply_geo(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p1 = BlobToPose(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : pose_srid(p1));
+        GSERIALIZED *r = pose_apply_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -6600,6 +6646,7 @@ void RegisterGenerated_meos_geo_base_spatial(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat));
     RegisterMeosFunction(loader, ScalarFunction("lineLocatePoint", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_line_locate_point));
     RegisterMeosFunction(loader, ScalarFunction("lineSubstring", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_substring));
+    RegisterMeosFunction(loader, ScalarFunction("buffer", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_geom_buffer_s0));
     RegisterMeosFunction(loader, ScalarFunction("clusterKMeans", {LogicalType::LIST(MobilityDuckGeometryType()), LogicalType::INTEGER}, LogicalType::LIST(LogicalType::INTEGER), Gen_geo_cluster_kmeans));
     RegisterMeosFunction(loader, ScalarFunction("clusterDBSCAN", {LogicalType::LIST(MobilityDuckGeometryType()), LogicalType::DOUBLE, LogicalType::INTEGER}, LogicalType::LIST(LogicalType::INTEGER), Gen_geo_cluster_dbscan));
     RegisterMeosFunction(loader, ScalarFunction("clusterIntersecting", {LogicalType::LIST(MobilityDuckGeometryType())}, LogicalType::LIST(MobilityDuckGeometryType()), Gen_geo_cluster_intersecting));
@@ -6718,6 +6765,7 @@ void RegisterGenerated_meos_pose_base_geopose(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("geoPoseFrameName", {LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_geopose_frame_name));
     RegisterMeosFunction(loader, ScalarFunction("geoPoseFrameSRID", {LogicalType::INTEGER}, LogicalType::INTEGER, Gen_geopose_frame_srid));
     RegisterMeosFunction(loader, ScalarFunction("geoPoseFrameIsGeographic", {LogicalType::INTEGER}, LogicalType::BOOLEAN, Gen_geopose_frame_is_geographic));
+    RegisterMeosFunction(loader, ScalarFunction("applyPose", {MobilityDuckGeometryType(), PoseTypes::pose()}, MobilityDuckGeometryType(), Gen_pose_apply_geo));
     RegisterMeosFunction(loader, ScalarFunction("poseNormalize", {PoseTypes::pose()}, PoseTypes::pose(), Gen_pose_normalize));
 }
 

@@ -3917,6 +3917,44 @@ static void Gen_pcpatch_to_set(DataChunk &args, ExpressionState &, Vector &resul
 
 
 // ===== @ingroup meos_pose_base_conversion =====
+static void Gen_pose_to_point(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        GSERIALIZED *r = pose_to_point(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pose_to_point_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        GSERIALIZED *r = pose_to_point(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_pose_to_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -9351,6 +9389,8 @@ void RegisterGenerated_meos_pointcloud_set_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pose_base_conversion(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {PoseTypes::pose()}, MobilityDuckGeometryType(), Gen_pose_to_point));
+    RegisterMeosFunction(loader, ScalarFunction("point", {PoseTypes::pose()}, MobilityDuckGeometryType(), Gen_pose_to_point_v1));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {PoseTypes::pose()}, StboxType::stbox(), Gen_pose_to_stbox));
 }
 

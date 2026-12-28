@@ -1291,6 +1291,25 @@ static void Gen_numspan_timestamptz_to_tbox(DataChunk &args, ExpressionState &st
 
 
 // ===== @ingroup meos_cbuffer_base_conversion =====
+static void Gen_cbuffer_to_geom(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Cbuffer *p0 = BlobToCbuffer(in0[i]);
+        GSERIALIZED *r = cbuffer_to_geom(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_cbuffer_to_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -5998,6 +6017,7 @@ void RegisterGenerated_meos_box_constructor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_cbuffer_base_conversion(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {CbufferTypes::cbuffer()}, MobilityDuckGeometryType(), Gen_cbuffer_to_geom));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {CbufferTypes::cbuffer()}, StboxType::stbox(), Gen_cbuffer_to_stbox));
     RegisterMeosFunction(loader, ScalarFunction("cbuffer", {MobilityDuckGeometryType()}, CbufferTypes::cbuffer(), Gen_geom_to_cbuffer));
 }

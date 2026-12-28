@@ -1970,6 +1970,96 @@ static void Gen_geo_as_wkb_v1(DataChunk &args, ExpressionState &, Vector &result
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_geo_from_geojson(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        GSERIALIZED *r = geo_from_geojson(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geom_from_ewkt(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        GSERIALIZED *r = geom_from_ewkt(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geom_from_ewkt_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        GSERIALIZED *r = geom_from_ewkt(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geom_from_hexewkb(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        GSERIALIZED *r = geom_from_hexewkb(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geom_from_hexewkb_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        std::string s0 = in0[i].GetString();
+        GSERIALIZED *r = geom_from_hexewkb(s0.c_str());
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_geo_bbox_topo =====
 static void Gen_adjacent_tspatial_tspatial(DataChunk &args, ExpressionState &, Vector &result) {
@@ -5689,6 +5779,25 @@ static void Gen_geom_to_nsegment(DataChunk &args, ExpressionState &, Vector &res
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_npoint_to_geompoint(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Npoint *p0 = BlobToNpoint(in0[i]);
+        GSERIALIZED *r = npoint_to_geompoint(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_npoint_to_nsegment(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -5721,6 +5830,25 @@ static void Gen_npoint_to_stbox(DataChunk &args, ExpressionState &, Vector &resu
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nsegment_to_geom(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Nsegment *p0 = BlobToNsegment(in0[i]);
+        GSERIALIZED *r = nsegment_to_geom(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -6072,6 +6200,27 @@ static void Gen_pcpatch_make(DataChunk &args, ExpressionState &, Vector &result)
         for (auto *e : v0) free(e);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PcpatchToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
+// ===== @ingroup meos_pointcloud_base_conversion =====
+static void Gen_pcpatch_to_geom(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pcpatch *p0 = BlobToPcpatch(in0[i]);
+        GSERIALIZED *r = pcpatch_to_geom(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -11592,6 +11741,11 @@ void RegisterGenerated_meos_geo_base_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("asText", {LogicalType::LIST(MobilityDuckGeometryType())}, LogicalType::LIST(LogicalType::VARCHAR), Gen_geoarr_as_text_v1));
     RegisterMeosFunction(loader, ScalarFunction("asBinary", {MobilityDuckGeometryType(), LogicalType::VARCHAR}, LogicalType::BLOB, Gen_geo_as_wkb));
     RegisterMeosFunction(loader, ScalarFunction("asBinary", {MobilityDuckGeometryType()}, LogicalType::BLOB, Gen_geo_as_wkb_v1));
+    RegisterMeosFunction(loader, ScalarFunction("geometryFromGeoJSON", {LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geo_from_geojson));
+    RegisterMeosFunction(loader, ScalarFunction("geometryFromText", {LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geom_from_ewkt));
+    RegisterMeosFunction(loader, ScalarFunction("geometryFromEWKT", {LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geom_from_ewkt_v1));
+    RegisterMeosFunction(loader, ScalarFunction("geometryFromHexWKB", {LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geom_from_hexewkb));
+    RegisterMeosFunction(loader, ScalarFunction("geometryFromHexEWKB", {LogicalType::VARCHAR}, MobilityDuckGeometryType(), Gen_geom_from_hexewkb_v1));
 }
 
 void RegisterGenerated_meos_geo_bbox_topo(ExtensionLoader &loader) {
@@ -12200,8 +12354,10 @@ void RegisterGenerated_meos_npoint_base_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("npoint", {MobilityDuckGeometryType()}, NpointTypes::npoint(), Gen_geompoint_to_npoint));
     RegisterMeosFunction(loader, ScalarFunction("npoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, NpointTypes::npoint(), Gen_geompoint_to_npoint_tolerance));
     RegisterMeosFunction(loader, ScalarFunction("nsegment", {MobilityDuckGeometryType()}, NpointTypes::nsegment(), Gen_geom_to_nsegment));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {NpointTypes::npoint()}, MobilityDuckGeometryType(), Gen_npoint_to_geompoint));
     RegisterMeosFunction(loader, ScalarFunction("nsegment", {NpointTypes::npoint()}, NpointTypes::nsegment(), Gen_npoint_to_nsegment));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {NpointTypes::npoint()}, StboxType::stbox(), Gen_npoint_to_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {NpointTypes::nsegment()}, MobilityDuckGeometryType(), Gen_nsegment_to_geom));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {NpointTypes::nsegment()}, StboxType::stbox(), Gen_nsegment_to_stbox));
 }
 
@@ -12246,6 +12402,10 @@ void RegisterGenerated_meos_npoint_comp_ever(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_pointcloud_base_constructor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("pcpatch", {LogicalType::LIST(TPcpointTypes::pcpoint())}, TPcpatchTypes::pcpatch(), Gen_pcpatch_make));
+}
+
+void RegisterGenerated_meos_pointcloud_base_conversion(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {TPcpatchTypes::pcpatch()}, MobilityDuckGeometryType(), Gen_pcpatch_to_geom));
 }
 
 void RegisterGenerated_meos_pointcloud_set_srid(ExtensionLoader &loader) {

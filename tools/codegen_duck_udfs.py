@@ -8783,6 +8783,11 @@ def sig_call_ret(f, s, outs, cexpr=None):
                 return None
             return (acc, "string_t", ["%s *r = CALL;" % rb],
                     ["if (!r) { %s }" % null, "out[i] = %s;" % (PTR_RET[rb][1] % "r")], {})
+        # a geometry MEOS answers, freed once written
+        if rb == "GSERIALIZED" and sqlr == "geometry":
+            return ("MobilityDuckGeometryType()", "string_t", ["GSERIALIZED *r = CALL;"],
+                    ["if (!r) { %s }" % null, "out[i] = GSerializedToGeometry(r, state, result);",
+                     f"{RELEASE}(r);"], {})
         # the distance between two times (distance_tstzspan_temporal)
         if rb == "Interval" and sqlr == "interval":
             return ("LogicalType::INTERVAL", "interval_t", ["MeosInterval *r = CALL;"],
@@ -9063,7 +9068,7 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
     name = f["name"]
     args = args[:nargs]
     dt, rcpp, rcall, rwrite, outx = ret
-    # the state a geometry written into a column of rows reads (#sig_call_rows)
+    # the state a geometry, the result or a column of its rows (#sig_call_rows), is written with
     state = "state" if any("GSerializedToGeometry(" in x for x in rwrite) else ""
     L = [f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &{state}, Vector &result) {{",
          "    EnsureMeosThreadInitialized();",

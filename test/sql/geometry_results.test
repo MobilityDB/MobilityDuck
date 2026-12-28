@@ -1,0 +1,156 @@
+# name: test/sql/geometry_results.test
+# description: The calls answering a geometry: the conversions of a circular buffer, a pose, a pose
+#              chain, a network point and a network segment, the readers of a geometry, its
+#              constructors and accessors, and the shortest line of a temporal pose chain, with
+#              MobilityDB's regression answers. A curve raises an error, DuckDB's GEOMETRY
+#              holding none.
+# group: [sql]
+
+require mobilityduck
+
+# ── conversions ─────────────────────────────────────────────────────────────
+
+query II
+SELECT geometry(pose 'Pose(Point(1 1),0.5)'), point(pose 'Pose(Point(1 1),0.5)');
+----
+POINT (1 1)	POINT (1 1)
+
+query I
+SELECT geometry(pose 'Pose(Point Z(1 2 3),1,0,0,0)');
+----
+POINT Z (1 2 3)
+
+query II
+SELECT geometry(posechain 'PoseChain(Pose(Point(1 2),0))'), point(posechain 'PoseChain(Pose(Point(1 2),0))');
+----
+POINT (1 2)	POINT (1 2)
+
+query II
+SELECT point(cbuffer 'Cbuffer(Point(1 1),0.5)'), geometry(cbuffer 'Cbuffer(Point(1 1),0)');
+----
+POINT (1 1)	POINT (1 1)
+
+query I
+SELECT round(geometry(npoint 'npoint(1,0.2)'), 6);
+----
+POINT (69.790369 81.452098)
+
+query I
+SELECT round(geometry(nsegment 'nsegment(1,0.5,0.7)'), 6);
+----
+LINESTRING (48.718663 77.764071, 34.650693 75.384585)
+
+query II
+SELECT round(npoint(geometry(npoint 'npoint(1,0.2)')), 6), round(nsegment(geometry(nsegment 'nsegment(1,0.5,0.7)')), 6);
+----
+NPoint(1,0.2)	NSegment(1,0.5,0.7)
+
+query II
+SELECT traversedArea(tcbuffer 'Cbuffer(Point(1 1),0)@2001-01-01'), traversedArea(tcbuffer '[Cbuffer(Point(1 1),0)@2001-01-01, Cbuffer(Point(3 1),0)@2001-01-02]');
+----
+POINT (1 1)	LINESTRING (1 1, 3 1)
+
+# ── readers and constructors ────────────────────────────────────────────────
+
+query II
+SELECT geometryFromText('Point(1 2)'), geometryFromEWKT('Linestring(0 0,1 1)');
+----
+POINT (1 2)	LINESTRING (0 0, 1 1)
+
+query II
+SELECT geometryFromHexWKB(asHexWKB(geometry 'Point(1 2)')), geometryFromHexEWKB(asHexEWKB(geometry 'Point(1 2)'));
+----
+POINT (1 2)	POINT (1 2)
+
+query I
+SELECT geometryFromGeoJSON('{"type":"Point","coordinates":[1,2]}');
+----
+POINT (1 2)
+
+query II
+SELECT makePoint(1.0, 2.0, 0), makePoint(1.0, 2.0, 3.0, 0);
+----
+POINT (1 2)	POINT Z (1 2 3)
+
+statement error
+SELECT geometryFromText('garbage');
+----
+parse error
+
+# ── accessors and transformations ───────────────────────────────────────────
+
+query I
+SELECT centroid(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))');
+----
+POINT (1 1)
+
+query II
+SELECT pointN(geometry 'Linestring(2 2,6 2,6 5)', 2), pointN(geometry 'Linestring(0 0,1 1)', 9);
+----
+POINT (6 2)	NULL
+
+query II
+SELECT round(rotate(geometry 'Point(1 0)', pi() / 2), 6), rotate(geometry 'Point(1 0)', 1) = rotateZ(geometry 'Point(1 0)', 1);
+----
+POINT (0 1)	true
+
+query I
+SELECT applyPose(geometry 'Linestring(0 0,1 0,1 1)', pose 'Pose(Point(5 5), 0)');
+----
+LINESTRING (5 5, 6 5, 6 6)
+
+query I
+SELECT applyPose(geometry 'Multipoint(0 0,1 1)', pose 'Pose(Point(10 20), 0)');
+----
+MULTIPOINT (10 20, 11 21)
+
+query II
+SELECT buffer(geometry 'Point(0 0)', 0), buffer(geometry 'Point(0 0)', -1);
+----
+POLYGON EMPTY	POLYGON EMPTY
+
+# ── the shortest line of a temporal pose chain ──────────────────────────────
+
+query II
+SELECT shortestLine(t, geometry 'Point(2 0)'), shortestLine(geometry 'Point(2 0)', t) FROM (SELECT tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]' AS t);
+----
+LINESTRING (2 0, 2 0)	LINESTRING (2 0, 2 0)
+
+query III
+SELECT shortestLine(t, c), shortestLine(c, t), shortestLine(t, tposechain 'PoseChain(Pose(Point(3 4),0))@2001-01-01') FROM (SELECT tposechain 'PoseChain(Pose(Point(0 0),0))@2001-01-01' AS t, posechain 'PoseChain(Pose(Point(3 4),0))' AS c);
+----
+LINESTRING (0 0, 3 4)	LINESTRING (0 0, 3 4)	LINESTRING (0 0, 3 4)
+
+statement error
+SELECT shortestLine(tposechain 'SRID=3812;PoseChain(Pose(Point(0 0),0))@2001-01-01', 'Point(3 4)'::GEOMETRY('EPSG:4326'));
+----
+Operation on mixed SRID
+
+# ── DuckDB's GEOMETRY holds no curve ────────────────────────────────────────
+
+statement error
+SELECT geometry(cbuffer 'Cbuffer(Point(1 1),0.5)');
+----
+Unsupported geometry type
+
+statement error
+SELECT traversedArea(tcbuffer 'Cbuffer(Point(1 1),0.5)@2001-01-01');
+----
+Unsupported geometry type
+
+statement error
+SELECT buffer(geometry 'Point(0 0)', 1);
+----
+Unsupported geometry type
+
+statement error
+SELECT geometryFromText('CurvePolygon(CircularString(2 5, 8 5, 2 5))');
+----
+Unsupported geometry type
+
+# ── NULL ────────────────────────────────────────────────────────────────────
+
+query III
+SELECT geometry(NULL::pose), makePoint(NULL, 1.0, 0), centroid(NULL::GEOMETRY);
+----
+NULL	NULL	NULL

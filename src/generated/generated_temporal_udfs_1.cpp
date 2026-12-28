@@ -1805,6 +1805,52 @@ static void Gen_cbufferset_values(DataChunk &args, ExpressionState &, Vector &re
 }
 
 
+// ===== @ingroup meos_geo_base_constructor =====
+static void Gen_geompoint_make2d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *r = geompoint_make2d(in2[i], in0[i], in1[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geompoint_make3dz(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<double>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<int32_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *r = geompoint_make3dz(in3[i], in0[i], in1[i], in2[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_geo_bbox_split =====
 static void Gen_tgeo_space_time_boxes_s0_a9(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -4991,6 +5037,11 @@ void RegisterGenerated_meos_cbuffer_set_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("endValue", {SetTypes::cbufferset()}, CbufferTypes::cbuffer(), Gen_cbufferset_end_value));
     RegisterMeosFunction(loader, ScalarFunction("startValue", {SetTypes::cbufferset()}, CbufferTypes::cbuffer(), Gen_cbufferset_start_value));
     RegisterMeosFunction(loader, ScalarFunction("getValues", {SetTypes::cbufferset()}, LogicalType::LIST(CbufferTypes::cbuffer()), Gen_cbufferset_values));
+}
+
+void RegisterGenerated_meos_geo_base_constructor(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("makePoint", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geompoint_make2d));
+    RegisterMeosFunction(loader, ScalarFunction("makePoint", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geompoint_make3dz));
 }
 
 void RegisterGenerated_meos_geo_bbox_split(ExtensionLoader &loader) {

@@ -2391,6 +2391,133 @@ static void Gen_nai_tposechain_tposechain(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_shortestline_tposechain_geo(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : tspatial_srid(p0));
+        if (MEOS_FLAGS_GET_GEODETIC(p0->flags)) {
+            GSERIALIZED *geog1 = geom_to_geog(p1);
+            meos_free(p1);
+            p1 = geog1;
+        }
+        GSERIALIZED *r = shortestline_tposechain_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_shortestline_tposechain_geo_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : tspatial_srid(p1));
+        if (MEOS_FLAGS_GET_GEODETIC(p1->flags)) {
+            GSERIALIZED *geog0 = geom_to_geog(p0);
+            meos_free(p0);
+            p0 = geog0;
+        }
+        GSERIALIZED *r = shortestline_tposechain_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_shortestline_tposechain_posechain(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        PoseChain *p1 = BlobToPosechain(in1[i]);
+        GSERIALIZED *r = shortestline_tposechain_posechain(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_shortestline_tposechain_posechain_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        PoseChain *p0 = BlobToPosechain(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        GSERIALIZED *r = shortestline_tposechain_posechain(p1, p0);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_shortestline_tposechain_tposechain(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        GSERIALIZED *r = shortestline_tposechain_tposechain(p0, p1);
+        free(p0);
+        free(p1);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_nad_tposechain_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
@@ -6047,6 +6174,11 @@ void RegisterGenerated_meos_posechain_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachInstant", {MobilityDuckGeometryType(), PosechainTypes::tposechain()}, PosechainTypes::tposechain(), Gen_nai_tposechain_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachInstant", {PosechainTypes::posechain(), PosechainTypes::tposechain()}, PosechainTypes::tposechain(), Gen_nai_tposechain_posechain_s0));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachInstant", {PosechainTypes::tposechain(), PosechainTypes::tposechain()}, PosechainTypes::tposechain(), Gen_nai_tposechain_tposechain));
+    RegisterMeosFunction(loader, ScalarFunction("shortestLine", {PosechainTypes::tposechain(), MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_shortestline_tposechain_geo));
+    RegisterMeosFunction(loader, ScalarFunction("shortestLine", {MobilityDuckGeometryType(), PosechainTypes::tposechain()}, MobilityDuckGeometryType(), Gen_shortestline_tposechain_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("shortestLine", {PosechainTypes::tposechain(), PosechainTypes::posechain()}, MobilityDuckGeometryType(), Gen_shortestline_tposechain_posechain));
+    RegisterMeosFunction(loader, ScalarFunction("shortestLine", {PosechainTypes::posechain(), PosechainTypes::tposechain()}, MobilityDuckGeometryType(), Gen_shortestline_tposechain_posechain_v1));
+    RegisterMeosFunction(loader, ScalarFunction("shortestLine", {PosechainTypes::tposechain(), PosechainTypes::tposechain()}, MobilityDuckGeometryType(), Gen_shortestline_tposechain_tposechain));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {PosechainTypes::tposechain(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_tposechain_stbox));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {PosechainTypes::tposechain(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_tposechain_stbox));
 }
