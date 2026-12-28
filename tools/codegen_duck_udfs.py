@@ -11478,8 +11478,23 @@ def _agg_ops(n, a, fns_by_name):
         cf = fns_by_name[roles["combine"]]
         L += ["    static void *Combine(void *a, void *b) {",
               "        return %s(%s(a), %s(b));" % (cf["name"], cast(cf, 0), cast(cf, 1)), "    }"]
+        # A combine that reads its second state answers a copy of it where the first is NULL. One
+        # the catalog states consumes it (temporal_tmax_combinefn) answers the state itself, whose
+        # copy is then the one its serialize and deserialize make
+        if cf["params"][1].get("ownership") not in ("freed", "replaced"):
+            L += ["    static void *Copy(void *s) {",
+                  "        return %s(nullptr, %s(s));" % (cf["name"], cast(cf, 1)), "    }"]
+        else:
+            ser, des = (fns_by_name.get((a.get(r) or {}).get("meos")) for r in ("serialize", "deserialize"))
+            if not ser or not des:
+                return None, "no copy of a state"
+            L += ["    static void *Copy(void *s) {", "        size_t size;",
+                  "        auto *bytes = %s(%s(s), &size);" % (ser["name"], cast(ser, 0)),
+                  "        void *copy = %s(bytes, size);" % des["name"],
+                  "        meos_free(bytes);", "        return copy;", "    }"]
     else:
-        L += ["    static void *Combine(void *, void *) {", "        return nullptr;", "    }"]
+        L += ["    static void *Combine(void *, void *) {", "        return nullptr;", "    }",
+              "    static void *Copy(void *) {", "        return nullptr;", "    }"]
     # A structure carried as a row (#struct_row_lines): where the final answers none over a state,
     # having raised no error, the rows read counted nothing (raster_summary_stats_finalfn), and the
     # answer is the empty row MobilityDB's final writes, a structure counting nothing standing for

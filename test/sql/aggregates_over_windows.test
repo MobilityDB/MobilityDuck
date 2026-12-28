@@ -1,0 +1,93 @@
+# name: test/sql/aggregates_over_windows.test
+# description: An aggregate over the frames of a window answers what it answers over the rows of each frame.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone = 'UTC';
+
+statement ok
+CREATE TABLE v AS SELECT i, tint(i, TIMESTAMPTZ '2001-01-01' + INTERVAL (i) MINUTE) AS t,
+  addBand(makeEmptyRaster(1, 1, 0.0, 1.0, 1.0, -1.0, 0.0, 0.0, 4326), 1, '16BUI', i + 1) AS r
+FROM (SELECT i::INTEGER AS i FROM range(400) s(i));
+
+# the rows of the frame that ends at each row
+statement ok
+CREATE TABLE f AS SELECT x.i AS k, v.* FROM v x JOIN v ON v.i BETWEEN x.i - 50 AND x.i;
+
+# a state joined by a function that reads it
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, extent(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, extent(t)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, setUnionAgg(i) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, setUnionAgg(i)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, spanUnionAgg(span(i, i + 1)) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w
+    FROM v)
+  JOIN (SELECT k, spanUnionAgg(span(i, i + 1))::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+query II
+SELECT count(*), count(*) FILTER (dumpValues(w, 1)::VARCHAR IS DISTINCT FROM '[[' || (i + 1) || '.0]]') FROM
+  (SELECT i, rasterUnion(r) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW) AS w FROM v);
+----
+400	0
+
+# a state joined by a function that consumes it
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, tCount(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, tCount(t)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, tAvg(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, tAvg(t)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, mergeAgg(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, mergeAgg(t)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+# an aggregate that gathers its rows
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, appendInstantAgg(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW)::VARCHAR AS w FROM v)
+  JOIN (SELECT k, appendInstantAgg(t ORDER BY i)::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+# a frame that leaves a row out
+query II
+SELECT count(*), count(*) FILTER (w IS DISTINCT FROM g) FROM
+  (SELECT i, tCount(t) OVER (ORDER BY i ROWS BETWEEN 50 PRECEDING AND CURRENT ROW EXCLUDE CURRENT ROW)::VARCHAR AS w
+    FROM v)
+  JOIN (SELECT k, (tCount(t) FILTER (i <> k))::VARCHAR AS g FROM f GROUP BY k) ON i = k;
+----
+400	0
+
+# frames that every thread reads
+query II
+SELECT count(*), count(*) FILTER (Xmin(w) <> greatest(i - 100, 0) OR Xmax(w) <> i OR w IS NULL) FROM
+  (SELECT i, extent(tint(i, TIMESTAMPTZ '2001-01-01')) OVER (ORDER BY i ROWS BETWEEN 100 PRECEDING AND CURRENT ROW) AS w
+    FROM (SELECT i::INTEGER AS i FROM range(200000) s(i)));
+----
+200000	0

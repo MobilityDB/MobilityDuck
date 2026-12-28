@@ -922,6 +922,9 @@ struct AggOps_0 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -957,6 +960,9 @@ struct AggOps_1 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -994,6 +1000,9 @@ struct AggOps_2 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -1029,6 +1038,13 @@ struct AggOps_3 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -1072,6 +1088,13 @@ struct AggOps_4 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1108,6 +1131,13 @@ struct AggOps_5 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1142,6 +1172,9 @@ struct AggOps_6 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1183,6 +1216,9 @@ struct AggOps_7 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1236,6 +1272,9 @@ struct AggOps_8 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -1270,6 +1309,9 @@ struct AggOps_9 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1308,6 +1350,9 @@ struct AggOps_10 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -1343,6 +1388,9 @@ struct AggOps_11 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -1380,6 +1428,9 @@ struct AggOps_12 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -1415,6 +1466,9 @@ struct AggOps_13 {
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -1452,6 +1506,9 @@ struct AggOps_14 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -1487,6 +1544,9 @@ struct AggOps_15 {
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -1524,6 +1584,13 @@ struct AggOps_16 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1559,6 +1626,13 @@ struct AggOps_17 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -1602,6 +1676,13 @@ struct AggOps_18 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1644,6 +1725,13 @@ struct AggOps_19 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1679,6 +1767,13 @@ struct AggOps_20 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -1716,6 +1811,13 @@ struct AggOps_21 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -1750,6 +1852,9 @@ struct AggOps_22 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1791,6 +1896,9 @@ struct AggOps_23 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1844,6 +1952,9 @@ struct AggOps_24 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -1878,6 +1989,9 @@ struct AggOps_25 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1919,6 +2033,9 @@ struct AggOps_26 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -1972,6 +2089,9 @@ struct AggOps_27 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -2006,6 +2126,9 @@ struct AggOps_28 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2044,6 +2167,9 @@ struct AggOps_29 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -2079,6 +2205,9 @@ struct AggOps_30 {
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -2116,6 +2245,9 @@ struct AggOps_31 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -2152,6 +2284,13 @@ struct AggOps_32 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -2187,6 +2326,13 @@ struct AggOps_33 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -2230,6 +2376,13 @@ struct AggOps_34 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -2272,6 +2425,13 @@ struct AggOps_35 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -2307,6 +2467,13 @@ struct AggOps_36 {
     }
     static void *Combine(void *a, void *b) {
         return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return tpoint_tcentroid_finalfn(static_cast<SkipList *>(s));
@@ -2344,6 +2511,13 @@ struct AggOps_37 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -2380,6 +2554,13 @@ struct AggOps_38 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -2414,6 +2595,9 @@ struct AggOps_39 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2455,6 +2639,9 @@ struct AggOps_40 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2508,6 +2695,9 @@ struct AggOps_41 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -2542,6 +2732,9 @@ struct AggOps_42 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2583,6 +2776,9 @@ struct AggOps_43 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2636,6 +2832,9 @@ struct AggOps_44 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -2672,6 +2871,9 @@ struct AggOps_45 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -2706,6 +2908,9 @@ struct AggOps_46 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -2749,6 +2954,9 @@ struct AggOps_47 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_reachability_filter_finalfn(static_cast<ReachabilityState *>(s));
     }
@@ -2790,6 +2998,9 @@ struct AggOps_48 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_reachability_filter_finalfn(static_cast<ReachabilityState *>(s));
     }
@@ -2824,6 +3035,9 @@ struct AggOps_49 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -2861,6 +3075,9 @@ struct AggOps_50 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -2897,6 +3114,9 @@ struct AggOps_51 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -2932,6 +3152,13 @@ struct AggOps_52 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -2975,6 +3202,13 @@ struct AggOps_53 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3011,6 +3245,13 @@ struct AggOps_54 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3045,6 +3286,9 @@ struct AggOps_55 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3086,6 +3330,9 @@ struct AggOps_56 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3134,6 +3381,9 @@ struct AggOps_57 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -3168,6 +3418,9 @@ struct AggOps_58 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3206,6 +3459,9 @@ struct AggOps_59 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -3241,6 +3497,9 @@ struct AggOps_60 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -3278,6 +3537,9 @@ struct AggOps_61 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -3313,6 +3575,13 @@ struct AggOps_62 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -3356,6 +3625,13 @@ struct AggOps_63 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3392,6 +3668,13 @@ struct AggOps_64 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3426,6 +3709,9 @@ struct AggOps_65 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3467,6 +3753,9 @@ struct AggOps_66 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3515,6 +3804,9 @@ struct AggOps_67 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -3549,6 +3841,9 @@ struct AggOps_68 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3587,6 +3882,9 @@ struct AggOps_69 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -3622,6 +3920,9 @@ struct AggOps_70 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -3659,6 +3960,9 @@ struct AggOps_71 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -3694,6 +3998,13 @@ struct AggOps_72 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -3737,6 +4048,13 @@ struct AggOps_73 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3772,6 +4090,13 @@ struct AggOps_74 {
     }
     static void *Combine(void *a, void *b) {
         return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return tpoint_tcentroid_finalfn(static_cast<SkipList *>(s));
@@ -3809,6 +4134,13 @@ struct AggOps_75 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -3843,6 +4175,9 @@ struct AggOps_76 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3884,6 +4219,9 @@ struct AggOps_77 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -3937,6 +4275,9 @@ struct AggOps_78 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -3971,6 +4312,9 @@ struct AggOps_79 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4009,6 +4353,9 @@ struct AggOps_80 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -4044,6 +4391,9 @@ struct AggOps_81 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -4081,6 +4431,9 @@ struct AggOps_82 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -4116,6 +4469,9 @@ struct AggOps_83 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -4153,6 +4509,9 @@ struct AggOps_84 {
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
     }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -4188,6 +4547,9 @@ struct AggOps_85 {
     }
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -4225,6 +4587,9 @@ struct AggOps_86 {
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
     }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -4260,6 +4625,13 @@ struct AggOps_87 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -4297,6 +4669,13 @@ struct AggOps_88 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4333,6 +4712,13 @@ struct AggOps_89 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4368,6 +4754,13 @@ struct AggOps_90 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -4411,6 +4804,13 @@ struct AggOps_91 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4453,6 +4853,13 @@ struct AggOps_92 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4488,6 +4895,13 @@ struct AggOps_93 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -4525,6 +4939,13 @@ struct AggOps_94 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4559,6 +4980,9 @@ struct AggOps_95 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4600,6 +5024,9 @@ struct AggOps_96 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4648,6 +5075,9 @@ struct AggOps_97 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -4682,6 +5112,9 @@ struct AggOps_98 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4723,6 +5156,9 @@ struct AggOps_99 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4771,6 +5207,9 @@ struct AggOps_100 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -4805,6 +5244,9 @@ struct AggOps_101 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -4843,6 +5285,9 @@ struct AggOps_102 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -4878,6 +5323,9 @@ struct AggOps_103 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -4915,6 +5363,9 @@ struct AggOps_104 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -4951,6 +5402,13 @@ struct AggOps_105 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -4986,6 +5444,9 @@ struct AggOps_106 {
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -5029,6 +5490,13 @@ struct AggOps_107 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5065,6 +5533,13 @@ struct AggOps_108 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5099,6 +5574,9 @@ struct AggOps_109 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5140,6 +5618,9 @@ struct AggOps_110 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5193,6 +5674,9 @@ struct AggOps_111 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -5227,6 +5711,9 @@ struct AggOps_112 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5265,6 +5752,9 @@ struct AggOps_113 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -5300,6 +5790,9 @@ struct AggOps_114 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -5337,6 +5830,13 @@ struct AggOps_115 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5372,6 +5872,9 @@ struct AggOps_116 {
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -5415,6 +5918,13 @@ struct AggOps_117 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5451,6 +5961,13 @@ struct AggOps_118 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5485,6 +6002,9 @@ struct AggOps_119 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5526,6 +6046,9 @@ struct AggOps_120 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5572,6 +6095,9 @@ struct AggOps_121 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5625,6 +6151,9 @@ struct AggOps_122 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -5659,6 +6188,9 @@ struct AggOps_123 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5696,6 +6228,9 @@ struct AggOps_124 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -5731,6 +6266,9 @@ struct AggOps_125 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -5768,6 +6306,9 @@ struct AggOps_126 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -5803,6 +6344,13 @@ struct AggOps_127 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -5846,6 +6394,13 @@ struct AggOps_128 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5882,6 +6437,13 @@ struct AggOps_129 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -5916,6 +6478,9 @@ struct AggOps_130 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -5957,6 +6522,9 @@ struct AggOps_131 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6005,6 +6573,9 @@ struct AggOps_132 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -6039,6 +6610,9 @@ struct AggOps_133 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6076,6 +6650,9 @@ struct AggOps_134 {
     }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
+    }
+    static void *Copy(void *s) {
+        return raster_union_combinefn(nullptr, static_cast<RasterUnionState *>(s));
     }
     static void *Final(void *s) {
         return raster_union_finalfn(static_cast<RasterUnionState *>(s));
@@ -6117,6 +6694,9 @@ struct AggOps_135 {
     }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
+    }
+    static void *Copy(void *s) {
+        return raster_union_combinefn(nullptr, static_cast<RasterUnionState *>(s));
     }
     static void *Final(void *s) {
         return raster_union_finalfn(static_cast<RasterUnionState *>(s));
@@ -6163,6 +6743,9 @@ struct AggOps_136 {
     }
     static void *Combine(void *a, void *b) {
         return raster_summary_stats_combinefn(static_cast<RasterStatsState *>(a), static_cast<RasterStatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return raster_summary_stats_combinefn(nullptr, static_cast<RasterStatsState *>(s));
     }
     static BandStats *Empty() {
         static BandStats empty {};
@@ -6224,6 +6807,9 @@ struct AggOps_137 {
     static void *Combine(void *a, void *b) {
         return raster_summary_stats_combinefn(static_cast<RasterStatsState *>(a), static_cast<RasterStatsState *>(b));
     }
+    static void *Copy(void *s) {
+        return raster_summary_stats_combinefn(nullptr, static_cast<RasterStatsState *>(s));
+    }
     static BandStats *Empty() {
         static BandStats empty {};
         return &empty;
@@ -6279,6 +6865,13 @@ struct AggOps_138 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -6321,6 +6914,13 @@ struct AggOps_139 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -6357,6 +6957,13 @@ struct AggOps_140 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -6391,6 +6998,9 @@ struct AggOps_141 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6432,6 +7042,9 @@ struct AggOps_142 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6485,6 +7098,9 @@ struct AggOps_143 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -6519,6 +7135,9 @@ struct AggOps_144 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6557,6 +7176,9 @@ struct AggOps_145 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -6591,6 +7213,9 @@ struct AggOps_146 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -6628,6 +7253,9 @@ struct AggOps_147 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -6664,6 +7292,9 @@ struct AggOps_148 {
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -6699,6 +7330,13 @@ struct AggOps_149 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -6742,6 +7380,13 @@ struct AggOps_150 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -6778,6 +7423,13 @@ struct AggOps_151 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -6812,6 +7464,9 @@ struct AggOps_152 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6853,6 +7508,9 @@ struct AggOps_153 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6901,6 +7559,9 @@ struct AggOps_154 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -6935,6 +7596,9 @@ struct AggOps_155 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -6972,6 +7636,9 @@ struct AggOps_156 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7007,6 +7674,9 @@ struct AggOps_157 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7041,6 +7711,9 @@ struct AggOps_158 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -7078,6 +7751,9 @@ struct AggOps_159 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7113,6 +7789,9 @@ struct AggOps_160 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7147,6 +7826,9 @@ struct AggOps_161 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -7184,6 +7866,9 @@ struct AggOps_162 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7219,6 +7904,9 @@ struct AggOps_163 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -7256,6 +7944,9 @@ struct AggOps_164 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7291,6 +7982,9 @@ struct AggOps_165 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -7328,6 +8022,9 @@ struct AggOps_166 {
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
     }
@@ -7363,6 +8060,9 @@ struct AggOps_167 {
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
     }
     static void *Final(void *s) {
         return set_union_finalfn(static_cast<Set *>(s));
@@ -7400,6 +8100,9 @@ struct AggOps_168 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7435,6 +8138,9 @@ struct AggOps_169 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7472,6 +8178,9 @@ struct AggOps_170 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7507,6 +8216,9 @@ struct AggOps_171 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7544,6 +8256,9 @@ struct AggOps_172 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7578,6 +8293,9 @@ struct AggOps_173 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7614,6 +8332,9 @@ struct AggOps_174 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7648,6 +8369,9 @@ struct AggOps_175 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7684,6 +8408,9 @@ struct AggOps_176 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7718,6 +8445,9 @@ struct AggOps_177 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7755,6 +8485,9 @@ struct AggOps_178 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7790,6 +8523,9 @@ struct AggOps_179 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7827,6 +8563,9 @@ struct AggOps_180 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7862,6 +8601,9 @@ struct AggOps_181 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7899,6 +8641,9 @@ struct AggOps_182 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -7934,6 +8679,9 @@ struct AggOps_183 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -7971,6 +8719,9 @@ struct AggOps_184 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8006,6 +8757,9 @@ struct AggOps_185 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -8043,6 +8797,9 @@ struct AggOps_186 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8078,6 +8835,9 @@ struct AggOps_187 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -8115,6 +8875,9 @@ struct AggOps_188 {
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
     }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
+    }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
     }
@@ -8150,6 +8913,9 @@ struct AggOps_189 {
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
+    }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
     }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
@@ -8187,6 +8953,9 @@ struct AggOps_190 {
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
     }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
+    }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
     }
@@ -8222,6 +8991,9 @@ struct AggOps_191 {
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
+    }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
     }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
@@ -8259,6 +9031,9 @@ struct AggOps_192 {
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
     }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
+    }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
     }
@@ -8294,6 +9069,9 @@ struct AggOps_193 {
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
+    }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
     }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
@@ -8331,6 +9109,9 @@ struct AggOps_194 {
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
     }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
+    }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
     }
@@ -8366,6 +9147,9 @@ struct AggOps_195 {
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
+    }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
     }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
@@ -8403,6 +9187,9 @@ struct AggOps_196 {
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
     }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
+    }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
     }
@@ -8438,6 +9225,9 @@ struct AggOps_197 {
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
+    }
+    static void *Copy(void *s) {
+        return spanset_union_combinefn(nullptr, static_cast<SpanSet *>(s));
     }
     static void *Final(void *s) {
         return spanset_union_finalfn(static_cast<SpanSet *>(s));
@@ -8475,6 +9265,9 @@ struct AggOps_198 {
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
     }
+    static void *Copy(void *s) {
+        return tbox_extent_transfn(nullptr, static_cast<TBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8510,6 +9303,9 @@ struct AggOps_199 {
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
+    }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -8547,6 +9343,9 @@ struct AggOps_200 {
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
+    static void *Copy(void *s) {
+        return span_extent_transfn(nullptr, static_cast<Span *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8582,6 +9381,9 @@ struct AggOps_201 {
     }
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return tbox_extent_transfn(nullptr, static_cast<TBox *>(s));
     }
     static void *Final(void *s) {
         return s;
@@ -8619,6 +9421,9 @@ struct AggOps_202 {
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
     }
+    static void *Copy(void *s) {
+        return tbox_extent_transfn(nullptr, static_cast<TBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8655,6 +9460,9 @@ struct AggOps_203 {
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
     }
+    static void *Copy(void *s) {
+        return tbox_extent_transfn(nullptr, static_cast<TBox *>(s));
+    }
     static void *Final(void *s) {
         return s;
     }
@@ -8689,6 +9497,13 @@ struct AggOps_204 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -8726,6 +9541,13 @@ struct AggOps_205 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -8761,6 +9583,13 @@ struct AggOps_206 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -8798,6 +9627,13 @@ struct AggOps_207 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -8833,6 +9669,13 @@ struct AggOps_208 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -8870,6 +9713,13 @@ struct AggOps_209 {
     static void *Combine(void *a, void *b) {
         return tbool_tand_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -8905,6 +9755,13 @@ struct AggOps_210 {
     }
     static void *Combine(void *a, void *b) {
         return tbool_tor_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -8942,6 +9799,13 @@ struct AggOps_211 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -8977,6 +9841,13 @@ struct AggOps_212 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9014,6 +9885,13 @@ struct AggOps_213 {
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9049,6 +9927,13 @@ struct AggOps_214 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9086,6 +9971,13 @@ struct AggOps_215 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9121,6 +10013,13 @@ struct AggOps_216 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
@@ -9158,6 +10057,13 @@ struct AggOps_217 {
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9193,6 +10099,13 @@ struct AggOps_218 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9230,6 +10143,13 @@ struct AggOps_219 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9265,6 +10185,13 @@ struct AggOps_220 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
@@ -9302,6 +10229,13 @@ struct AggOps_221 {
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9337,6 +10271,13 @@ struct AggOps_222 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9374,6 +10315,13 @@ struct AggOps_223 {
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9409,6 +10357,13 @@ struct AggOps_224 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9446,6 +10401,13 @@ struct AggOps_225 {
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9481,6 +10443,13 @@ struct AggOps_226 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9518,6 +10487,13 @@ struct AggOps_227 {
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9553,6 +10529,13 @@ struct AggOps_228 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9590,6 +10573,13 @@ struct AggOps_229 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9625,6 +10615,13 @@ struct AggOps_230 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9662,6 +10659,13 @@ struct AggOps_231 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9697,6 +10701,13 @@ struct AggOps_232 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -9734,6 +10745,13 @@ struct AggOps_233 {
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -9768,6 +10786,9 @@ struct AggOps_234 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -9809,6 +10830,9 @@ struct AggOps_235 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -9857,6 +10881,9 @@ struct AggOps_236 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -9891,6 +10918,9 @@ struct AggOps_237 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -9932,6 +10962,9 @@ struct AggOps_238 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -9985,6 +11018,9 @@ struct AggOps_239 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10019,6 +11055,9 @@ struct AggOps_240 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10060,6 +11099,9 @@ struct AggOps_241 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10113,6 +11155,9 @@ struct AggOps_242 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10147,6 +11192,9 @@ struct AggOps_243 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10188,6 +11236,9 @@ struct AggOps_244 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10241,6 +11292,9 @@ struct AggOps_245 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10275,6 +11329,9 @@ struct AggOps_246 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10316,6 +11373,9 @@ struct AggOps_247 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10364,6 +11424,9 @@ struct AggOps_248 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10398,6 +11461,9 @@ struct AggOps_249 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10436,6 +11502,9 @@ struct AggOps_250 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10470,6 +11539,9 @@ struct AggOps_251 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10508,6 +11580,9 @@ struct AggOps_252 {
     static void *Combine(void *, void *) {
         return nullptr;
     }
+    static void *Copy(void *) {
+        return nullptr;
+    }
     static void *Final(void *s) {
         return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
@@ -10542,6 +11617,9 @@ struct AggOps_253 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
@@ -10586,6 +11664,13 @@ struct AggOps_254 {
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -10627,6 +11712,13 @@ struct AggOps_255 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -10670,6 +11762,13 @@ struct AggOps_256 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -10711,6 +11810,13 @@ struct AggOps_257 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -10754,6 +11860,13 @@ struct AggOps_258 {
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
     }
@@ -10795,6 +11908,13 @@ struct AggOps_259 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -10838,6 +11958,13 @@ struct AggOps_260 {
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -10879,6 +12006,13 @@ struct AggOps_261 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -10922,6 +12056,13 @@ struct AggOps_262 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -10963,6 +12104,13 @@ struct AggOps_263 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
@@ -11006,6 +12154,13 @@ struct AggOps_264 {
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -11047,6 +12202,13 @@ struct AggOps_265 {
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -11090,6 +12252,13 @@ struct AggOps_266 {
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
@@ -11131,6 +12300,13 @@ struct AggOps_267 {
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
@@ -11174,6 +12350,13 @@ struct AggOps_268 {
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
     static void *Final(void *s) {
         return tnumber_tavg_finalfn(static_cast<SkipList *>(s));
     }
@@ -11213,6 +12396,9 @@ struct AggOps_269 {
         (void) row;
     }
     static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
         return nullptr;
     }
     static void *Final(void *s) {
