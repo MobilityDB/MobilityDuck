@@ -323,7 +323,5 @@ transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipe
 transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer, boolean)	no DuckDB type: geography: geo_transform_pipeline
 unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
-valueAtTimestamp(tnpoint, timestamptz)	not emitted: tnpoint_value_at_timestamptz
-valueN(tnpoint, integer)	not emitted: tnpoint_value_n
 wAvg	aggregate not emitted: tnumber_wavg_transfn
 ypr	ret:double *: pose_ypr
