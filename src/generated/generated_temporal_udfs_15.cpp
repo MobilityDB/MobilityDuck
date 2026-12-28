@@ -3823,6 +3823,51 @@ static void Gen_always_overlaps_tpcbox_tpcpatch(DataChunk &args, ExpressionState
 }
 
 
+// ===== @ingroup meos_pose_base_accessor =====
+static void Gen_pose_quaternion(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { FlatVector::SetNull(result, i, true); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        int cnt = 0;
+        double *r = pose_quaternion(p0, &cnt);
+        free(p0);
+        auto &cols = StructVector::GetEntries(result);
+        if (!r || cnt < 4) { meos_free(r); FlatVector::SetNull(result, i, true); continue; }
+        FlatVector::GetData<double>(*cols[0])[i] = r[0];
+        FlatVector::GetData<double>(*cols[1])[i] = r[1];
+        FlatVector::GetData<double>(*cols[2])[i] = r[2];
+        FlatVector::GetData<double>(*cols[3])[i] = r[3];
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pose_ypr(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { FlatVector::SetNull(result, i, true); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        int cnt = 0;
+        double *r = pose_ypr(p0, &cnt);
+        free(p0);
+        auto &cols = StructVector::GetEntries(result);
+        if (!r || cnt < 3) { meos_free(r); FlatVector::SetNull(result, i, true); continue; }
+        FlatVector::GetData<double>(*cols[0])[i] = r[0];
+        FlatVector::GetData<double>(*cols[1])[i] = r[1];
+        FlatVector::GetData<double>(*cols[2])[i] = r[2];
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_pose_comp_temp =====
 static void Gen_teq_tpose_pose(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -9304,6 +9349,11 @@ void RegisterGenerated_meos_pointcloud_comp_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("?&&", {TpcboxType::tpcbox(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tpcbox_tpcpatch));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {TpcboxType::tpcbox(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_always_overlaps_tpcbox_tpcpatch));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {TpcboxType::tpcbox(), TPcpatchTypes::tpcpatch()}, LogicalType::BOOLEAN, Gen_always_overlaps_tpcbox_tpcpatch));
+}
+
+void RegisterGenerated_meos_pose_base_accessor(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("quaternion", {PoseTypes::pose()}, LogicalType::STRUCT({{"W", LogicalType(LogicalType::DOUBLE)}, {"X", LogicalType(LogicalType::DOUBLE)}, {"Y", LogicalType(LogicalType::DOUBLE)}, {"Z", LogicalType(LogicalType::DOUBLE)}}), Gen_pose_quaternion));
+    RegisterMeosFunction(loader, ScalarFunction("ypr", {PoseTypes::pose()}, LogicalType::STRUCT({{"yaw", LogicalType(LogicalType::DOUBLE)}, {"pitch", LogicalType(LogicalType::DOUBLE)}, {"roll", LogicalType(LogicalType::DOUBLE)}}), Gen_pose_ypr));
 }
 
 void RegisterGenerated_meos_pose_comp_temp(ExtensionLoader &loader) {

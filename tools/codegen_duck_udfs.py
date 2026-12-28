@@ -8473,6 +8473,34 @@ def sig_call_rows(f, s, outs):
     return ("LogicalType::LIST(LogicalType::STRUCT({%s}))" % ", ".join(members), "list_entry_t",
             ["int cnt = 0;", "%s *r = CALL;" % rb], rwrite, {lf: "&cnt"})
 
+def sig_call_elements(f, s, outs):
+    """(DuckDB type, C++ type of the result vector, the call and result lines, out-parameter
+    expressions) for a signature answering one row whose `columns` read the elements of the C array
+    the function returns (`element`), its length written through the out-parameter
+    `arrayReturn.lengthFrom` names: the STRUCT of its columns, as MobilityDB declares quaternion as
+    the row (W, X, Y, Z) and ypr as (yaw, pitch, roll). A NULL array is a NULL row. None when a
+    column names no element or a type no column reader takes."""
+    ar = (f.get("shape") or {}).get("arrayReturn") or {}
+    lf = (ar.get("lengthFrom") or {}).get("name")
+    cols = s.get("columns") or []
+    elem = norm((ar.get("element") or {}).get("canonical") or "")
+    if not lf or not cols or [p["name"] for p in outs] != [lf] or elem not in ELEMENT_C:
+        return None
+    if any(c.get("from") != "return" or c.get("element") is None
+           or ROW_COLUMN.get(c.get("type"), (None, None))[1] != ELEMENT_C[elem] for c in cols):
+        return None
+    dt = "LogicalType::STRUCT({%s})" % ", ".join(
+        '{"%s", LogicalType(%s)}' % (c["name"], ROW_COLUMN[c["type"]][0]) for c in cols)
+    return (dt, None, ["int cnt = 0;", "%s *r = CALL;" % elem],
+            ["auto &cols = StructVector::GetEntries(result);",
+             "if (!r || cnt < %d) { %s(r); FlatVector::SetNull(result, i, true); continue; }"
+             % (1 + max(c["element"] for c in cols), RELEASE)] +
+            ["FlatVector::GetData<%s>(*cols[%d])[i] = r[%d];" % (ELEMENT_C[elem], j, c["element"])
+             for j, c in enumerate(cols)] + [f"{RELEASE}(r);"], {lf: "&cnt"})
+
+# The C element of an array #sig_call_elements reads -> the C++ type of the column holding it
+ELEMENT_C = {"double": "double"}
+
 def set_elem(t, celem):
     """(DuckDB type, writer) of an element of C type `celem` in a column of SQL type `t` of
     #sig_call_set: a text through TakeText, a base value through the {Base}ToBlob of PTR_RET, each
@@ -8738,6 +8766,8 @@ def sig_call_ret(f, s, outs, cexpr=None):
         return sig_call_rows(f, s, outs) or sig_call_set(f, s, outs)
     if s.get("retSet"):
         return sig_call_set(f, s, outs)
+    if any(c.get("element") is not None for c in s.get("columns") or []):
+        return sig_call_elements(f, s, outs)
     counted = sig_call_counted(f, s, outs, cexpr or {})
     if counted:
         return counted

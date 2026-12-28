@@ -168,7 +168,6 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
-quaternion	ret:double *: pose_quaternion
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
@@ -292,4 +291,3 @@ transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_trans
 transformPipeline(geography, text, integer, boolean)	no DuckDB type: geography: geo_transform_pipeline
 unnest	ret:SpanSet **: tbigint_unnest, tbool_unnest, tcbuffer_unnest, tfloat_unnest, tgeo_unnest, th3index_unnest, tint_unnest, tjsonb_unnest, tnpoint_unnest, tpcpatch_unnest, tpcpoint_unnest, tpose_unnest, tposechain_unnest, tquadbin_unnest, trgeometry_unnest, ts2cell_unnest, ttext_unnest
 wAvg	aggregate not emitted: tnumber_wavg_transfn
-ypr	ret:double *: pose_ypr
