@@ -7522,6 +7522,846 @@ static void Gen_float_degrees_d(DataChunk &args, ExpressionState &, Vector &resu
         });
 }
 
+static void Gen_temparr_round(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v6(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v7(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v8(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v9(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v10(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v11(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v12(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v13(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v14(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v15(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v16(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v17(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v18(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), in1[i]) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temparr_round_v19(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = ListVector::GetData(args.data[0]);
+    auto &ch0 = ListVector::GetEntry(args.data[0]);
+    ch0.Flatten(ListVector::GetListSize(args.data[0]));
+    auto ch0d = FlatVector::GetData<string_t>(ch0);
+    auto &ch0v = FlatVector::Validity(ch0);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        const list_entry_t le0 = in0[i];
+        vector<Temporal *> v0;
+        v0.reserve(le0.length + 1);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToTemporal(ch0d[le0.offset + j]));
+        }
+        const int cnt = (int) v0.size();
+        Temporal ** r = cnt > 0 ? temparr_round((const Temporal **) v0.data(), (int) v0.size(), 0) : NULL;
+        for (auto *e : v0) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            if (r[j]) FlatVector::GetData<string_t>(ent)[off + j] = TemporalToBlob(ent, r[j]);
+            else FlatVector::SetNull(ent, off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_temporal_occurrence_origins(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -8916,6 +9756,26 @@ void RegisterGenerated_meos_temporal_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("shiftValue", {TemporalTypes::tbigint(), LogicalType::BIGINT}, TemporalTypes::tbigint(), Gen_tbigint_shift_value));
     RegisterMeosFunction(loader, ScalarFunction("degrees", {LogicalType::DOUBLE, LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_float_degrees));
     RegisterMeosFunction(loader, ScalarFunction("degrees", {LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_float_degrees_d));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(CbufferTypes::tcbuffer()), LogicalType::INTEGER}, LogicalType::LIST(CbufferTypes::tcbuffer()), Gen_temparr_round));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(CbufferTypes::tcbuffer())}, LogicalType::LIST(CbufferTypes::tcbuffer()), Gen_temparr_round_v1));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TGeometryTypes::tgeometry()), LogicalType::INTEGER}, LogicalType::LIST(TGeometryTypes::tgeometry()), Gen_temparr_round_v2));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TGeometryTypes::tgeometry())}, LogicalType::LIST(TGeometryTypes::tgeometry()), Gen_temparr_round_v3));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TGeographyTypes::tgeography()), LogicalType::INTEGER}, LogicalType::LIST(TGeographyTypes::tgeography()), Gen_temparr_round_v4));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TGeographyTypes::tgeography())}, LogicalType::LIST(TGeographyTypes::tgeography()), Gen_temparr_round_v5));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TgeompointType::tgeompoint()), LogicalType::INTEGER}, LogicalType::LIST(TgeompointType::tgeompoint()), Gen_temparr_round_v6));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TgeompointType::tgeompoint())}, LogicalType::LIST(TgeompointType::tgeompoint()), Gen_temparr_round_v7));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TgeogpointType::tgeogpoint()), LogicalType::INTEGER}, LogicalType::LIST(TgeogpointType::tgeogpoint()), Gen_temparr_round_v8));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TgeogpointType::tgeogpoint())}, LogicalType::LIST(TgeogpointType::tgeogpoint()), Gen_temparr_round_v9));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(NpointTypes::tnpoint()), LogicalType::INTEGER}, LogicalType::LIST(NpointTypes::tnpoint()), Gen_temparr_round_v10));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(NpointTypes::tnpoint())}, LogicalType::LIST(NpointTypes::tnpoint()), Gen_temparr_round_v11));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(PoseTypes::tpose()), LogicalType::INTEGER}, LogicalType::LIST(PoseTypes::tpose()), Gen_temparr_round_v12));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(PoseTypes::tpose())}, LogicalType::LIST(PoseTypes::tpose()), Gen_temparr_round_v13));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(PosechainTypes::tposechain()), LogicalType::INTEGER}, LogicalType::LIST(PosechainTypes::tposechain()), Gen_temparr_round_v14));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(PosechainTypes::tposechain())}, LogicalType::LIST(PosechainTypes::tposechain()), Gen_temparr_round_v15));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TrgeometryTypes::trgeometry()), LogicalType::INTEGER}, LogicalType::LIST(TrgeometryTypes::trgeometry()), Gen_temparr_round_v16));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TrgeometryTypes::trgeometry())}, LogicalType::LIST(TrgeometryTypes::trgeometry()), Gen_temparr_round_v17));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TemporalTypes::tfloat()), LogicalType::INTEGER}, LogicalType::LIST(TemporalTypes::tfloat()), Gen_temparr_round_v18));
+    RegisterMeosFunction(loader, ScalarFunction("round", {LogicalType::LIST(TemporalTypes::tfloat())}, LogicalType::LIST(TemporalTypes::tfloat()), Gen_temparr_round_v19));
     RegisterMeosFunction(loader, ScalarFunction("occurrenceOrigins", {CbufferTypes::tcbuffer(), LogicalType::TIMESTAMP_TZ, SetTypes::tstzset(), SpanTypes::tstzspan()}, SetTypes::tstzset(), Gen_temporal_occurrence_origins));
     RegisterMeosFunction(loader, ScalarFunction("occurrenceOrigins", {TGeometryTypes::tgeometry(), LogicalType::TIMESTAMP_TZ, SetTypes::tstzset(), SpanTypes::tstzspan()}, SetTypes::tstzset(), Gen_temporal_occurrence_origins_v1));
     RegisterMeosFunction(loader, ScalarFunction("occurrenceOrigins", {TGeographyTypes::tgeography(), LogicalType::TIMESTAMP_TZ, SetTypes::tstzset(), SpanTypes::tstzspan()}, SetTypes::tstzset(), Gen_temporal_occurrence_origins_v2));
