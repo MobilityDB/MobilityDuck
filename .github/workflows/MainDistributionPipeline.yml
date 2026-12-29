@@ -68,7 +68,9 @@ jobs:
     # upstream; the fork is where it runs until it is taken. On the MinGW job the fork
     # also takes the R the runner image carries: the build compiles with the Rtools
     # toolchain and never runs R, so R devel is not downloaded.
-    uses: estebanzimanyi/extension-ci-tools/.github/workflows/_extension_distribution.yml@v1.5.6-node24
+    # The macOS and Windows jobs start beside the Linux one, as none of them reads what
+    # another produces, so a run lasts as long as its longest job.
+    uses: estebanzimanyi/extension-ci-tools/.github/workflows/_extension_distribution.yml@v1.5.6-node24.1
     with:
       duckdb_version: ${{ matrix.duckdb }}
       extension_name: mobilityduck
@@ -119,6 +121,15 @@ jobs:
       # other event keeps the full matrix, so a push to main and a release
       # still build every target.
       reduced_ci_mode: ${{ github.event_name == 'pull_request' && 'enabled' || 'disabled' }}
+
+      # A cache is readable from the ref that saved it and from the refs that branch off it:
+      # an entry saved on `main` serves every pull request, and one saved on a pull request
+      # serves that pull request alone. A pull request would save about 2.4 GB of the 10 GB
+      # the repository has, so a few of them evict the entries of `main` and every job then
+      # compiles its dependencies and DuckDB from source, which takes the Windows one from
+      # 18 minutes to more than an hour. A pull request therefore reads the entries of `main`
+      # and saves none.
+      save_cache: ${{ github.event_name != 'pull_request' }}
 
   # A hand-written binding declares its result type twice — in the registration
   # DuckDB reads and in the executor template that writes the result vector —
@@ -297,7 +308,7 @@ jobs:
       fail-fast: false
       matrix:
         duckdb: ${{ fromJSON(needs.versions.outputs.supported) }}
-    uses: estebanzimanyi/extension-ci-tools/.github/workflows/_extension_deploy.yml@v1.5.6-node24
+    uses: estebanzimanyi/extension-ci-tools/.github/workflows/_extension_deploy.yml@v1.5.6-node24.1
     secrets: inherit
     with:
       duckdb_version: ${{ matrix.duckdb }}
