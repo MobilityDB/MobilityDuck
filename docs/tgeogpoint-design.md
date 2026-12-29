@@ -114,7 +114,6 @@ FROM read_parquet('ais.parquet');
 
 ## Future Path
 
-When the DuckDB geography extension matures (joins core, aligns on spheroidal model,
-stable API), add an **additive overload** `TGEOGPOINT(GEOGRAPHY, TIMESTAMPTZ)` that
-converts the S2 representation to WGS-84 lon/lat and creates the MEOS geodetic instant.
-The `GEOMETRY`-input overload stays; the new overload is additive, not breaking.
+When MobilityDuck is built for a version of DuckDB that has the `GEOGRAPHY` type, the
+generator maps the geography of the catalog to it, and `tgeogpoint` takes and answers a
+`GEOGRAPHY`, as [`doc/geography-boundary.md`](../doc/geography-boundary.md) states.
