@@ -7360,6 +7360,316 @@ static void Gen_tstzspan_bins_border_inc_torigin(DataChunk &args, ExpressionStat
     }
 }
 
+static void Gen_bigintspan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int64_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int64_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        int cnt = 0;
+        Span * r = bigintspan_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_bigintspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int64_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int64_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        int cnt = 0;
+        Span * r = bigintspanset_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_datespan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<date_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        int cnt = 0;
+        Span * r = datespan_bins(p0, MeosIntervalArg(in1[i]), ToMeosDate(in2[i]), true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_datespanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<date_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        int cnt = 0;
+        Span * r = datespanset_bins(p0, MeosIntervalArg(in1[i]), ToMeosDate(in2[i]), true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_floatspan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        int cnt = 0;
+        Span * r = floatspan_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_floatspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        int cnt = 0;
+        Span * r = floatspanset_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intspan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        int cnt = 0;
+        Span * r = intspan_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_intspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<int32_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        int cnt = 0;
+        Span * r = intspanset_bins(p0, in1[i], in2[i], true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        int cnt = 0;
+        Span * r = tstzspan_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        int cnt = 0;
+        Span * r = tstzspanset_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, true, &cnt);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_bigintspanset_bins(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &in_vec = args.data[0];
@@ -9590,6 +9900,16 @@ void RegisterGenerated_meos_setspan_bin(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_border_inc_torigin));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_border_inc_torigin));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::bigintspan(), LogicalType::BIGINT, LogicalType::BIGINT}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspan_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::bigintspanset(), LogicalType::BIGINT, LogicalType::BIGINT}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspanset_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::datespan(), LogicalType::INTERVAL, LogicalType::DATE}, LogicalType::LIST(SpanTypes::datespan()), Gen_datespan_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::datespanset(), LogicalType::INTERVAL, LogicalType::DATE}, LogicalType::LIST(SpanTypes::datespan()), Gen_datespanset_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::floatspan(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::LIST(SpanTypes::floatspan()), Gen_floatspan_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::floatspanset(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::LIST(SpanTypes::floatspan()), Gen_floatspanset_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::intspan(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspan_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::intspanset(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspanset_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_s0));
 }
 
 void RegisterGenerated_meos_temporal_bbox_topo(ExtensionLoader &loader) {
