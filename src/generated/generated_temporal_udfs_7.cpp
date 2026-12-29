@@ -2756,6 +2756,35 @@ static void Gen_tpcbox_to_stbox(DataChunk &args, ExpressionState &, Vector &resu
 }
 
 
+// ===== @ingroup meos_pointcloud_ever =====
+static void Gen_eintersects_tpcpoint_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : tspatial_srid(p0));
+        if (MEOS_FLAGS_GET_GEODETIC(p0->flags)) {
+            GSERIALIZED *geog1 = geom_to_geog(p1);
+            meos_free(p1);
+            p1 = geog1;
+        }
+        bool r = eintersects_tpcpoint_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_pose_base_inout =====
 static void Gen_pose_from_wkb(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -3748,6 +3777,10 @@ void RegisterGenerated_meos_pointcloud_box_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tpcbox", {TPcpointTypes::tpcpoint()}, TpcboxType::tpcbox(), Gen_tpointcloud_to_tpcbox));
     RegisterMeosFunction(loader, ScalarFunction("tpcbox", {TPcpatchTypes::tpcpatch()}, TpcboxType::tpcbox(), Gen_tpointcloud_to_tpcbox_v1));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {TpcboxType::tpcbox()}, StboxType::stbox(), Gen_tpcbox_to_stbox));
+}
+
+void RegisterGenerated_meos_pointcloud_ever(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("eIntersects", {TPcpointTypes::tpcpoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_eintersects_tpcpoint_geo));
 }
 
 void RegisterGenerated_meos_pose_base_inout(ExtensionLoader &loader) {

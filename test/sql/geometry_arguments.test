@@ -1,0 +1,499 @@
+# name: test/sql/geometry_arguments.test
+# description: The calls taking a geometry beside a set, a box, a temporal value, a circular buffer,
+#              a pose or a pose chain, on either side, and those over geometries alone: MobilityDB's
+#              regression answers, then the SRID and the coordinates a geometry is read in.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone='UTC';
+
+# ── MobilityDB's regression answers ──────────────────────────────────────────
+
+query I
+SELECT asText(round(cbuffer(geometry 'Linestring(0 0, 10 0)'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT asText(round(cbuffer(geometry 'Linestring(0 0, 10 0, 5 5)'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT asText(round(cbuffer(geometry 'Polygon((0 0, 10 0, 10 10, 0 10, 0 0))'), 6));
+----
+Cbuffer(POINT(5 5),7.071068)
+
+query I
+SELECT asText(round(cbuffer(geometry 'Multipoint(0 0, 10 0, 5 5)'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT asText(round(cbuffer(geometry 'Multipoint(0 0, 5 0, 10 0)'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT asText(round(cbuffer(geometry 'Multilinestring((0 0, 5 0),(5 5, 10 0))'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT asText(round(cbuffer(geometry 'GeometryCollection(Point(0 0),Linestring(5 0, 10 0))'), 6));
+----
+Cbuffer(POINT(5 0),5)
+
+query I
+SELECT round(distance(geometry 'Point(1 0)', cbuffer 'Cbuffer(Point(4 0),0.5)'), 6);
+----
+2.5
+
+query I
+SELECT round(distance(cbuffer 'Cbuffer(Point(4 0),0.5)', geometry 'Point(1 0)'), 6);
+----
+2.5
+
+query I
+SELECT distance(geometry 'Point(1 0)', NULL::cbuffer);
+----
+NULL
+
+query I
+SELECT distance(NULL::cbuffer, geometry 'Point(1 0)');
+----
+NULL
+
+query I
+SELECT distance(cbuffer 'Cbuffer(Point(-1e308 0),1.5e308)', geometry 'Point(1e308 0)');
+----
+5e+307
+
+query I
+SELECT distance(cbuffer 'Cbuffer(Point(0 0),1)', geometry 'Point empty');
+----
+NULL
+
+query I
+SELECT distance(geometry 'Point empty', cbuffer 'Cbuffer(Point(0 0),1)');
+----
+NULL
+
+query I
+SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,1 0,2 0)');
+----
+true
+
+query I
+SELECT geoEquals(geometry 'Linestring(0 0,2 0)', geometry 'Linestring(0 0,3 0)');
+----
+false
+
+query I
+SELECT memSize(geometry 'Point(1 2)');
+----
+32
+
+query I
+SELECT round(azimuth(geometry 'Point(0 0)', geometry 'Point(1 1)'), 6);
+----
+0.785398
+
+query I
+SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+----
+false
+
+query I
+SELECT asText(setMinus(geometry 'Point(1 1)', geomset '{"Point(2 2)"}'));
+----
+{"POINT(1 1)"}
+
+query I
+SELECT asText(setIntersection(geometry 'Point(1 1)', geomset '{"Point(1 1)", "Point(2 2)"}'));
+----
+{"POINT(1 1)"}
+
+query I
+SELECT asText(setIntersection(geomset '{"Point(1 1)", "Point(2 2)"}', geometry 'Point(1 1)'));
+----
+{"POINT(1 1)"}
+
+query I
+SELECT round(setDistance(geomset '{"Point(4 5)", "Point(10 10)"}', geometry 'Point(1 1)'), 6);
+----
+5.0
+
+query I
+SELECT length(geometry 'Linestring(0 0,3 4)');
+----
+5.0
+
+query I
+SELECT length(geometry 'Point(1 1)');
+----
+0.0
+
+query I
+SELECT setDistance(geomset '{"Point(0 0)"}', geometry 'Point(3 4)');
+----
+5.0
+
+query I
+SELECT nearestApproachDistance(stbox 'STBOX X((1,1),(2,2))', geometry 'Point empty');
+----
+NULL
+
+query I
+SELECT asText(nearestApproachInstant(geometry 'Point(2 0)', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'));
+----
+PoseChain(Pose(POINT(2 0),0))@2001-01-03 00:00:00+00
+
+query I
+SELECT asText(nearestApproachInstant(tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]', geometry 'Point(2 0)'));
+----
+PoseChain(Pose(POINT(2 0),0))@2001-01-03 00:00:00+00
+
+query I
+SELECT asText(nearestApproachInstant(tposechain '[PoseChain(Pose(Point(0 0),0), Pose(Point(1 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0), Pose(Point(1 0),0))@2001-01-05]', geometry 'Point(3 0)'));
+----
+PoseChain(Pose(POINT(0 0),0),Pose(POINT(1 0),0))@2001-01-01 00:00:00+00
+
+query I
+SELECT round(distance(geometry 'Point(1 0)', pose 'Pose(Point(4 0),0)'), 6);
+----
+3.0
+
+query I
+SELECT round(distance(pose 'Pose(Point(4 0),0)', geometry 'Point(1 0)'), 6);
+----
+3.0
+
+query I
+SELECT distance(pose 'Pose(Point(0 0),0)', geometry 'Point empty');
+----
+NULL
+
+query I
+SELECT distance(geometry 'Point empty', pose 'Pose(Point(0 0),0)');
+----
+NULL
+
+query I
+SELECT round(distance(geometry 'Point(1 0)', posechain 'PoseChain(Pose(Point(4 0),0))'), 6);
+----
+3.0
+
+query I
+SELECT round(distance(posechain 'PoseChain(Pose(Point(4 0),0))', geometry 'Point(1 0)'), 6);
+----
+3.0
+
+query I
+SELECT round(nearestApproachDistance(geometry 'Point(2 0)', tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]'), 6);
+----
+0.0
+
+query I
+SELECT round(nearestApproachDistance(tposechain '[PoseChain(Pose(Point(0 0),0))@2001-01-01, PoseChain(Pose(Point(4 0),0))@2001-01-05]', geometry 'Point(2 0)'), 6);
+----
+0.0
+
+query I
+SELECT round(distance(posechain 'PoseChain(Pose(Point(1 0),0), Pose(Point(1 0),0))', geometry 'Point(5 0)'), 6);
+----
+3.0
+
+query I
+SELECT distance(posechain 'PoseChain(Pose(Point(0 0),0))', geometry 'Point empty');
+----
+NULL
+
+query I
+SELECT distance(geometry 'Point empty', posechain 'PoseChain(Pose(Point(0 0),0))');
+----
+NULL
+
+query I
+SELECT nearestApproachDistance(geometry 'Point empty', tposechain '[PoseChain(Pose(Point(1 1),0))@2001-01-01, PoseChain(Pose(Point(2 2),0))@2001-01-02]');
+----
+NULL
+
+query I
+SELECT nearestApproachDistance(tposechain '[PoseChain(Pose(Point(1 1),0))@2001-01-01, PoseChain(Pose(Point(2 2),0))@2001-01-02]', geometry 'Point empty');
+----
+NULL
+
+query I
+SELECT asText(cbuffer('Point(1 1)', 0.5));
+----
+Cbuffer(POINT(1 1),0.5)
+
+query I
+SELECT round(geometry 'Point(1 0)' <-> cbuffer 'Cbuffer(Point(4 0),0.5)', 6);
+----
+2.5
+
+query I
+SELECT round(cbuffer 'Cbuffer(Point(4 0),0.5)' <-> geometry 'Point(1 0)', 6);
+----
+2.5
+
+query I
+SELECT round(geometry 'Point empty' <-> cbuffer 'Cbuffer(Point(4 0),0.5)', 6);
+----
+NULL
+
+query I
+SELECT distance(NULL::geometry, cbuffer 'Cbuffer(Point(4 0),0.5)');
+----
+NULL
+
+query I
+SELECT distance(cbuffer 'Cbuffer(Point(4 0),0.5)', NULL::geometry);
+----
+NULL
+
+query I
+SELECT round(setDistance(geomset '{"Point(4 5)", "Point(10 10)"}', geometry 'Point(1 1)')::numeric, 6);
+----
+5.000
+
+query I
+SELECT round((stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])' |=| geometry 'Point empty'), 6);
+----
+NULL
+
+query I
+SELECT round((stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])' |=| geometry 'Point(0 0)'), 6);
+----
+1.414214
+
+query I
+SELECT asText(pose('Point(1 1)', 0.5));
+----
+Pose(POINT(1 1),0.5)
+
+query I
+SELECT asText(pose('Point(1 1)', -1.5));
+----
+Pose(POINT(1 1),-1.5)
+
+query I
+SELECT pose('Linestring(1 1,2 2)',1.5);
+----
+POSE (0101000000000000000000F03F000000000000F03F, 1.5)
+
+query I
+SELECT pose('Point(1 1)',-1.5);
+----
+POSE (0101000000000000000000F03F000000000000F03F, -1.5)
+
+query I
+SELECT round(geometry 'Point(1 0)' <-> pose 'Pose(Point(4 0),0)', 6);
+----
+3.0
+
+query I
+SELECT round(pose 'Pose(Point(4 0),0)' <-> geometry 'Point(1 0)', 6);
+----
+3.0
+
+query I
+SELECT round(geometry 'Point empty' <-> pose 'Pose(Point(4 0),0)', 6);
+----
+NULL
+
+query I
+SELECT round(pose 'Pose(Point(4 0),0)' <-> geometry 'Point empty', 6);
+----
+NULL
+
+query I
+SELECT NULL::geometry <-> pose 'Pose(Point(4 0),0)';
+----
+NULL
+
+query I
+SELECT round(geometry 'Point(1 0)' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
+----
+3.0
+
+query I
+SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> geometry 'Point(1 0)', 6);
+----
+3.0
+
+query I
+SELECT round(geometry 'Point empty' <-> posechain 'PoseChain(Pose(Point(4 0),0))', 6);
+----
+NULL
+
+query I
+SELECT round(posechain 'PoseChain(Pose(Point(4 0),0))' <-> geometry 'Point empty', 6);
+----
+NULL
+
+query I
+SELECT NULL::geometry <-> posechain 'PoseChain(Pose(Point(4 0),0))';
+----
+NULL
+
+# ── the SRID of a geometry is the one of the other value of the call ─────────
+
+query I
+SELECT distance(pose 'SRID=3812;Pose(Point(0 0),0)', geometry 'Point(3 4)');
+----
+5.0
+
+query I
+SELECT distance(geometry 'Point(3 4)', pose 'SRID=3812;Pose(Point(0 0),0)');
+----
+5.0
+
+query I
+SELECT distance(geometry 'Point(3 4)', cbuffer 'SRID=3812;Cbuffer(Point(0 0),1)');
+----
+4.0
+
+query I
+SELECT distance(geometry 'Point(3 4)', posechain 'SRID=3812;PoseChain(Pose(Point(0 0),0))');
+----
+5.0
+
+query I
+SELECT setDistance(geomset 'SRID=3812;{"Point(0 0)"}', geometry 'Point(3 4)');
+----
+5.0
+
+query I
+SELECT setContains(geomset 'SRID=3812;{"Point(3 4)"}', geometry 'Point(3 4)') AND setContained(geometry 'Point(3 4)', geomset 'SRID=3812;{"Point(3 4)"}');
+----
+true
+
+query I
+SELECT numValues(setUnion(geometry 'Point(3 4)', geomset 'SRID=3812;{"Point(0 0)"}'));
+----
+2
+
+query I
+SELECT SRID(setUnion(geometry 'Point(3 4)', geomset 'SRID=3812;{"Point(0 0)"}'));
+----
+3812
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=3812;STBOX X((0,0),(3,0))', geometry 'Point(3 4)');
+----
+4.0
+
+# a geometry whose type states another SRID is refused, one stating the same is read
+
+query I
+SELECT distance(pose 'SRID=3812;Pose(Point(0 0),0)', 'Point(3 4)'::GEOMETRY('EPSG:3812'));
+----
+5.0
+
+statement error
+SELECT distance(pose 'SRID=3812;Pose(Point(0 0),0)', 'Point(3 4)'::GEOMETRY('EPSG:4326'));
+----
+Operation on mixed SRID
+
+statement error
+SELECT distance('Point(3 4)'::GEOMETRY('EPSG:4326'), cbuffer 'SRID=3812;Cbuffer(Point(0 0),1)');
+----
+Operation on mixed SRID
+
+statement error
+SELECT setUnion(geomset 'SRID=3812;{"Point(0 0)"}', 'Point(3 4)'::GEOMETRY('EPSG:4326'));
+----
+Operation on mixed SRID
+
+# ── geometries alone ────────────────────────────────────────────────────────
+
+query I
+SELECT asEWKT(pose('Point(3 4)'::GEOMETRY('EPSG:3812'), 0.5));
+----
+SRID=3812;Pose(POINT(3 4),0.5)
+
+query I
+SELECT asEWKT(pose(geometry 'Point(3 4)', 0.5));
+----
+Pose(POINT(3 4),0.5)
+
+query I
+SELECT asEWKT(cbuffer('Point(3 4)'::GEOMETRY('EPSG:3812'), 0.5));
+----
+SRID=3812;Cbuffer(POINT(3 4),0.5)
+
+query I
+SELECT geoEquals(geometry 'Point(3 4)', 'Point(3 4)'::GEOMETRY('EPSG:3812'));
+----
+true
+
+statement error
+SELECT geoEquals('Point(3 4)'::GEOMETRY('EPSG:3812'), 'Point(3 4)'::GEOMETRY('EPSG:4326'));
+----
+mixed SRID
+
+query I
+SELECT [length(geometry 'Linestring(0 0,3 4)'), area(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))'), perimeter(geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))')];
+----
+[5.0, 4.0, 8.0]
+
+query I
+SELECT [isEmpty(geometry 'Point empty'), isEmpty(geometry 'Point(1 1)')];
+----
+[true, false]
+
+query I
+SELECT orderingEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+----
+false
+
+query I
+SELECT geoEquals(geometry 'Linestring(0 0,1 1)', geometry 'Linestring(1 1,0 0)');
+----
+true
+
+# ── beside a geodetic value the geometry is a geography ─────────────────────
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', geometry 'Point(0 1)') BETWEEN 110574 AND 110575;
+----
+true
+
+# ── NULL and empty ──────────────────────────────────────────────────────────
+
+query I
+SELECT distance(NULL::GEOMETRY, pose 'Pose(Point(0 0),0)');
+----
+NULL
+
+query I
+SELECT distance(geometry 'Point empty', cbuffer 'Cbuffer(Point(0 0),1)');
+----
+NULL
+
+# ── a network point or segment is read in the SRID of the network ───────────
+
+query II
+SELECT round(npoint(geometry 'Point(69.790369 81.452098)', 0.001), 4), round(npoint('Point(69.790369 81.452098)'::GEOMETRY('EPSG:5676'), 0.001), 4);
+----
+NPoint(1,0.2)	NPoint(1,0.2)
+
+query II
+SELECT npoint(geometry 'Point(1000 1000)', 0.001), nsegment(geometry 'Linestring(1000 1000,1001 1001)');
+----
+NULL	NULL
+
+statement error
+SELECT npoint('Point(69.790369 81.452098)'::GEOMETRY('EPSG:4326'), 0.001);
+----
+Operation on mixed SRID
+
+statement error
+SELECT nsegment('Linestring(0 0,1 1)'::GEOMETRY('EPSG:4326'));
+----
+Operation on mixed SRID

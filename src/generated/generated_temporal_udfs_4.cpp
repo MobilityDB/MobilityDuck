@@ -2399,6 +2399,29 @@ static void Gen_distance_geoset_geoset_v1(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_distance_set_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : spatialset_srid(p0));
+        double r = distance_set_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_h3_comp_temp =====
 static void Gen_teq_h3index_th3index(DataChunk &args, ExpressionState &, Vector &result) {
@@ -9563,6 +9586,8 @@ void RegisterGenerated_meos_geo_set_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpatialSetType::geomset(), SpatialSetType::geomset()}, LogicalType::DOUBLE, Gen_distance_geoset_geoset));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SpatialSetType::geogset(), SpatialSetType::geogset()}, LogicalType::DOUBLE, Gen_distance_geoset_geoset_v1));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpatialSetType::geogset(), SpatialSetType::geogset()}, LogicalType::DOUBLE, Gen_distance_geoset_geoset_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_set_geo));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_set_geo));
 }
 
 void RegisterGenerated_meos_h3_comp_temp(ExtensionLoader &loader) {

@@ -44,15 +44,10 @@ aTouches(tgeogpoint, geography)	no DuckDB type: geography: atouches_tpoint_geo
 applyPose(geometry, pose)	arg:GSERIALIZED *: pose_apply_geo
 area(geography)	no DuckDB type: geography: geo_area
 area(geography, boolean)	no DuckDB type: geography: geo_area
-area(geometry)	arg:GSERIALIZED *: geo_area
 asBinary(geography)	no DuckDB type: geography: geo_as_wkb
 asBinary(geography, text)	no DuckDB type: geography: geo_as_wkb
-asBinary(geometry)	ret:uint8_t *: geo_as_wkb
-asBinary(geometry, text)	ret:uint8_t *: geo_as_wkb
 asEWKB(geography)	no DuckDB type: geography: geo_as_ewkb
 asEWKB(geography, text)	no DuckDB type: geography: geo_as_ewkb
-asEWKB(geometry)	ret:uint8_t *: geo_as_ewkb
-asEWKB(geometry, text)	ret:uint8_t *: geo_as_ewkb
 asEWKT(geography)	no DuckDB type: geography: geo_as_ewkt
 asEWKT(geography, integer)	no DuckDB type: geography: geo_as_ewkt
 asEWKT(geography[])	no DuckDB type: geography[]: geoarr_as_ewkt
@@ -75,32 +70,23 @@ atRasterValue(tgeompoint, raster[], tstzspan[], floatspan, integer)	arg:Raster *
 atValue(tgeogpoint, geography(Point))	no DuckDB type: geography(Point): tgeo_at_value
 atValue(tgeography, geography)	no DuckDB type: geography: tgeo_at_value
 averageHausdorffDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_average_hausdorff_distance
-azimuth(geometry, geometry)	arg:GSERIALIZED *: geom_azimuth
 bearing(geography, geography)	no DuckDB type: geography: bearing_point_point
 bearing(geography, tgeogpoint)	no DuckDB type: geography: bearing_point_tpoint
 bearing(tgeogpoint, geography)	no DuckDB type: geography: bearing_tpoint_point
 box2d	ret:GBOX *: stbox_to_gbox
 buffer(geometry, float)	arg:GSERIALIZED *: geom_buffer
-cbuffer(geometry)	arg:GSERIALIZED *: geom_to_cbuffer
-cbuffer(geometry, double precision)	arg:GSERIALIZED *: cbuffer_make
 centroid(geography)	no DuckDB type: geography: geo_centroid
 centroid(geography, boolean)	no DuckDB type: geography: geo_centroid
 centroid(geometry)	arg:GSERIALIZED *: geo_centroid
 contains(geography, geography)	no DuckDB type: geography: geo_contains
 covers(geography, geography)	no DuckDB type: geography: geo_covers
 disjoint(geography, geography)	no DuckDB type: geography: geo_disjoint
-distance(cbuffer, geometry)	arg:GSERIALIZED *: distance_cbuffer_geo
 distance(geography, geography)	no DuckDB type: geography: geo_distance
 distance(geography, geography, boolean)	no DuckDB type: geography: geo_distance
 distance(geography, pose)	no DuckDB type: geography: distance_pose_geo
 distance(geography, posechain)	no DuckDB type: geography: distance_posechain_geo
-distance(geometry, cbuffer)	arg:GSERIALIZED *: distance_cbuffer_geo
-distance(geometry, pose)	arg:GSERIALIZED *: distance_pose_geo
-distance(geometry, posechain)	arg:GSERIALIZED *: distance_posechain_geo
 distance(pose, geography)	no DuckDB type: geography: distance_pose_geo
-distance(pose, geometry)	arg:GSERIALIZED *: distance_pose_geo
 distance(posechain, geography)	no DuckDB type: geography: distance_posechain_geo
-distance(posechain, geometry)	arg:GSERIALIZED *: distance_posechain_geo
 dwithin(geography, geography, float)	no DuckDB type: geography: geo_dwithin
 dwithin(geography, geography, float, boolean)	no DuckDB type: geography: geo_dwithin
 dynTimeWarpDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_dyn_time_warp_distance
@@ -134,7 +120,6 @@ eIntersects(geography, tgeography)	no DuckDB type: geography: eintersects_geo_tg
 eIntersects(geography, tposechain)	no DuckDB type: geography: eintersects_geo_tgeo
 eIntersects(tgeogpoint, geography)	no DuckDB type: geography: eintersects_tgeo_geo
 eIntersects(tgeography, geography)	no DuckDB type: geography: eintersects_tgeo_geo
-eIntersects(tpcpoint, geometry)	arg:GSERIALIZED *: eintersects_tpcpoint_geo
 eIntersects(tposechain, geography)	no DuckDB type: geography: eintersects_tgeo_geo
 eNotEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_ne_geo_tgeo
 eNotEqual(geography, tgeography)	no DuckDB type: geography: ever_ne_geo_tgeo
@@ -147,7 +132,6 @@ eTouches(geography, tgeogpoint)	no DuckDB type: geography: etouches_geo_tpoint
 eTouches(tgeogpoint, geography)	no DuckDB type: geography: etouches_tpoint_geo
 frechetDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_frechet_distance
 frechetDistancePath(tgeogpoint, tgeogpoint, boolean)	ret:Match *: temporal_frechet_distance_path
-geoEquals	arg:GSERIALIZED *: geo_equals
 geoPoseFrames	ret:GeoPoseFrame *: geopose_frames
 geoToS2Cell(geography, integer)	no DuckDB type: geography: geo_to_s2cell_cell
 geoToS2Set(geography, integer)	no DuckDB type: geography: geo_to_s2cell_set
@@ -177,16 +161,14 @@ getValues(geogset)	ret:GSERIALIZED **: geoset_values
 h3Split	ret:Temporal **: tgeogpoint_h3index_split, tgeompoint_h3index_split
 hausdorffDistance(tgeogpoint, tgeogpoint, boolean)	not emitted: temporal_hausdorff_distance
 intersects(geography, geography)	no DuckDB type: geography: geo_intersects
-isEmpty	arg:GSERIALIZED *: geo_is_empty
+isEmpty(geography)	no DuckDB type: geography: geo_is_empty
 jsonbFromText	not emitted: jsonb_from_text
 jsonpathFromText	not emitted: jsonpath_in
 lcssDistance(tgeogpoint, tgeogpoint, float, boolean)	not emitted: temporal_lcss_distance
 length(geography)	no DuckDB type: geography: geo_length
 length(geography, boolean)	no DuckDB type: geography: geo_length
-length(geometry)	arg:GSERIALIZED *: geo_length
 makePoint	not emitted: geompoint_make2d, geompoint_make3dz
 memSize(geography)	no DuckDB type: geography: geo_mem_size
-memSize(geometry)	arg:GSERIALIZED *: geo_mem_size
 mergeEachNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_each_n_stboxes
 mergeNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_n_stboxes
 mergeQueryStboxes(geography, stbox)	no DuckDB type: geography: geo_merge_query_stboxes
@@ -207,11 +189,8 @@ nearestApproachDistance(geography, tgeography, boolean)	no DuckDB type: geograph
 nearestApproachDistance(geography, tpose)	no DuckDB type: geography: nad_tpose_geo
 nearestApproachDistance(geography, tposechain)	no DuckDB type: geography: nad_tposechain_geo
 nearestApproachDistance(geometry, stbox)	arg:GSERIALIZED *: nad_stbox_geo
-nearestApproachDistance(geometry, tpcpoint)	arg:GSERIALIZED *: nad_tpcpoint_geo
-nearestApproachDistance(geometry, tposechain)	arg:GSERIALIZED *: nad_tposechain_geo
 nearestApproachDistance(stbox, geography)	no DuckDB type: geography: nad_stbox_geo
 nearestApproachDistance(stbox, geography, boolean)	no DuckDB type: geography: nad_stbox_geo
-nearestApproachDistance(stbox, geometry)	arg:GSERIALIZED *: nad_stbox_geo
 nearestApproachDistance(stbox, tgeogpoint)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(stbox, tgeogpoint, boolean)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(stbox, tgeography)	not emitted: nad_tgeo_stbox
@@ -226,17 +205,14 @@ nearestApproachDistance(tgeography, geography)	no DuckDB type: geography: nad_tg
 nearestApproachDistance(tgeography, geography, boolean)	no DuckDB type: geography: nad_tgeo_geo
 nearestApproachDistance(tgeography, stbox, boolean)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(tgeography, tgeography, boolean)	not emitted: nad_tgeo_tgeo
-nearestApproachDistance(tpcpoint, geometry)	arg:GSERIALIZED *: nad_tpcpoint_geo
 nearestApproachDistance(tpose, geography)	no DuckDB type: geography: nad_tpose_geo
 nearestApproachDistance(tposechain, geography)	no DuckDB type: geography: nad_tposechain_geo
-nearestApproachDistance(tposechain, geometry)	arg:GSERIALIZED *: nad_tposechain_geo
 nearestApproachInstant(geography, tgeogpoint)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(geography, tgeogpoint, boolean)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(geography, tgeography)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(geography, tgeography, boolean)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(geography, tpose)	no DuckDB type: geography: nai_tpose_geo
 nearestApproachInstant(geography, tposechain)	no DuckDB type: geography: nai_tposechain_geo
-nearestApproachInstant(geometry, tposechain)	arg:GSERIALIZED *: nai_tposechain_geo
 nearestApproachInstant(tgeogpoint, geography)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(tgeogpoint, geography, boolean)	no DuckDB type: geography: nai_tgeo_geo
 nearestApproachInstant(tgeogpoint, tgeogpoint, boolean)	not emitted: nai_tgeo_tgeo
@@ -245,16 +221,10 @@ nearestApproachInstant(tgeography, geography, boolean)	no DuckDB type: geography
 nearestApproachInstant(tgeography, tgeography, boolean)	not emitted: nai_tgeo_tgeo
 nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_geo
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
-nearestApproachInstant(tposechain, geometry)	arg:GSERIALIZED *: nai_tposechain_geo
-npoint(geometry)	arg:GSERIALIZED *: geompoint_to_npoint
-npoint(geometry, float)	arg:GSERIALIZED *: geompoint_to_npoint_tolerance
-nsegment(geometry)	arg:GSERIALIZED *: geom_to_nsegment
-orderingEquals	arg:GSERIALIZED *: geo_same
 pcpatch(integer, double precision[])	arg:double *: pcpatch_make_coords
 pcpoint	arg:double *: pcpoint_make
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
-perimeter(geometry)	arg:GSERIALIZED *: geo_perimeter
 point	not emitted: cbuffer_point, posechain_to_point
 pointCloudSchemaRegister(integer, integer, text, PCDimensionSpec[])	no DuckDB type: PCDimensionSpec[]: meos_pc_schema_register_dims
 pointN(geometry, integer)	arg:GSERIALIZED *: line_point_n
@@ -262,9 +232,6 @@ pose(double precision, double precision, double precision)	not emitted: pose_mak
 pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision)	not emitted: pose_make_3d
 pose(double precision, double precision, double precision, double precision, double precision, double precision, double precision, integer)	not emitted: pose_make_3d
 pose(double precision, double precision, double precision, integer)	not emitted: pose_make_2d
-pose(geometry, double precision)	arg:GSERIALIZED *: pose_make_point2d
-pose(geometry, double precision, double precision, double precision)	arg:GSERIALIZED *: pose_make_point3d_ypr
-pose(geometry, double precision, double precision, double precision, double precision)	arg:GSERIALIZED *: pose_make_point3d
 quadbinSplit	ret:Temporal **: tgeogpoint_quadbin_split, tgeompoint_quadbin_split
 quaternion	ret:double *: pose_quaternion
 rasterTileValue(tgeompoint, raquet[], tstzspan[])	arg:Raquet **: raster_tile_value_series
@@ -278,29 +245,20 @@ segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
 set(geography)	no DuckDB type: geography: geo_to_set
 set(geography[])	no DuckDB type: geography[]: geoset_make
 setContained(geography, geogset)	no DuckDB type: geography: contained_geo_set
-setContained(geometry, geomset)	arg:GSERIALIZED *: contained_geo_set
 setContains(geogset, geography)	no DuckDB type: geography: contains_set_geo
-setContains(geomset, geometry)	arg:GSERIALIZED *: contains_set_geo
 setDistance(geography, geogset)	no DuckDB type: geography: distance_set_geo
 setDistance(geography, geogset, boolean)	no DuckDB type: geography: distance_set_geo
 setDistance(geogset, geography)	no DuckDB type: geography: distance_set_geo
 setDistance(geogset, geography, boolean)	no DuckDB type: geography: distance_set_geo
 setDistance(geogset, geogset, boolean)	not emitted: distance_geoset_geoset
 setDistance(geometry, geomset)	arg:GSERIALIZED *: distance_set_geo
-setDistance(geomset, geometry)	arg:GSERIALIZED *: distance_set_geo
 setIntersection(geography, geogset)	no DuckDB type: geography: intersection_geo_set
 setIntersection(geogset, geography)	no DuckDB type: geography: intersection_set_geo
-setIntersection(geometry, geomset)	arg:GSERIALIZED *: intersection_geo_set
-setIntersection(geomset, geometry)	arg:GSERIALIZED *: intersection_set_geo
 setMinus(geography, geogset)	no DuckDB type: geography: minus_geo_set
 setMinus(geogset, geography)	no DuckDB type: geography: minus_set_geo
-setMinus(geometry, geomset)	arg:GSERIALIZED *: minus_geo_set
-setMinus(geomset, geometry)	arg:GSERIALIZED *: minus_set_geo
 setSRID(geography, integer)	no DuckDB type: geography: geo_set_srid
 setUnion(geography, geogset)	no DuckDB type: geography: union_geo_set
 setUnion(geogset, geography)	no DuckDB type: geography: union_set_geo
-setUnion(geometry, geomset)	arg:GSERIALIZED *: union_geo_set
-setUnion(geomset, geometry)	arg:GSERIALIZED *: union_set_geo
 setValues(raster, integer, integer, integer, float[])	arg:double *: raster_set_values
 setValues(raster, integer, integer, integer, float[], boolean[])	arg:double *: raster_set_values
 setValues(raster, integer, integer, integer, float[], boolean[], boolean)	arg:double *: raster_set_values

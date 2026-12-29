@@ -3642,6 +3642,64 @@ static void Gen_nad_tpointcloud_tpointcloud_v1(DataChunk &args, ExpressionState 
 }
 
 
+// ===== @ingroup meos_pointcloud_dist =====
+static void Gen_nad_tpcpoint_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        GSERIALIZED *p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : tspatial_srid(p0));
+        if (MEOS_FLAGS_GET_GEODETIC(p0->flags)) {
+            GSERIALIZED *geog1 = geom_to_geog(p1);
+            meos_free(p1);
+            p1 = geog1;
+        }
+        double r = nad_tpcpoint_geo(p0, p1);
+        free(p0);
+        meos_free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_nad_tpcpoint_geo_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p1 = BlobToTemporal(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : tspatial_srid(p1));
+        if (MEOS_FLAGS_GET_GEODETIC(p1->flags)) {
+            GSERIALIZED *geog0 = geom_to_geog(p0);
+            meos_free(p0);
+            p0 = geog0;
+        }
+        double r = nad_tpcpoint_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_pointcloud_schema_cache =====
 static void Gen_meos_pc_schema_srid(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -5682,6 +5740,13 @@ void RegisterGenerated_meos_pointcloud_box_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpointTypes::tpcpoint(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud_v1));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::tpcpatch()}, LogicalType::DOUBLE, Gen_nad_tpointcloud_tpointcloud_v1));
+}
+
+void RegisterGenerated_meos_pointcloud_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TPcpointTypes::tpcpoint(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_tpcpoint_geo));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {TPcpointTypes::tpcpoint(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_tpcpoint_geo));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {MobilityDuckGeometryType(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpcpoint_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {MobilityDuckGeometryType(), TPcpointTypes::tpcpoint()}, LogicalType::DOUBLE, Gen_nad_tpcpoint_geo_v1));
 }
 
 void RegisterGenerated_meos_pointcloud_schema_cache(ExtensionLoader &loader) {
