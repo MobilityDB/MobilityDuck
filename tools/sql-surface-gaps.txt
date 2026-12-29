@@ -188,15 +188,10 @@ nearestApproachDistance(geography, tgeography)	no DuckDB type: geography: nad_tg
 nearestApproachDistance(geography, tgeography, boolean)	no DuckDB type: geography: nad_tgeo_geo
 nearestApproachDistance(geography, tpose)	no DuckDB type: geography: nad_tpose_geo
 nearestApproachDistance(geography, tposechain)	no DuckDB type: geography: nad_tposechain_geo
-nearestApproachDistance(geometry, stbox)	arg:GSERIALIZED *: nad_stbox_geo
 nearestApproachDistance(stbox, geography)	no DuckDB type: geography: nad_stbox_geo
 nearestApproachDistance(stbox, geography, boolean)	no DuckDB type: geography: nad_stbox_geo
-nearestApproachDistance(stbox, tgeogpoint)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(stbox, tgeogpoint, boolean)	not emitted: nad_tgeo_stbox
-nearestApproachDistance(stbox, tgeography)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(stbox, tgeography, boolean)	not emitted: nad_tgeo_stbox
-nearestApproachDistance(stbox, tgeometry)	not emitted: nad_tgeo_stbox
-nearestApproachDistance(stbox, tgeompoint)	not emitted: nad_tgeo_stbox
 nearestApproachDistance(tgeogpoint, geography)	no DuckDB type: geography: nad_tgeo_geo
 nearestApproachDistance(tgeogpoint, geography, boolean)	no DuckDB type: geography: nad_tgeo_geo
 nearestApproachDistance(tgeogpoint, stbox, boolean)	not emitted: nad_tgeo_stbox
@@ -251,7 +246,6 @@ setDistance(geography, geogset, boolean)	no DuckDB type: geography: distance_set
 setDistance(geogset, geography)	no DuckDB type: geography: distance_set_geo
 setDistance(geogset, geography, boolean)	no DuckDB type: geography: distance_set_geo
 setDistance(geogset, geogset, boolean)	not emitted: distance_geoset_geoset
-setDistance(geometry, geomset)	arg:GSERIALIZED *: distance_set_geo
 setIntersection(geography, geogset)	no DuckDB type: geography: intersection_geo_set
 setIntersection(geogset, geography)	no DuckDB type: geography: intersection_set_geo
 setMinus(geography, geogset)	no DuckDB type: geography: minus_geo_set

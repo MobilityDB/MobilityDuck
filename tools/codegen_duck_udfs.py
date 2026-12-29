@@ -1633,6 +1633,9 @@ def project_bound_tail(f, fixed=()):
             ns["args"] = s["args"][:-1]
         else:
             return None
+        # the order of the arguments names the parameters the record keeps
+        if ns.get("sqlArgParams"):
+            ns["sqlArgParams"] = [nm for nm in ns["sqlArgParams"] if nm != last["name"]]
         newsigs.append(ns)
     if not binds or len(lits) != 1:
         return None

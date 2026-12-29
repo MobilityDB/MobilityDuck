@@ -1977,6 +1977,34 @@ static void Gen_nad_stbox_geo(DataChunk &args, ExpressionState &, Vector &result
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_nad_stbox_geo_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *p1 = BlobToStbox(in1[i]);
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : stbox_srid(p1));
+        if (MEOS_FLAGS_GET_GEODETIC(p1->flags)) {
+            GSERIALIZED *geog0 = geom_to_geog(p0);
+            meos_free(p0);
+            p0 = geog0;
+        }
+        double r = nad_stbox_geo(p1, p0);
+        meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_nad_stbox_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -2031,6 +2059,19 @@ static void Gen_nad_tgeo_stbox(DataChunk &args, ExpressionState &, Vector &resul
             STBox *bx = BlobToStbox(b);
             double r = nad_tgeo_stbox(t, bx);
             free(t); free(bx);
+            if (r < 0) { mask.SetInvalid(idx); return double(); }
+            return (double) r;
+        });
+}
+
+static void Gen_nad_tgeo_stbox_rev(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> double {
+            STBox *bx = BlobToStbox(a);
+            Temporal *t = BlobToTemporal(b);
+            double r = nad_tgeo_stbox(t, bx);
+            free(bx); free(t);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5528,6 +5569,8 @@ void RegisterGenerated_meos_geo_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("minDistance", {LogicalType::LIST(TGeographyTypes::tgeography()), LogicalType::LIST(TGeographyTypes::tgeography())}, LogicalType::DOUBLE, Gen_mindistance_tgeoarr_tgeoarr));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_stbox_geo));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_nad_stbox_geo));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {MobilityDuckGeometryType(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {MobilityDuckGeometryType(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), StboxType::stbox(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_nad_stbox_stbox));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_stbox_v1));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_stbox_stbox_v1));
@@ -5539,6 +5582,14 @@ void RegisterGenerated_meos_geo_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("|=|", {TGeometryTypes::tgeometry(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox));
     RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {TGeographyTypes::tgeography(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox));
     RegisterMeosFunction(loader, ScalarFunction("|=|", {TGeographyTypes::tgeography(), StboxType::stbox()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), TgeompointType::tgeompoint()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), TgeompointType::tgeompoint()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), TgeogpointType::tgeogpoint()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), TgeogpointType::tgeogpoint()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), TGeometryTypes::tgeometry()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), TGeometryTypes::tgeometry()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("nearestApproachDistance", {StboxType::stbox(), TGeographyTypes::tgeography()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
+    RegisterMeosFunction(loader, ScalarFunction("|=|", {StboxType::stbox(), TGeographyTypes::tgeography()}, LogicalType::DOUBLE, Gen_nad_tgeo_stbox_rev));
 }
 
 void RegisterGenerated_meos_geo_rel_ever(ExtensionLoader &loader) {

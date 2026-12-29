@@ -1,0 +1,136 @@
+# name: test/sql/distance_argument_order.test
+# description: The distance between a geometry and a set or a box, and between a box and a temporal
+#              value, with the arguments in either order: MobilityDB's regression answers, and the
+#              agreement of the two orders.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone='UTC';
+
+# ── MobilityDB's regression answers ──────────────────────────────────────────
+
+query I
+SELECT round(setDistance(geometry 'Point(1 1)', geomset '{"Point(4 5)", "Point(10 10)"}'), 6);
+----
+5.0
+
+query I
+SELECT setDistance(geometry 'Point(3 4)', geomset '{"Point(0 0)"}');
+----
+5.0
+
+query I
+SELECT round(geometry 'Point(1 1)' <-> geomset '{"Point(4 5)", "Point(10 10)"}', 6);
+----
+5.0
+
+query I
+SELECT nearestApproachDistance(geometry 'Point empty', stbox 'STBOX X((1,1),(2,2))');
+----
+NULL
+
+query I
+SELECT round(geometry 'Point(0 0)' |=| stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])', 6);
+----
+1.414214
+
+query I
+SELECT round(geometry 'Point empty' |=| stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])', 6);
+----
+NULL
+
+query I
+SELECT round(geometry 'Point Z (0 0 0)' |=| stbox 'STBOX ZT(((1,1,1),(1,1,1)),[2001-01-01,2001-01-02])', 6);
+----
+1.732051
+
+query I
+SELECT round(stbox 'STBOX XT(((2,2),(2,2)),[2001-01-01,2001-01-02])' |=| tgeompoint 'Point(1 1)@2001-01-01', 6);
+----
+1.414214
+
+query I
+SELECT round(stbox 'STBOX XT(((2,2),(2,2)),[2001-01-02,2001-01-03])' |=| tgeompoint 'Point(1 1)@2001-01-01', 6);
+----
+NULL
+
+query I
+SELECT round(stbox 'STBOX XT(((2,2),(2,2)),[2001-01-01,2001-01-02])' |=| tgeometry 'Point(1 1)@2001-01-01', 6);
+----
+1.414214
+
+query I
+SELECT round(stbox 'STBOX XT(((2,2),(2,2)),[2001-01-02,2001-01-03])' |=| tgeometry 'Point(1 1)@2001-01-01', 6);
+----
+NULL
+
+query I
+SELECT nearestApproachDistance(stbox 'STBOX XT(((1,1),(2,2)),[2001-02-01,2001-02-02])', tgeompoint '[Point(1 1)@2001-01-01, Point(2 2)@2001-01-02]');
+----
+NULL
+
+query I
+SELECT round(nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'), 3);
+----
+110574.389
+
+query I
+SELECT round(nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}'), 3);
+----
+110574.389
+
+# ── the two orders agree ────────────────────────────────────────────────────
+
+query I
+SELECT setDistance(geometry 'Point(1 1)', geomset '{"Point(4 5)", "Point(10 10)"}') = setDistance(geomset '{"Point(4 5)", "Point(10 10)"}', geometry 'Point(1 1)');
+----
+true
+
+query I
+SELECT nearestApproachDistance(geometry 'Point(0 0)', stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])') = nearestApproachDistance(stbox 'STBOX XT(((1,1),(1,1)),[2001-01-01,2001-01-02])', geometry 'Point(0 0)');
+----
+true
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]') = nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))');
+----
+true
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}') = nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))');
+----
+true
+
+query I
+SELECT nearestApproachDistance(geometry 'Point(0 1)', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))') = nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', geometry 'Point(0 1)');
+----
+true
+
+# ── SRID and NULL ───────────────────────────────────────────────────────────
+
+query I
+SELECT setDistance(geometry 'Point(3 4)', geomset 'SRID=3812;{"Point(0 0)"}');
+----
+5.0
+
+statement error
+SELECT setDistance('Point(3 4)'::GEOMETRY('EPSG:4326'), geomset 'SRID=3812;{"Point(0 0)"}');
+----
+Operation on mixed SRID
+
+statement error
+SELECT nearestApproachDistance(stbox 'SRID=3812;STBOX X((0,0),(1,1))', tgeompoint 'SRID=5676;Point(1 1)@2001-01-01');
+----
+Operation on mixed SRID
+
+query I
+SELECT setDistance(NULL::GEOMETRY, geomset '{"Point(0 0)"}');
+----
+NULL
+
+query I
+SELECT nearestApproachDistance(NULL::stbox, tgeompoint 'Point(1 1)@2001-01-01');
+----
+NULL
