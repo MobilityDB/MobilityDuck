@@ -1,0 +1,361 @@
+# name: test/sql/spheroid_argument.test
+# description: The calls over two geodetic values that state whether the distance is measured on the
+#              spheroid or on the sphere: MobilityDB's regression answers on the sphere, the call
+#              stating true answering as the call leaving the argument out, and the planar types,
+#              for which MobilityDB declares no such argument.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone='UTC';
+
+# ── the sphere: MobilityDB's regression answers ──────────────────────────────
+
+query I
+SELECT round(setDistance(geogset '{"Point(0 1)"}', geogset '{"Point(0 0)"}', false), 3);
+----
+111195.08
+
+query I
+SELECT round(nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', false), 3);
+----
+111195.08
+
+query I
+SELECT round(nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', false), 3);
+----
+111195.08
+
+query I
+SELECT round(nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
+----
+111195.08
+
+query I
+SELECT asText(nearestApproachInstant(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', false));
+----
+POINT(0 1)@2001-01-01 00:00:00+00
+
+query I
+SELECT round(nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', false), 3);
+----
+111195.08
+
+query I
+SELECT round(nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', false), 3);
+----
+111195.08
+
+query I
+SELECT round(nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', false), 3);
+----
+111195.08
+
+query I
+SELECT asText(nearestApproachInstant(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', false));
+----
+POINT(0 1)@2001-01-01 00:00:00+00
+
+query I
+SELECT round(tDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', false), 3);
+----
+[111195.08@2001-01-01 00:00:00+00, 222390.159@2001-01-02 00:00:00+00]
+
+query I
+SELECT round(tDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', false), 3);
+----
+{111195.08@2001-01-01 00:00:00+00, 222390.159@2001-01-02 00:00:00+00}
+
+query I
+SELECT round(frechetDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
+----
+111195.08
+
+query I
+SELECT round(dynTimeWarpDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
+----
+222390.159
+
+query I
+SELECT round(hausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
+----
+111195.08
+
+query I
+SELECT round(averageHausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false), 3);
+----
+55597.54
+
+query I
+SELECT lcssDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', 110800, false);
+----
+1.0
+
+# 110800 metres lie between the distance on the spheroid and the one on the sphere
+
+query I
+SELECT [eDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, true), eDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, false)];
+----
+[true, false]
+
+query I
+SELECT [aDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, true), aDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, false)];
+----
+[true, false]
+
+query I
+SELECT tDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, true) = tDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800);
+----
+true
+
+query I
+SELECT tDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, true) = tDwithin(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', 110800, false);
+----
+false
+
+query I
+SELECT [eDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, true), eDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, false)];
+----
+[true, false]
+
+query I
+SELECT [aDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, true), aDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, false)];
+----
+[true, false]
+
+query I
+SELECT tDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, true) = tDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800);
+----
+true
+
+query I
+SELECT tDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, true) = tDwithin(tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', 110800, false);
+----
+false
+
+# ── true answers as the call leaving the argument out ───────────────────────
+
+query I
+SELECT setDistance(geogset '{"Point(0 1)"}', geogset '{"Point(0 0)"}', true) = setDistance(geogset '{"Point(0 1)"}', geogset '{"Point(0 0)"}');
+----
+true
+
+query I
+SELECT nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', true) = nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]');
+----
+true
+
+query I
+SELECT nearestApproachInstant(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', true) = nearestApproachInstant(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]');
+----
+true
+
+query I
+SELECT tDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', true) = tDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]');
+----
+true
+
+query I
+SELECT nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', true) = nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}');
+----
+true
+
+query I
+SELECT nearestApproachInstant(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', true) = nearestApproachInstant(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}');
+----
+true
+
+query I
+SELECT tDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}', true) = tDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}');
+----
+true
+
+query I
+SELECT nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', true) = nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))');
+----
+true
+
+query I
+SELECT nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', true) = nearestApproachDistance(tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))');
+----
+true
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) = nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]');
+----
+true
+
+query I
+SELECT nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}', true) = nearestApproachDistance(stbox 'SRID=4326;GEODSTBOX X((0,0),(0,0))', tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}');
+----
+true
+
+query I
+SELECT frechetDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) = frechetDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]');
+----
+true
+
+query I
+SELECT dynTimeWarpDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) = dynTimeWarpDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]');
+----
+true
+
+query I
+SELECT hausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) = hausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]');
+----
+true
+
+query I
+SELECT averageHausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) = averageHausdorffDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]');
+----
+true
+
+query I
+SELECT minDistance([tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'], [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'], true) = minDistance([tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'], [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]']);
+----
+true
+
+query I
+SELECT minDistance([tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}'], [tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}'], true) = minDistance([tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}'], [tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}']);
+----
+true
+
+query I
+SELECT lcssDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', 110800, true) = lcssDistance(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', 110800);
+----
+true
+
+query I
+SELECT round(minDistance([tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'], [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'], false), 3);
+----
+111195.08
+
+query I
+SELECT round(minDistance([tgeography '{Point(0 1)@2001-01-01, Linestring(0 2,1 2)@2001-01-02}'], [tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}'], false), 3);
+----
+111195.08
+
+# the paths are table functions, whichever the form
+
+query II
+SELECT i, j FROM frechetDistancePath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false) ORDER BY i, j;
+----
+0	0
+1	1
+
+query II
+SELECT i, j FROM frechetDistancePath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) ORDER BY i, j;
+----
+0	0
+1	1
+
+query I
+SELECT (SELECT list((i, j)) FROM frechetDistancePath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true)) = (SELECT list((i, j)) FROM frechetDistancePath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'));
+----
+true
+
+statement error
+SELECT * FROM frechetDistancePath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', NULL);
+----
+non-null
+
+query II
+SELECT i, j FROM dynTimeWarpPath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', false) ORDER BY i, j;
+----
+0	0
+1	1
+
+query II
+SELECT i, j FROM dynTimeWarpPath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true) ORDER BY i, j;
+----
+0	0
+1	1
+
+query I
+SELECT (SELECT list((i, j)) FROM dynTimeWarpPath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', true)) = (SELECT list((i, j)) FROM dynTimeWarpPath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]'));
+----
+true
+
+statement error
+SELECT * FROM dynTimeWarpPath(tgeogpoint '[Point(0 0)@2001-01-01, Point(0 1)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', NULL);
+----
+non-null
+
+# ── NULL, and the types that measure on the plane ───────────────────────────
+
+query I
+SELECT nearestApproachDistance(tgeogpoint '[Point(0 1)@2001-01-01, Point(0 2)@2001-01-02]', tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', NULL);
+----
+NULL
+
+query I
+SELECT tDistance(NULL::tgeogpoint, tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', false);
+----
+NULL
+
+statement error
+SELECT tDistance(tgeompoint 'Point(0 1)@2001-01-01', tgeompoint 'Point(0 0)@2001-01-01', false);
+----
+No function matches
+
+statement error
+SELECT nearestApproachDistance(tgeometry 'Point(0 1)@2001-01-01', tgeometry 'Point(0 0)@2001-01-01', false);
+----
+No function matches
+
+# the pairs of two arrays: the first element of each list is 1 degree of latitude from the second of
+# the other, so the sphere drops the pairs the spheroid answers and keeps those of equal elements
+
+query IIII
+SELECT t, list_sort([[p.i, p.j] for p in eDwithinPairs(a, a, 110800, true)]) = [[1, 1], [1, 2], [2, 1], [2, 2]],
+  list_sort([[p.i, p.j] for p in eDwithinPairs(a, a, 110800, false)]),
+  eDwithinPairs(a, a, 110800, true) = eDwithinPairs(a, a, 110800)
+FROM (SELECT 'tgeogpoint' AS t, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a) q;
+----
+tgeogpoint	true	[[1, 1], [2, 2]]	true
+
+query IIII
+SELECT t, list_sort([[p.i, p.j] for p in aDwithinPairs(a, a, 110800, true)]) = [[1, 1], [1, 2], [2, 1], [2, 2]],
+  list_sort([[p.i, p.j] for p in aDwithinPairs(a, a, 110800, false)]),
+  aDwithinPairs(a, a, 110800, true) = aDwithinPairs(a, a, 110800)
+FROM (SELECT 'tgeogpoint' AS t, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]', tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a) q;
+----
+tgeogpoint	true	[[1, 1], [2, 2]]	true
+
+query IIII
+SELECT len(eDwithinPairs(a, a, 110800, true)), len(eDwithinPairs(a, a, 110800, false)), len(aDwithinPairs(a, a, 110800, true)), len(aDwithinPairs(a, a, 110800, false))
+FROM (SELECT [tgeography 'Point(0 0)@2001-01-01', tgeography 'Point(0 1)@2001-01-01'] AS a) q;
+----
+4	2	4	2
+
+# a NULL boolean answers NULL, beside rows that state one
+
+query III
+SELECT s, len(eDwithinPairs(a, a, 110800, s)), len(aDwithinPairs(a, a, 110800, s))
+FROM (SELECT [tgeogpoint 'Point(0 0)@2001-01-01', tgeogpoint 'Point(0 1)@2001-01-01'] AS a, UNNEST([true, NULL, false]) AS s) q
+ORDER BY s NULLS LAST;
+----
+false	2	2
+true	4	4
+NULL	NULL	NULL
+
+statement error
+SELECT eDwithinPairs([tgeompoint 'Point(0 0)@2001-01-01'], [tgeompoint 'Point(0 0)@2001-01-01'], 1, false);
+----
+No function matches
+
+# the regression answers of MobilityDB (071_tpoint_setset, 071_tgeo_setset): the pair (1, 1) on the
+# spheroid, no pair on the sphere
+
+query IIII
+SELECT [[p.i, p.j] for p in eDwithinPairs(a, b, 110800)], len(eDwithinPairs(a, b, 110800, false)), [[p.i, p.j] for p in aDwithinPairs(a, b, 110800)], len(aDwithinPairs(a, b, 110800, false))
+FROM (SELECT [tgeogpoint '[Point(0 1)@2001-01-01, Point(0 1)@2001-01-02]'] AS a, [tgeogpoint '[Point(0 0)@2001-01-01, Point(0 0)@2001-01-02]'] AS b) q;
+----
+[[1, 1]]	0	[[1, 1]]	0
+
+query IIII
+SELECT [[p.i, p.j] for p in eDwithinPairs(a, b, 110800)], len(eDwithinPairs(a, b, 110800, false)), [[p.i, p.j] for p in aDwithinPairs(a, b, 110800)], len(aDwithinPairs(a, b, 110800, false))
+FROM (SELECT [tgeography '{Point(0 1)@2001-01-01, Point(0 1)@2001-01-02}'] AS a, [tgeography '{Point(0 0)@2001-01-01, Point(0 0)@2001-01-02}'] AS b) q;
+----
+[[1, 1]]	0	[[1, 1]]	0

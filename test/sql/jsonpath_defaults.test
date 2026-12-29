@@ -104,3 +104,25 @@ statement error
 SELECT tjsonbPathExists(tjsonb '[{"a": 1}@2001-01-01]', jsonpath 'strict $.b');
 ----
 JSON object does not contain key "b"
+
+# ── a jsonpath from its text ────────────────────────────────────────────────
+
+query I
+SELECT asText(jsonpathFromText('$.a[*] ? (@ > 2)')) = asText(jsonpath '$.a[*] ? (@ > 2)');
+----
+true
+
+query I
+SELECT asText(jsonpathFromText('lax $.a.**{1 to last}'));
+----
+$."a".**{1 to last}
+
+query I
+SELECT jsonpathFromText(NULL) IS NULL;
+----
+true
+
+statement error
+SELECT jsonpathFromText('$.a ? (');
+----
+syntax error at end of jsonpath input

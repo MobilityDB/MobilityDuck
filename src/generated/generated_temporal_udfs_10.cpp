@@ -514,6 +514,54 @@ inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
 }
+inline double temporal_dyn_time_warp_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, p2);
+}
+inline Match * temporal_dyn_time_warp_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_dyn_time_warp_path(p0, p1, p2, p3);
+}
+inline double temporal_frechet_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_frechet_distance(p0, p1, p2);
+}
+inline Match * temporal_frechet_distance_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_frechet_distance_path(p0, p1, p2, p3);
+}
+inline double temporal_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_average_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_average_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_lcss_distance_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::temporal_lcss_distance(p0, p1, p2, p3);
+}
+inline double geo_area_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_area(p0, p1);
+}
+inline GSERIALIZED * geo_centroid_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_centroid(p0, p1);
+}
+inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_length(p0, p1);
+}
+inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_perimeter(p0, p1);
+}
+inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::geo_dwithin(p0, p1, p2, p3);
+}
+inline double geo_distance_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_distance(p0, p1, p2);
+}
+inline GSERIALIZED * geo_shortestline_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_shortestline(p0, p1, p2);
+}
+inline double distance_geoset_geoset_full(const Set * p0, const Set * p1, bool p2) {
+    return ::distance_geoset_geoset(p0, p1, p2);
+}
+inline double distance_set_geo_full(const Set * p0, const GSERIALIZED * p1, bool p2) {
+    return ::distance_set_geo(p0, p1, p2);
+}
 inline Temporal * tgeo_centroid_full(const Temporal * p0, bool p1) {
     return ::tgeo_centroid(p0, p1);
 }
@@ -528,6 +576,84 @@ inline double tpoint_length_full(const Temporal * p0, bool p1) {
 }
 inline Temporal * tpoint_speed_full(const Temporal * p0, bool p1) {
     return ::tpoint_speed(p0, p1);
+}
+inline int adwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int * edwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::edwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline int * adwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::adwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline Temporal * tdistance_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::tdistance_tgeo_geo(p0, p1, p2);
+}
+inline Temporal * tdistance_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::tdistance_tgeo_tgeo(p0, p1, p2);
+}
+inline double nad_stbox_geo_full(const STBox * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_stbox_geo(p0, p1, p2);
+}
+inline double nad_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_tgeo_geo(p0, p1, p2);
+}
+inline double nad_tgeo_stbox_full(const Temporal * p0, const STBox * p1, bool p2) {
+    return ::nad_tgeo_stbox(p0, p1, p2);
+}
+inline double nad_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nad_tgeo_tgeo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nai_tgeo_geo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nai_tgeo_tgeo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::shortestline_tgeo_geo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::shortestline_tgeo_tgeo(p0, p1, p2);
+}
+inline double mindistance_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, bool p4) {
+    return ::mindistance_tgeoarr_tgeoarr(p0, p1, p2, p3, p4);
+}
+inline TSequence * tpointseq_cumulative_length_full(const TSequence * p0, double p1, bool p2) {
+    return ::tpointseq_cumulative_length(p0, p1, p2);
+}
+inline double tpointseq_length_full(const TSequence * p0, bool p1) {
+    return ::tpointseq_length(p0, p1);
+}
+inline TSequenceSet * tpointseqset_cumulative_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_cumulative_length(p0, p1);
+}
+inline double tpointseqset_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_length(p0, p1);
 }
 inline char * set_out_maxdd(const Set * p0) {
     return SizedCall(::set_out, p0, 15);
@@ -3791,6 +3917,44 @@ static void Gen_pcpatch_to_set(DataChunk &args, ExpressionState &, Vector &resul
 
 
 // ===== @ingroup meos_pose_base_conversion =====
+static void Gen_pose_to_point(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        GSERIALIZED *r = pose_to_point(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_pose_to_point_v1(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Pose *p0 = BlobToPose(in0[i]);
+        GSERIALIZED *r = pose_to_point(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_pose_to_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -9225,6 +9389,8 @@ void RegisterGenerated_meos_pointcloud_set_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pose_base_conversion(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {PoseTypes::pose()}, MobilityDuckGeometryType(), Gen_pose_to_point));
+    RegisterMeosFunction(loader, ScalarFunction("point", {PoseTypes::pose()}, MobilityDuckGeometryType(), Gen_pose_to_point_v1));
     RegisterMeosFunction(loader, ScalarFunction("stbox", {PoseTypes::pose()}, StboxType::stbox(), Gen_pose_to_stbox));
 }
 

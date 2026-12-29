@@ -1,0 +1,53 @@
+# name: test/sql/same_alignment_agg.test
+# description: Whether the rasters of a column lie on one grid, with MobilityDB's regression
+#              answers.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+CREATE TABLE tiles(k INTEGER, r raster);
+
+statement ok
+INSERT INTO tiles VALUES (1, makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (1, makeEmptyRaster(3, 3, 1.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)),
+  (2, makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (2, makeEmptyRaster(3, 3, 1.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (2, makeEmptyRaster(3, 3, 0.5, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)),
+  (3, makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (3, NULL), (3, makeEmptyRaster(3, 3, 1.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)),
+  (4, NULL), (4, NULL);
+
+# aligned tiles, a tile half a pixel off, a NULL tile skipped, and none but NULL tiles
+query II
+SELECT k, sameAlignmentAgg(r) FROM tiles GROUP BY k ORDER BY k;
+----
+1	true
+2	false
+3	true
+4	NULL
+
+# over no raster the answer is NULL
+query I
+SELECT sameAlignmentAgg(r) IS NULL FROM tiles WHERE k > 4;
+----
+true
+
+# the states of several threads are combined
+query II
+SELECT sameAlignmentAgg(makeEmptyRaster(3, 3, i::DOUBLE, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)),
+  sameAlignmentAgg(makeEmptyRaster(3, 3, CASE WHEN i = 150000 THEN 0.5 ELSE i END, 3.0, 1.0, -1.0, 0.0, 0.0, 4326))
+FROM range(200000) t(i);
+----
+true	false
+
+# as a window, its state read more than once
+query I
+SELECT sameAlignmentAgg(r) OVER (ORDER BY i ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
+FROM (VALUES (1, makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (2, makeEmptyRaster(3, 3, 1.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (3, makeEmptyRaster(3, 3, 0.5, 3.0, 1.0, -1.0, 0.0, 0.0, 4326))) t(i, r) ORDER BY i;
+----
+true
+true
+false
+
+# rasters in two reference systems are refused
+statement error
+SELECT sameAlignmentAgg(r) FROM (VALUES (makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 4326)), (makeEmptyRaster(3, 3, 0.0, 3.0, 1.0, -1.0, 0.0, 0.0, 3857))) t(r);
+----
+SRID

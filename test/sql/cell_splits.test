@@ -1,0 +1,116 @@
+# name: test/sql/cell_splits.test
+# description: A trip split by the cells of a grid (h3Split, quadbinSplit, s2Split), with
+#              MobilityDB's regression answers.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+CREATE TABLE trip AS SELECT tgeompoint 'SRID=4326;[Point(-135 -10)@2001-01-01, Point(-45 10)@2001-01-03]' AS tp;
+
+# ── h3Split ─────────────────────────────────────────────────────────────────
+
+# each fragment is the trip over the periods its cell is held, every cell is one of the cover,
+# and the fragments merge into the trip
+query IIII
+SELECT count(*), count(*) FILTER (WHERE s.tpoint <> atTime(tp, getTime(s.tpoint))),
+  set(list(s.cell)) = getValues(th3index(any_value(tp), 3)),
+  mergeAgg(s.tpoint ORDER BY startTimestamp(s.tpoint)) = any_value(tp)
+FROM trip, h3Split(tp, 3) s;
+----
+113	0	true	true
+
+query II
+SELECT typeof(cell), typeof(tpoint) FROM trip, h3Split(tp, 3) LIMIT 1;
+----
+h3index	tgeompoint
+
+# a geodetic trip follows its great circles, a planar one the straight line
+query II
+SELECT (SELECT count(*) FROM h3Split(tgeogpoint '[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2)),
+  (SELECT count(*) FROM h3Split(tgeompoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2));
+----
+14	16
+
+# a NULL trip has no row
+query I
+SELECT count(*) FROM (SELECT NULL::tgeompoint AS tp) t, h3Split(tp, 3);
+----
+0
+
+# ── s2Split ─────────────────────────────────────────────────────────────────
+
+# each fragment is the trip over the periods its cell is held, every cell is one of the cover,
+# and the fragments merge into the trip
+query IIII
+SELECT count(*), count(*) FILTER (WHERE s.tpoint <> atTime(tp, getTime(s.tpoint))),
+  set(list(s.cell)) = getValues(ts2cell(any_value(tp), 3)),
+  mergeAgg(s.tpoint ORDER BY startTimestamp(s.tpoint)) = any_value(tp)
+FROM trip, s2Split(tp, 3) s;
+----
+12	0	true	true
+
+query II
+SELECT typeof(cell), typeof(tpoint) FROM trip, s2Split(tp, 3) LIMIT 1;
+----
+s2cell	tgeompoint
+
+# a geodetic trip follows its great circles, a planar one the straight line
+query II
+SELECT (SELECT count(*) FROM s2Split(tgeogpoint '[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2)),
+  (SELECT count(*) FROM s2Split(tgeompoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2));
+----
+3	3
+
+# a NULL trip has no row
+query I
+SELECT count(*) FROM (SELECT NULL::tgeompoint AS tp) t, s2Split(tp, 3);
+----
+0
+
+# ── quadbinSplit ────────────────────────────────────────────────────────────
+
+# each fragment is the trip over the periods its cell is held, every cell is one of the cover,
+# and the fragments merge into the trip
+query IIII
+SELECT count(*), count(*) FILTER (WHERE s.tpoint <> atTime(tp, getTime(s.tpoint))),
+  set(list(s.cell)) = getValues(tquadbin(any_value(tp), 2)),
+  mergeAgg(s.tpoint ORDER BY startTimestamp(s.tpoint)) = any_value(tp)
+FROM trip, quadbinSplit(tp, 2) s;
+----
+3	0	true	true
+
+query II
+SELECT typeof(cell), typeof(tpoint) FROM trip, quadbinSplit(tp, 2) LIMIT 1;
+----
+quadbin	tgeompoint
+
+# a geodetic trip follows its great circles, a planar one the straight line
+query II
+SELECT (SELECT count(*) FROM quadbinSplit(tgeogpoint '[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2)),
+  (SELECT count(*) FROM quadbinSplit(tgeompoint 'SRID=4326;[Point(-170 65)@2001-01-01, Point(-100 65)@2001-01-02]', 2));
+----
+2	1
+
+# a NULL trip has no row
+query I
+SELECT count(*) FROM (SELECT NULL::tgeompoint AS tp) t, quadbinSplit(tp, 2);
+----
+0
+
+# ── the cell entered at the last instant ─────────────────────────────────────
+
+# the trip ends on the corner of four cells: the cell the grid assigns the corner to is stated
+# for that instant unless the border is left out
+query II
+SELECT b, count(*) FROM (VALUES (true), (false)) t(b),
+  s2Split(tgeogpoint 'SRID=4326;[Point(-135 -10)@2001-01-01, Point(-90 0)@2001-01-02]', 3, b)
+GROUP BY b ORDER BY b DESC;
+----
+true	6
+false	5
+
+query I
+SELECT count(*) FROM quadbinSplit(tgeompoint 'SRID=4326;[Point(-45 -33.3)@2001-01-01, Point(0 0)@2001-01-03]', 2);
+----
+2

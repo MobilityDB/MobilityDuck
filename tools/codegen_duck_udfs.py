@@ -1655,21 +1655,24 @@ def project_bound_tail(f, fixed=()):
 PROJECTED_TAIL = {}
 
 def keep_declared_tail(f):
-    """[record] for the longer call of a function #project_bound_tail shortened, when its group is
-    retired: the catalog's own record, its signatures those declaring the projected parameter
-    (with a default) stripped of the default, named `<fn>_full` and forwarded to the MEOS function
-    as #project_signature_forms forwards a form; [] otherwise."""
+    """[record] for the longer call of a function #project_bound_tail shortened: the catalog's own
+    record, its signatures those declaring the projected parameter (with a default) stripped of
+    the default, named `<fn>_full` and forwarded to the MEOS function as #project_signature_forms
+    forwards a form; [] otherwise. The binary shape registers the one of a spatial accessor and
+    #shape_tgeoarr the one of a *Pairs function, over the types its signatures declare; any other
+    is `asDeclared`, placed by #shape_sig_call alone, since the shapes over two temporal values
+    register a type of the family the longer call does not declare."""
     orig = PROJECTED_TAIL.get(f["name"])
-    # the spatial accessors, whose longer call the binary shape registers as declared; the
-    # similarity distances and the array relationships keep their shorter call alone, their
-    # shapes registering a signature of their own
-    if orig is None or not retired(orig) or orig.get("group") != "meos_geo_accessor":
+    if orig is None:
         return []
+    accessor = retired(orig) and orig.get("group") == "meos_geo_accessor"
     sigs = [{k: v for k, v in s.items() if k != "argDefaults"}
             for s in orig.get("sqlSignatures") or [] if s.get("argDefaults")]
     if not sigs:
         return []
     g = dict(orig, name=orig["name"] + "_full", sqlSignatures=sigs)
+    pairs = shape_tgeoarr(g)
+    g["asDeclared"] = not accessor and not (pairs and pairs[0] == "pairs")
     decl = ", ".join("%s p%d" % (re.sub(r"\bInterval\b", "MeosInterval", p["cType"]), i)
                      for i, p in enumerate(orig["params"]))
     call = ", ".join("p%d" % i for i in range(len(orig["params"])))
@@ -3454,6 +3457,9 @@ def shape_path(f):
     lf = ar.get("lengthFrom") or {}
     if lf.get("kind") != "param" or not lf.get("name"): return None
     ins = [p for p in f["params"] if p.get("name") != lf["name"]]   # drop the count out-param
+    # the longer call of #keep_declared_tail states a boolean after the two temporal values
+    if f.get("asDeclared") and len(ins) == 3 and norm(ins[2]["canonical"]) == "bool":
+        ins = ins[:2]
     if len(ins) != 2: return None
     if not all(base(p["canonical"]) == "Temporal" and norm(p["canonical"]).endswith("*") for p in ins):
         return None
@@ -3463,8 +3469,14 @@ def shape_path(f):
 def emit_path_table(f):
     """DuckDB TABLE function for a catalog array-return-struct fn (the canonical SETOF surface,
     e.g. frechetDistancePath -> RETURNS SETOF warp). Mirrors the hand SimilarityPath bind/init/exec;
-    return schema + per-row marshalling are field-driven from the catalog struct (warp/Match)."""
+    return schema + per-row marshalling are field-driven from the catalog struct (warp/Match).
+    The longer call of #keep_declared_tail reads its boolean after the two temporal values."""
     name = f["name"]; sqlfn = f["sqlfn"]
+    flag = bool(f.get("asDeclared"))
+    nargs = 3 if flag else 2
+    nulls = " || ".join("input.inputs[%d].IsNull()" % k for k in range(nargs))
+    expects = ("two non-null temporal arguments and a non-null boolean" if flag else
+               "two non-null temporal arguments")
     rb = base(f["returnType"]["canonical"]); flds = STRUCTS[rb]["fields"]
     state_cols = "".join(f"    std::vector<{path_field(rb, fl)[1]}> col{i};\n"
                          for i, fl in enumerate(flds))
@@ -3477,16 +3489,17 @@ def emit_path_table(f):
                         for i, fl in enumerate(flds))
     out_fill  = "".join(f"        out{i}[k] = state.col{i}[state.idx + k];\n" for i in range(len(flds)))
     return (
-f"struct PathBind_{name} : public TableFunctionData {{ string_t a, b; }};\n"
+f"struct PathBind_{name} : public TableFunctionData {{ string_t a, b;{' bool c;' if flag else ''} }};\n"
 f"struct PathState_{name} : public GlobalTableFunctionState {{\n"
 f"    idx_t idx = 0;\n{state_cols}}};\n"
 f"static unique_ptr<FunctionData> PathBindFn_{name}(ClientContext &, TableFunctionBindInput &input,\n"
 f"        vector<LogicalType> &return_types, vector<string> &names) {{\n"
-f"    if (input.inputs.size() != 2 || input.inputs[0].IsNull() || input.inputs[1].IsNull())\n"
-f"        throw BinderException(\"{sqlfn}: expects two non-null temporal arguments\");\n"
+f"    if (input.inputs.size() != {nargs} || {nulls})\n"
+f"        throw BinderException(\"{sqlfn}: expects {expects}\");\n"
 f"    auto bind = make_uniq<PathBind_{name}>();\n"
 f"    bind->a = StringValue::Get(input.inputs[0]);\n"
 f"    bind->b = StringValue::Get(input.inputs[1]);\n"
+f"{'    bind->c = BooleanValue::Get(input.inputs[2]);' + chr(10) if flag else ''}"
 f"    return_types = {{{ret_types}}};\n"
 f"    names = {{{names_list}}};\n"
 f"    return std::move(bind);\n}}\n"
@@ -3497,7 +3510,7 @@ f"    auto state = make_uniq<PathState_{name}>();\n"
 f"    Temporal *t1 = BlobToTemporal(bind.a);\n"
 f"    Temporal *t2 = BlobToTemporal(bind.b);\n"
 f"    int count = 0;\n"
-f"    {rb} *path = {name}(t1, t2, &count);\n"
+f"    {rb} *path = {name}(t1, t2, {'bind.c, ' if flag else ''}&count);\n"
 f"    free(t1); free(t2);\n"
 f"    if (path) {{\n{reserve}"
 f"        for (int k = 0; k < count; k++) {{\n{fill}        }}\n"
@@ -4360,7 +4373,8 @@ SPLIT_BODIES = {}  # split_body_key -> the name of the body emitted for it
 # The C element of a bin array -> (the C++ type of its column's vector, the conversion of `x`, None
 # for a by-value element stored as #shape_unnest stores one)
 SPLIT_BIN = {"TimestampTz": ("timestamp_tz_t", "TakeTimestamp(x)"), "int32_t": ("int32_t", None),
-             "int64_t": ("int64_t", None), "double": ("double", None)}
+             "int64_t": ("int64_t", None), "double": ("double", None),
+             "uint64_t": ("uint64_t", None)}
 
 
 def _split_arg(p, sqlt):
@@ -4391,7 +4405,8 @@ def _split_bin(f, oname, col):
     if elem == "GSERIALIZED *" and col["type"] in ("geometry", "geography"):
         return ("MobilityDuckGeometryType()", elem,
                 f"FlatVector::GetData<string_t>(v)[i] = GSerializedToGeometry(x, arena, v); {RELEASE}(x);", True)
-    dt = SQL_BASE_TO_DUCK.get(col["type"])
+    # a cell of a grid (h3index, quadbin, s2cell) is a base type of its own, as a cast names it
+    dt = SQL_BASE_TO_DUCK.get(col["type"]) or CAST_TYPE.get(col["type"])
     if elem in SPLIT_BIN and dt:
         cpp, conv = SPLIT_BIN[elem]
         return (dt, re.sub(r"^struct\s+", "", spelt(p["canonical"]))[:-2].strip(),
@@ -5212,6 +5227,11 @@ f"            if (!ok) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
 f"            return ({ecpp}) v;\n"
 f"        }});\n}}\n")
 
+def pairs_spheroid(f):
+    """Whether a *Pairs record of #shape_tgeoarr takes the boolean stating the spheroid: the longer
+    call #keep_declared_tail keeps does, the one #project_bound_tail shortened does not."""
+    return any(p["name"] == "spheroid" for p in f["params"])
+
 def emit_pairs_scalar(f, has_dist, has_periods):
     """DuckDB scalar over two LIST(temporal-blob) args (+ optional double dist) -> a
     LIST(STRUCT(i INTEGER, j INTEGER[, periods TSTZSPANSET])) (the NxN *Pairs SRFs). The MEOS kernel
@@ -5220,7 +5240,8 @@ def emit_pairs_scalar(f, has_dist, has_periods):
     UNNEST expands to rows. Mirrors emit_array's Reserve/SetListSize LIST-build over a STRUCT child.
     An index is the kernel's plus the `offset` the catalog states on its column, read from the
     signatures' `columns` as #sig_call_rows reads its own: the position of the element in its list.
-    A NULL distance answers NULL, as a NULL list does."""
+    A NULL distance answers NULL, as a NULL list does. The call stating whether the distance is
+    measured on the spheroid takes that boolean after the distance (#keep_declared_tail)."""
     name = f["name"]
     offsets = {tuple(c.get("offset", 0) for c in s["columns"] if c["name"] in ("i", "j"))
                for s in f["sqlSignatures"]}
@@ -5232,6 +5253,12 @@ def emit_pairs_scalar(f, has_dist, has_periods):
                  "    auto &dv = FlatVector::Validity(args.data[2]);\n") if has_dist else ""
     dist_null = " || !dv.RowIsValid(r)" if has_dist else ""
     dist_arg  = "dd[r], " if has_dist else ""
+    if pairs_spheroid(f):
+        dist_flat += ("    args.data[3].Flatten(row_count);\n"
+                      "    auto sd = FlatVector::GetData<bool>(args.data[3]);\n"
+                      "    auto &sv0 = FlatVector::Validity(args.data[3]);\n")
+        dist_null += " || !sv0.RowIsValid(r)"
+        dist_arg += "sd[r], "
     per_decl  = "        SpanSet **periods = nullptr;\n" if has_periods else ""
     per_arg   = ", &periods" if has_periods else ""
     per_field = "            auto &pv = *sf[2];\n" if has_periods else ""
@@ -6644,6 +6671,9 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   # the tiles of a box as (index, tile) rows (#shape_box_tiles), the boxes of a
                   # spatial value and the tile of a point (#shape_box_scalars)
                   "meos_geo_bbox_split", "meos_rgeo_tile",
+                  # a trip split by the cells of a grid (#shape_split): h3Split, quadbinSplit and
+                  # s2Split
+                  "meos_h3_latlng", "meos_quadbin_conversion", "meos_s2cell_conversion",
                   # the set and span transformations: shiftScale and the duration forms of shift,
                   # scale, expand and tprecision reach #shape_nary_scalars' container arm
                   "meos_setspan_transf",
@@ -6674,9 +6704,10 @@ RETIRED_GROUPS = {# The restrictions of the temporal values, the temporal points
                   "meos_geo_base_inout",
                   # the version of the MEOS the binding links (meos_version, meos_full_version)
                   "meos_misc",
-                  # the accessors of the circular buffers, poses, pose chains, point clouds and H3
-                  # and S2 cells
-                  "meos_cbuffer_accessor", "meos_pose_accessor", "meos_posechain_accessor",
+                  # the accessors of the circular buffers, network points, poses, pose chains, point
+                  # clouds and H3 and S2 cells
+                  "meos_cbuffer_accessor", "meos_npoint_accessor",
+                  "meos_pose_accessor", "meos_posechain_accessor",
                   "meos_pointcloud_accessor", "meos_h3_accessor", "meos_s2cell_accessor",
                   # the accessors of the sets of those families: startValue, endValue and valueN
                   # (#shape_set's u_baseval, #shape_cont_outparam's base value out-parameter)
@@ -6940,6 +6971,47 @@ def registered_signatures(text):
             out[m.group(1).lower()].add(tuple(t if a == "type" else a for a in args))
     return out
 
+def registered_aggregates(text):
+    """{lowered name: {tuple of argument accessors}} of the aggregates the C++ `text` registers, as
+    #gen_aggregates writes a set and the functions added to it."""
+    out, name = defaultdict(set), None
+    for m in re.finditer(r'AggregateFunctionSet set\("([^"]+)"\)|'
+                         r'set\.AddFunction\(MeosAggregate<\w+>::Function\(\{(.*?)\}, ', text):
+        if m.group(1):
+            name = m.group(1).lower()
+        else:
+            out[name].add(tuple(a.strip() for a in m.group(2).split(",")))
+    return out
+
+def aggregate_gaps(d, text, unreached):
+    """{call: reason} of the catalog's aggregates no registration of `text` answers, each read
+    under the name DuckDB calls it by (`altSqlName` where it has one). A scalar function holding
+    the aggregate's name answers none of them. A name in `unreached` is listed whole."""
+    regs, gaps = registered_aggregates(text), {}
+    for a in d.get("aggregates") or []:
+        sql = a.get("args") or []
+        accs = tuple(AGG_SQL_TYPE.get(t) or signature_type(t) for t in sql)
+        if a["sqlName"] in unreached or accs in regs.get((a.get("altSqlName") or a["sqlName"]).lower(), ()):
+            continue
+        untyped = sorted({t for t, acc in zip(sql, accs) if acc is None})
+        why = "no DuckDB type: " + ", ".join(untyped) if untyped else "aggregate not emitted"
+        gaps["%s(%s)" % (a["sqlName"], ", ".join(sql))] = "%s: %s" % (why, a["transition"]["meos"])
+    return gaps
+
+def argument_type(f, s, k):
+    """The accessor a registration states for argument `k` of signature `s` of `f`: that of the
+    rows its `inputShape` lays out (#sig_call_block, #sig_call_struct_rows), that of the structure
+    its SQL type stands for (#struct_row), else the one of its SQL type (#signature_type)."""
+    t = s["args"][k]
+    layout = (s.get("inputShape") or {}).get(str(k))
+    if layout:
+        byname = {p["name"]: p for p in f.get("params") or []}
+        rows = sig_call_block(byname, layout, t, k) or sig_call_struct_rows(byname, layout, t, k)
+        if rows:
+            return rows["dt"]
+    row = struct_row(t)
+    return row[1] if row else signature_type(t)
+
 def signature_gaps(d, text, reached):
     """{call: reason} of the calls of the functions #check_sql_gaps reads that no registration of
     `text` answers though one reaches the name: each SQL signature, and each shorter call its
@@ -6963,7 +7035,7 @@ def signature_gaps(d, text, reached):
                 omitted += 1
             for k in range(len(s["args"]) - omitted, len(s["args"]) + 1):
                 sql = s["args"][:k]
-                accs = tuple(signature_type(a) for a in sql)
+                accs = tuple(argument_type(f, s, j) for j in range(k))
                 if any(accs in r for r in forms):
                     continue
                 untyped = sorted({a for a, acc in zip(sql, accs) if acc is None})
@@ -6980,8 +7052,9 @@ def check_sql_gaps(d, src_dir, rebaseline):
     names a registration never carries: a backing-only tag, a type support function
     (#type_support_name), and an aggregate's transition, combine, final, serialize and
     deserialize functions, the plumbing of the aggregate, which is reached under the aggregate's
-    own `sqlName` instead. Under a name a registration reaches, a call none answers is a gap of
-    its own (#signature_gaps). The registrations are read off the sources under `src_dir` that the
+    own `sqlName` instead. A name is reached under the one DuckDB calls it by (`altSqlName`) too.
+    Under a name a registration reaches, a call none answers is a gap of its own (#signature_gaps,
+    #aggregate_gaps). The registrations are read off the sources under `src_dir` that the
     build compiles, generated and hand-written alike (#_REGISTRATION)."""
     roles = ("transition", "combine", "final", "serialize", "deserialize")
     plumbing = {a[r]["sqlName"] for a in d.get("aggregates", []) for r in roles if a.get(r)}
@@ -7002,9 +7075,17 @@ def check_sql_gaps(d, src_dir, rebaseline):
                     texts.append(fh.read())
                 reached.update(_REGISTRATION.findall(texts[-1]))
     aggs = {a["sqlName"]: a for a in d.get("aggregates", [])}
+    # The names DuckDB calls a function or an aggregate by in place of the one MobilityDB gives it
+    # (temporalUnnest for unnest, wAvgAgg for wAvg)
+    alts = defaultdict(set)
+    for nm, fs in names.items():
+        alts[nm] = {s["altSqlName"] for f in fs for s in f.get("sqlSignatures") or []
+                    if s.get("altSqlName")}
+        if nm in aggs and aggs[nm].get("altSqlName"):
+            alts[nm].add(aggs[nm]["altSqlName"])
     gaps = {}
     for nm, fs in sorted(names.items()):
-        if nm in reached:
+        if nm in reached or alts[nm] & reached:
             continue
         if not fs:
             gaps[nm] = "aggregate not emitted: " + aggs[nm]["transition"]["meos"]
@@ -7012,6 +7093,7 @@ def check_sql_gaps(d, src_dir, rebaseline):
         why = sorted({supported(f) or "not emitted" for f in fs})
         gaps[nm] = ", ".join(why) + ": " + ", ".join(sorted(f["name"] for f in fs))
     unreached = len(gaps)
+    gaps.update(aggregate_gaps(d, "\n".join(texts), set(gaps)))
     gaps.update(signature_gaps(d, "\n".join(texts), reached))
     if rebaseline:
         with open(SQL_GAPS, "w") as fh:
@@ -8176,11 +8258,11 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                         post=["for (auto *e : v%%d) %s(e);" % release_of(read) % k],
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
-        # a list of boxes handed over as the C array of their values (stboxarr_round), each
-        # element the bytes of one box as StboxToBlob writes them, the NULL elements left out as
+        # a list of boxes or spans handed over as the C array of their values (stboxarr_round, the
+        # periods of raster_value_series), each element the bytes StboxToBlob or SpanToBlob writes, the NULL elements left out as
         # the list of base values above leaves them out
         bacc = SQL_CONTAINER_ACC.get(t[:-2]) if t.endswith("[]") else None
-        if "*" not in elem and eb in BOX_BYVAL and bacc:
+        if "*" not in elem and (eb in BOX_BYVAL or eb == "Span") and bacc:
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s> v%d;" % (eb, k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
@@ -8195,11 +8277,12 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of numbers or booleans, the SQL type of its elements the one BOUND_TAIL_SQL
-        # names for the C element; a NULL element raises PostgreSQL's message for it, as
+        # names for the C element or another name of it (double precision[] of pcpoint); a NULL element raises PostgreSQL's message for it, as
         # deconstruct_array raises it where datumarr_extract asks no NULL flags, and as
         # #emit_value_array_make raises it
         if (eb in SCALAR_ARG and "*" not in elem and t.endswith("[]")
-                and BOUND_TAIL_SQL.get(eb) == t[:-2]):
+                and eb in BOUND_TAIL_SQL
+                and signature_type(BOUND_TAIL_SQL[eb]) == signature_type(t[:-2])):
             dt, cpp, _ = SCALAR_ARG[eb]
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s> v%d;" % (cpp, k),
@@ -8307,6 +8390,10 @@ def sig_call_literal(p, raw):
     if b in CELL_UINT and "*" not in n:
         lit = str(raw).strip()
         return None if lit.upper() == "NULL" else "static_cast<uint64_t>(%s)" % lit
+    # an unsigned number, passed as the argument of its type is (pcid of tpcbox_make, DEFAULT 0)
+    if b == "uint32_t" and "*" not in n:
+        lit = str(raw).strip()
+        return "static_cast<uint32_t>(%s)" % lit if lit.isdigit() else None
     # a text MEOS reads (handle_null of jsonbSetLax, DEFAULT 'use_json_null'), a NULL one the null
     # pointer Tjsonb_set_common passes for tjsonbSet
     if b == "text" and n.count("*") == 1 and "const" in p["canonical"]:
@@ -8437,6 +8524,34 @@ def sig_call_rows(f, s, outs):
                "if (r) %s" % release])
     return ("LogicalType::LIST(LogicalType::STRUCT({%s}))" % ", ".join(members), "list_entry_t",
             ["int cnt = 0;", "%s *r = CALL;" % rb], rwrite, {lf: "&cnt"})
+
+def sig_call_elements(f, s, outs):
+    """(DuckDB type, C++ type of the result vector, the call and result lines, out-parameter
+    expressions) for a signature answering one row whose `columns` read the elements of the C array
+    the function returns (`element`), its length written through the out-parameter
+    `arrayReturn.lengthFrom` names: the STRUCT of its columns, as MobilityDB declares quaternion as
+    the row (W, X, Y, Z) and ypr as (yaw, pitch, roll). A NULL array is a NULL row. None when a
+    column names no element or a type no column reader takes."""
+    ar = (f.get("shape") or {}).get("arrayReturn") or {}
+    lf = (ar.get("lengthFrom") or {}).get("name")
+    cols = s.get("columns") or []
+    elem = norm((ar.get("element") or {}).get("canonical") or "")
+    if not lf or not cols or [p["name"] for p in outs] != [lf] or elem not in ELEMENT_C:
+        return None
+    if any(c.get("from") != "return" or c.get("element") is None
+           or ROW_COLUMN.get(c.get("type"), (None, None))[1] != ELEMENT_C[elem] for c in cols):
+        return None
+    dt = "LogicalType::STRUCT({%s})" % ", ".join(
+        '{"%s", LogicalType(%s)}' % (c["name"], ROW_COLUMN[c["type"]][0]) for c in cols)
+    return (dt, None, ["int cnt = 0;", "%s *r = CALL;" % elem],
+            ["auto &cols = StructVector::GetEntries(result);",
+             "if (!r || cnt < %d) { %s(r); FlatVector::SetNull(result, i, true); continue; }"
+             % (1 + max(c["element"] for c in cols), RELEASE)] +
+            ["FlatVector::GetData<%s>(*cols[%d])[i] = r[%d];" % (ELEMENT_C[elem], j, c["element"])
+             for j, c in enumerate(cols)] + [f"{RELEASE}(r);"], {lf: "&cnt"})
+
+# The C element of an array #sig_call_elements reads -> the C++ type of the column holding it
+ELEMENT_C = {"double": "double"}
 
 def set_elem(t, celem):
     """(DuckDB type, writer) of an element of C type `celem` in a column of SQL type `t` of
@@ -8703,6 +8818,8 @@ def sig_call_ret(f, s, outs, cexpr=None):
         return sig_call_rows(f, s, outs) or sig_call_set(f, s, outs)
     if s.get("retSet"):
         return sig_call_set(f, s, outs)
+    if any(c.get("element") is not None for c in s.get("columns") or []):
+        return sig_call_elements(f, s, outs)
     counted = sig_call_counted(f, s, outs, cexpr or {})
     if counted:
         return counted
@@ -8768,11 +8885,16 @@ def sig_call_ret(f, s, outs, cexpr=None):
                     ["if (!r) { %s }" % null, "out[i] = TemporalToBlob(result, r);"], {})
         if rb in PTR_RET and rb not in TEMPORAL_PTR_RET:
             acc = (BASE_LOGICAL.get(sqlr) or SQL_BASE_TO_DUCK.get(sqlr) or SET_SIG_ACC.get(sqlr)
-                   or SPANSET_TYPES.get(sqlr))
+                   or SPANSET_TYPES.get(sqlr) or SIGNATURE_TYPE.get(sqlr))
             if not acc or (rb in BASEVAL_PTR_RET and PTR_RET[rb][0] != acc):
                 return None
             return (acc, "string_t", ["%s *r = CALL;" % rb],
                     ["if (!r) { %s }" % null, "out[i] = %s;" % (PTR_RET[rb][1] % "r")], {})
+        # a geometry MEOS answers, freed once written
+        if rb == "GSERIALIZED" and sqlr == "geometry":
+            return ("MobilityDuckGeometryType()", "string_t", ["GSERIALIZED *r = CALL;"],
+                    ["if (!r) { %s }" % null, "out[i] = GSerializedToGeometry(r, state, result);",
+                     f"{RELEASE}(r);"], {})
         # the distance between two times (distance_tstzspan_temporal)
         if rb == "Interval" and sqlr == "interval":
             return ("LogicalType::INTERVAL", "interval_t", ["MeosInterval *r = CALL;"],
@@ -8847,8 +8969,9 @@ def shape_sig_call(f):
         if s.get("retSet") and s.get("altSqlName"):
             continue
         # the C parameters in order, but for those the signature binds to a literal (tz of
-        # tjsonbPathExists and tjsonbPathExistsTz, one C function under two SQL names)
-        sbound = s.get("boundArgs") or {}
+        # tjsonbPathExists and tjsonbPathExistsTz, one C function under two SQL names) or the
+        # function binds for every signature (geodetic of pose_make_2d)
+        sbound = {**(shape.get("boundArgs") or {}), **(s.get("boundArgs") or {})}
         # A wrapper may read an argument declared DEFAULT NULL as two C parameters, its value and
         # a flag stating whether it is given: the flag takes `presentBinds` when the argument is
         # given and `nullDefaultBinds` when it is NULL or left out, as JMEOS reads them
@@ -8876,7 +8999,7 @@ def shape_sig_call(f):
                     or p["name"] in shaped
                     or (p["name"] in lenof and lenof[p["name"]] in order)):
                 continue
-            lit = (s.get("boundArgs") or {}).get(p["name"])
+            lit = sbound.get(p["name"])
             lit = sig_call_literal(p, lit) if lit is not None else None
             if lit is None:
                 bound = None        # a parameter no argument fills and no literal binds
@@ -9016,8 +9139,36 @@ def shape_sig_call(f):
         ret = sig_call_ret(f, s, outs, {cn: e for a in args for cn, e in a["cexpr"].items()})
         if ret is None:
             continue
+        paired = sig_call_paired(f, order, args, arrays)
+        if paired:
+            args[0] = dict(args[0], pre=paired + args[0]["pre"])
         plans.append((s, order, args, bound, nb, ret))
     return plans or None
+
+def sig_call_paired(f, order, args, arrays):
+    """The lines a call reading two arrays of one length opens with (the rasters of a series and
+    their periods, raster_value_series): the elements are paired by position, so a NULL element
+    raises PostgreSQL's message for it, rather than being left out, and two lengths that differ
+    are refused, as MobilityDB's raster_series_spans refuses them. They precede every argument
+    read, so nothing is held when one raises."""
+    pairs, L = defaultdict(list), []
+    for k, nm in enumerate(order):
+        if args[k]["kind"] == "list" and nm in arrays:
+            pairs[arrays[nm]["lengthFrom"]["name"]].append(k)
+    for ks in pairs.values():
+        if len(ks) < 2:
+            continue
+        for k in ks:
+            L += ["for (idx_t j = 0; j < in%d[i].length; j++)" % k,
+                  "    if (!ch%dv.RowIsValid(in%d[i].offset + j))" % (k, k),
+                  "        throw InvalidInputException(\"null array element not allowed in "
+                  "this context\");"]
+        for k in ks[1:]:
+            L += ["if (in%d[i].length != in%d[i].length)" % (ks[0], k),
+                  "    throw InvalidInputException(\"%s: the arrays %s and %s state one element "
+                  "each per position: %%d and %%d elements\", (int) in%d[i].length, "
+                  "(int) in%d[i].length);" % (f["sqlfn"], order[ks[0]], order[k], ks[0], k)]
+    return L
 
 def sig_call_forms(f, plan):
     """[(number of arguments, {C parameter: literal} of the omitted ones)] a signature registers:
@@ -9053,7 +9204,7 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
     name = f["name"]
     args = args[:nargs]
     dt, rcpp, rcall, rwrite, outx = ret
-    # the state a geometry written into a column of rows reads (#sig_call_rows)
+    # the state a geometry, the result or a column of its rows (#sig_call_rows), is written with
     state = "state" if any("GSerializedToGeometry(" in x for x in rwrite) else ""
     L = [f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &{state}, Vector &result) {{",
          "    EnsureMeosThreadInitialized();",
@@ -9144,6 +9295,8 @@ def gen_cpp(fns, out_path, aliases=None):
     spanset_generic_regs = GReg(); box_regs = GReg()
     temporal_box_bodies, temporal_box_regs = GReg(), GReg()
     n_un = n_bin = n_ter = n_set = n_span = 0
+    as_declared = [f for f in fns if f.get("asDeclared")]      # #keep_declared_tail
+    fns = [f for f in fns if not f.get("asDeclared")]
     for f in fns:
         tfb = shape_temporal_from_base(f)
         if tfb:
@@ -9763,6 +9916,8 @@ def gen_cpp(fns, out_path, aliases=None):
                     slots = f"LogicalType::LIST({a}), LogicalType::LIST({a})"
                     if has_dist:
                         slots += ", LogicalType::DOUBLE"
+                    if pairs_spheroid(f):
+                        slots += ", LogicalType::BOOLEAN"
                     for nm in reg_names(f, sqlfn, aliases):
                         specific_regs.append(
                             f'    RegisterMeosFunction(loader, ScalarFunction('
@@ -10737,7 +10892,18 @@ def gen_cpp(fns, out_path, aliases=None):
                           ("SpansetTypes::AllTypes()", spanset_generic_regs),
                           ("", specific_regs), ("", set_specific_regs), ("", span_specific_regs),
                           ("", box_regs), ("", temporal_box_regs))))
-    for f in fns:
+    for f in fns + as_declared:
+        if f.get("asDeclared") and shape_path(f):
+            # a table function as its shorter call is one, over the declared operand types
+            STATE["grp"] = f.get("group") or "meos_ungrouped"
+            fn = f["name"]
+            bodies.append(emit_path_table(f))
+            for s in f["sqlSignatures"]:
+                slots = ", ".join([SIG_TEMPORAL_ACC[a] for a in s["args"][:2]] + ["LogicalType::BOOLEAN"])
+                specific_regs.append(
+                    f'    loader.RegisterFunction(TableFunction("{reg_name(f["sqlfn"], f)}", {{{slots}}}, '
+                    f'PathExec_{fn}, PathBindFn_{fn}, PathInit_{fn}));')
+            continue
         plans = shape_sig_call(f)
         if not plans:
             continue
@@ -11544,6 +11710,8 @@ def _agg_input(p, sql, k):
                     f"{RELEASE}(%s);" % a)
         if b == "text" and sql == "text":
             return ["text *a%d;" % k], "%s = MakeText(v);" % a, a, f"{RELEASE}(%s);" % a
+        if b == "char" and sql == "text":
+            return ["char *a%d;" % k], "%s = strdup(v.GetString().c_str());" % a, a, "free(%s);" % a
         if b == "Interval" and sql == "interval":
             return (["MeosInterval a%d;" % k, "bool a%d_set;" % k],
                     "%s = IntervaltToInterval(v); %s_set = true;" % (a, a),
@@ -11637,7 +11805,9 @@ def _agg_ops(n, a, fns_by_name):
     # and the state is released after the final, as PyMEOS-CFFI and JMEOS read the same field
     keeps = bool(ff and ff.get("params") and ff["params"][0].get("ownership") not in ("freed", "replaced"))
     res_c = base((ff or tf)["returnType"]["canonical"])
-    if (sr[0] != res_c) if sr else (res_c not in AGG_WRITE):
+    # A final answering a truth value (raster_same_alignment_finalfn) hands no value of MEOS back
+    flag = bool(ff) and norm(ff["returnType"]["canonical"]) == "bool" and ret == "boolean"
+    if not flag and ((sr[0] != res_c) if sr else (res_c not in AGG_WRITE)):
         return None, "result %s" % res_c
     cast = lambda fn, i: "static_cast<%s>" % norm(fn["params"][i]["canonical"])  # noqa: E731
     name = "AggOps_%d" % n
@@ -11687,6 +11857,11 @@ def _agg_ops(n, a, fns_by_name):
               "    static void *Final(void *s) {",
               "        %s *r = %s(%s(s));" % (res_c, ff["name"], cast(ff, 0)),
               "        return r ? r : Empty();", "    }"]
+    elif flag:
+        # one of two static values stands for the answer until Write, and none is released
+        L += ["    static void *Final(void *s) {",
+              "        static bool answers[2] = {false, true};",
+              "        return &answers[%s(%s(s)) ? 1 : 0];" % (ff["name"], cast(ff, 0)), "    }"]
     elif ff:
         L += ["    static void *Final(void *s) {",
               "        return %s(%s(s));" % (ff["name"], cast(ff, 0)), "    }"]
@@ -11703,13 +11878,17 @@ def _agg_ops(n, a, fns_by_name):
         else:
             L += ["        %s" % w for w in writes]
         L += ["        Drop(x);", "    }"]
+    elif flag:
+        L += ["    static void Write(Vector &result, idx_t i, void *r) {",
+              "        FlatVector::GetData<bool>(result)[i] = *static_cast<bool *>(r);", "    }"]
     else:
         L += ["    static void Write(Vector &result, idx_t i, void *r) {",
               "        FlatVector::GetData<string_t>(result)[i] = %s;"
               % (AGG_WRITE[res_c] % ("static_cast<%s *>(r)" % res_c)), "    }"]
     # What Final answers is a value MEOS returns, released with meos_free, but for the empty
     # structure a counting final answers in place of none
-    L += ["    static void Drop(void *r) {",
+    L += ["    static void Drop(void *) {", "    }", "};", ""] if flag else [
+          "    static void Drop(void *r) {",
           f"        if (r != Empty()) {RELEASE}(r);" if ff and counts else f"        {RELEASE}(r);",
           "    }", "};", ""]
     reg = "MeosAggregate<%s>::Function({%s}, %s)" % (
@@ -11887,7 +12066,7 @@ def main():
     fixed = {p["name"] for f in fns if projected[f["name"]]
              for p in f["params"] if p not in projected[f["name"]]["params"]}
     fns = [projected[f["name"]] or project_bound_tail(f, fixed) or f for f in fns]
-    # A retired group's projected function keeps the longer call too, over the signatures that
+    # A projected function keeps the longer call too, over the signatures that
     # declare the parameter (length(tgeogpoint, boolean DEFAULT true), where a false asks for the
     # sphere): its own record #keep_declared_tail forwards under another name, without the
     # default, so the shorter call stays the projected record's alone.

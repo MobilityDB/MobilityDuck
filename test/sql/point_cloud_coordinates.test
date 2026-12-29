@@ -1,0 +1,50 @@
+# name: test/sql/point_cloud_coordinates.test
+# description: A point and a patch of a point cloud from the list of their coordinates, in a schema
+#              of more dimensions than the constructors over numbers reach, with MobilityDB's
+#              regression answers.
+# group: [sql]
+#
+# The engine holds a registered schema for the life of the process, so this file states a pcid no
+# other file names.
+
+require mobilityduck
+
+query I
+SELECT pointCloudSchemaRegister(91, 4326, 'none',
+         list_transform(['X', 'Y', 'Z', 'Intensity'],
+           lambda d, i: {'dim_no': i::INTEGER, 'dim_name': d, 'interpretation': 'double',
+                 'dim_scale': 1.0::DOUBLE, 'dim_offset': 0.0::DOUBLE, 'active': true,
+                 'description': NULL::VARCHAR}));
+----
+true
+
+query II
+SELECT getX(pcpoint(91, [1, 2, 3, 40])), getDim(pcpoint(91, [1, 2, 3, 40]), 'Intensity');
+----
+1.0	40.0
+
+query I
+SELECT geometry(pcpatch(91, [1, 2, 3, 40, 4, 5, 6, 50]));
+----
+MULTIPOINT Z (1 2 3, 4 5 6)
+
+query II
+SELECT pcpoint(91, NULL::DOUBLE[]) IS NULL, pcpatch(NULL, [1, 2, 3, 40]) IS NULL;
+----
+true	true
+
+# the coordinates of a patch are a whole number of points
+statement error
+SELECT pcpatch(91, [1, 2, 3]);
+----
+The number of coordinates must be a whole number of points of the schema 91: 3 is not a multiple of 4
+
+statement error
+SELECT pcpoint(91, [1, 2, NULL, 40]);
+----
+null array element not allowed in this context
+
+statement error
+SELECT pcpoint(999, [1, 2, 3]);
+----
+PCSCHEMA for pcid 999 not registered

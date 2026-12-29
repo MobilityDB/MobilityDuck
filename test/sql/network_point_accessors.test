@@ -1,0 +1,78 @@
+# name: test/sql/network_point_accessors.test
+# description: The values of a temporal network point by position and by timestamp, and its routes,
+#              with MobilityDB's regression answers.
+# group: [sql]
+
+require mobilityduck
+
+query I
+SELECT valueN(tnpoint 'Npoint(1, 0.5)@2001-01-01', 1);
+----
+NPoint(1,0.5)
+
+query I
+SELECT valueAtTimestamp(tnpoint 'Npoint(1, 0.5)@2001-01-01', '2001-01-01');
+----
+NPoint(1,0.5)
+
+query I
+SELECT valueN(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}', 1);
+----
+NPoint(1,0.3)
+
+query I
+SELECT valueAtTimestamp(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}', '2001-01-01');
+----
+NPoint(1,0.3)
+
+query I
+SELECT valueN(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]', 1);
+----
+NPoint(1,0.2)
+
+query I
+SELECT valueAtTimestamp(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]', '2001-01-01');
+----
+NPoint(1,0.2)
+
+query I
+SELECT valueN(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}', 1);
+----
+NPoint(1,0.2)
+
+query I
+SELECT valueAtTimestamp(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}', '2001-01-01');
+----
+NPoint(1,0.2)
+
+# a position and a timestamp the value does not reach
+
+query I
+SELECT valueN(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}', 5) IS NULL;
+----
+true
+
+query I
+SELECT valueAtTimestamp(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}', '2002-01-01') IS NULL;
+----
+true
+
+query I
+SELECT routes(tnpoint 'Npoint(1, 0.5)@2001-01-01');
+----
+{1}
+
+query I
+SELECT routes(tnpoint '{Npoint(1, 0.3)@2001-01-01, Npoint(1, 0.5)@2001-01-02, Npoint(1, 0.5)@2001-01-03}');
+----
+{1}
+
+query I
+SELECT routes(tnpoint '[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03]');
+----
+{1}
+
+query I
+SELECT routes(tnpoint '{[Npoint(1, 0.2)@2001-01-01, Npoint(1, 0.4)@2001-01-02, Npoint(1, 0.5)@2001-01-03], [Npoint(2, 0.6)@2001-01-04, Npoint(2, 0.6)@2001-01-05]}');
+----
+{1, 2}

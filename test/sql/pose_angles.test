@@ -1,0 +1,57 @@
+# name: test/sql/pose_angles.test
+# description: The orientation of a pose as a quaternion and as yaw, pitch and roll, each a STRUCT
+#              of its fields, with MobilityDB's regression answers.
+# group: [sql]
+
+require mobilityduck
+
+# ── quaternion ──────────────────────────────────────────────────────────────
+
+query T
+SELECT typeof(quaternion(pose 'Pose(Point(1 1), 0)'));
+----
+STRUCT(W DOUBLE, X DOUBLE, Y DOUBLE, Z DOUBLE)
+
+# over a column, a NULL pose among the rows
+query IT
+SELECT i, quaternion(p) FROM (VALUES (1, pose 'Pose(Point(0 0 0), 1, 0, 0, 0)'),
+  (2, pose 'Pose(Point Z(1 1 1), 0, 0, 0, 1)'), (3, NULL),
+  (4, pose 'Pose(Point(0 0 0), 0.5, 0.5, 0.5, 0.5)'), (5, pose 'Pose(Point(1 1), 0)')) t(i, p)
+ORDER BY i;
+----
+1	{'W': 1.0, 'X': 0.0, 'Y': 0.0, 'Z': 0.0}
+2	{'W': 0.0, 'X': 0.0, 'Y': 0.0, 'Z': 1.0}
+3	NULL
+4	{'W': 0.5, 'X': 0.5, 'Y': 0.5, 'Z': 0.5}
+5	{'W': 1.0, 'X': 0.0, 'Y': 0.0, 'Z': 0.0}
+
+# a turned 2D pose holds half its angle in W and Z
+query RRRR
+SELECT round(q.W, 6), q.X, q.Y, round(q.Z, 6) FROM (SELECT quaternion(pose 'Pose(Point(1 1),0.5)') AS q);
+----
+0.968912	0.0	0.0	0.247404
+
+# the yaw read back from the quaternion is the angle the pose holds
+query I
+SELECT round(yaw(pose(ST_GeomFromText('POINT Z (1 1 0)'), q.W, q.X, q.Y, q.Z)), 6) = 0.5
+FROM (SELECT quaternion(pose 'Pose(Point(1 1),0.5)') AS q);
+----
+true
+
+# ── ypr ─────────────────────────────────────────────────────────────────────
+
+query TT
+SELECT ypr(pose 'Pose(Point(1 1),0.5)'), ypr(pose 'Pose(Point Z(1 1 1), 1, 0, 0, 0)');
+----
+{'yaw': 0.5, 'pitch': 0.0, 'roll': 0.0}	{'yaw': 0.0, 'pitch': 0.0, 'roll': 0.0}
+
+query RRR
+SELECT round(degrees(a.yaw), 6), round(degrees(a.pitch), 6), round(degrees(a.roll), 6)
+FROM (SELECT ypr(pose 'Pose(Point Z(1 1 1), 0.5, 0.5, 0.5, 0.5)') AS a);
+----
+90.0	0.0	90.0
+
+query I
+SELECT ypr(NULL::pose) IS NULL AND quaternion(NULL::pose) IS NULL;
+----
+true

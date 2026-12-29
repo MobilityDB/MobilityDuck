@@ -514,6 +514,54 @@ inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
 }
+inline double temporal_dyn_time_warp_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, p2);
+}
+inline Match * temporal_dyn_time_warp_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_dyn_time_warp_path(p0, p1, p2, p3);
+}
+inline double temporal_frechet_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_frechet_distance(p0, p1, p2);
+}
+inline Match * temporal_frechet_distance_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_frechet_distance_path(p0, p1, p2, p3);
+}
+inline double temporal_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_average_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_average_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_lcss_distance_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::temporal_lcss_distance(p0, p1, p2, p3);
+}
+inline double geo_area_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_area(p0, p1);
+}
+inline GSERIALIZED * geo_centroid_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_centroid(p0, p1);
+}
+inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_length(p0, p1);
+}
+inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_perimeter(p0, p1);
+}
+inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::geo_dwithin(p0, p1, p2, p3);
+}
+inline double geo_distance_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_distance(p0, p1, p2);
+}
+inline GSERIALIZED * geo_shortestline_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_shortestline(p0, p1, p2);
+}
+inline double distance_geoset_geoset_full(const Set * p0, const Set * p1, bool p2) {
+    return ::distance_geoset_geoset(p0, p1, p2);
+}
+inline double distance_set_geo_full(const Set * p0, const GSERIALIZED * p1, bool p2) {
+    return ::distance_set_geo(p0, p1, p2);
+}
 inline Temporal * tgeo_centroid_full(const Temporal * p0, bool p1) {
     return ::tgeo_centroid(p0, p1);
 }
@@ -528,6 +576,84 @@ inline double tpoint_length_full(const Temporal * p0, bool p1) {
 }
 inline Temporal * tpoint_speed_full(const Temporal * p0, bool p1) {
     return ::tpoint_speed(p0, p1);
+}
+inline int adwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int * edwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::edwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline int * adwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::adwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline Temporal * tdistance_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::tdistance_tgeo_geo(p0, p1, p2);
+}
+inline Temporal * tdistance_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::tdistance_tgeo_tgeo(p0, p1, p2);
+}
+inline double nad_stbox_geo_full(const STBox * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_stbox_geo(p0, p1, p2);
+}
+inline double nad_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_tgeo_geo(p0, p1, p2);
+}
+inline double nad_tgeo_stbox_full(const Temporal * p0, const STBox * p1, bool p2) {
+    return ::nad_tgeo_stbox(p0, p1, p2);
+}
+inline double nad_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nad_tgeo_tgeo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nai_tgeo_geo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nai_tgeo_tgeo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::shortestline_tgeo_geo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::shortestline_tgeo_tgeo(p0, p1, p2);
+}
+inline double mindistance_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, bool p4) {
+    return ::mindistance_tgeoarr_tgeoarr(p0, p1, p2, p3, p4);
+}
+inline TSequence * tpointseq_cumulative_length_full(const TSequence * p0, double p1, bool p2) {
+    return ::tpointseq_cumulative_length(p0, p1, p2);
+}
+inline double tpointseq_length_full(const TSequence * p0, bool p1) {
+    return ::tpointseq_length(p0, p1);
+}
+inline TSequenceSet * tpointseqset_cumulative_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_cumulative_length(p0, p1);
+}
+inline double tpointseqset_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_length(p0, p1);
 }
 inline char * set_out_maxdd(const Set * p0) {
     return SizedCall(::set_out, p0, 15);
@@ -1007,6 +1133,25 @@ static void Gen_cbuffer_radius(DataChunk &args, ExpressionState &, Vector &resul
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
+}
+
+static void Gen_cbuffer_point(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Cbuffer *p0 = BlobToCbuffer(in0[i]);
+        GSERIALIZED *r = cbuffer_point(p0);
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -1612,6 +1757,28 @@ static void Gen_geog_array_union(DataChunk &args, ExpressionState &state, Vector
         GSERIALIZED *r = geog_array_union(x0, n0);
         for (int j = 0; j < n0; j++) meos_free(x0[j]);
         free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_rotate_z_s0(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : 0);
+        GSERIALIZED *r = geo_rotate_z(p0, in1[i]);
+        meos_free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(r, state, result);
         meos_free(r);
@@ -2423,6 +2590,188 @@ static void Gen_tgeompoint_to_th3index_d(DataChunk &args, ExpressionState &, Vec
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
+}
+
+struct Split_tgeogpoint_h3index_split_20Info : public TableFunctionInfo {
+    Split_tgeogpoint_h3index_split_20Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeogpoint_h3index_split_20State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeogpoint_h3index_split_20State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeogpoint_h3index_split_20BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeogpoint_h3index_split_20Info>();
+    types = {H3indexTypes::h3index(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeogpoint_h3index_split_20InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeogpoint_h3index_split_20State>();
+}
+static OperatorResultType Split_tgeogpoint_h3index_split_20InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeogpoint_h3index_split_20State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeogpoint_h3index_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeogpoint_h3index_split_20Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeogpoint_h3index_split_20BindFn;
+    fn.init_local = Split_tgeogpoint_h3index_split_20InitFn;
+    fn.in_out_function = Split_tgeogpoint_h3index_split_20InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeogpoint_h3index_split_20Info>(t, std::move(names));
+    return fn;
+}
+
+struct Split_tgeompoint_h3index_split_21Info : public TableFunctionInfo {
+    Split_tgeompoint_h3index_split_21Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeompoint_h3index_split_21State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeompoint_h3index_split_21State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeompoint_h3index_split_21BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeompoint_h3index_split_21Info>();
+    types = {H3indexTypes::h3index(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeompoint_h3index_split_21InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeompoint_h3index_split_21State>();
+}
+static OperatorResultType Split_tgeompoint_h3index_split_21InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeompoint_h3index_split_21State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeompoint_h3index_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeompoint_h3index_split_21Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeompoint_h3index_split_21BindFn;
+    fn.init_local = Split_tgeompoint_h3index_split_21InitFn;
+    fn.in_out_function = Split_tgeompoint_h3index_split_21InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeompoint_h3index_split_21Info>(t, std::move(names));
+    return fn;
 }
 
 static void Gen_th3index_to_tgeogpoint(DataChunk &args, ExpressionState &, Vector &result) {
@@ -6515,6 +6864,7 @@ static void Gen_tnumber_minus_tbox(DataChunk &args, ExpressionState &, Vector &r
 
 void RegisterGenerated_meos_cbuffer_base_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("radius", {CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_cbuffer_radius));
+    RegisterMeosFunction(loader, ScalarFunction("point", {CbufferTypes::cbuffer()}, MobilityDuckGeometryType(), Gen_cbuffer_point));
 }
 
 void RegisterGenerated_meos_geo_base_dist(ExtensionLoader &loader) {
@@ -6543,6 +6893,7 @@ void RegisterGenerated_meos_geo_base_transf(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("translate", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_geo_translate_deltaz));
     RegisterMeosFunction(loader, ScalarFunction("transscale", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_geo_transscale));
     RegisterMeosFunction(loader, ScalarFunction("geoUnion", {LogicalType::LIST(MobilityDuckGeometryType())}, MobilityDuckGeometryType(), Gen_geog_array_union));
+    RegisterMeosFunction(loader, ScalarFunction("rotate", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_geo_rotate_z_s0));
 }
 
 void RegisterGenerated_meos_geo_comp_ever(ExtensionLoader &loader) {
@@ -6716,6 +7067,10 @@ void RegisterGenerated_meos_h3_latlng(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("th3index", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, H3indexTypes::th3index(), Gen_tgeogpoint_to_th3index_d));
     RegisterMeosFunction(loader, ScalarFunction("th3index", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, H3indexTypes::th3index(), Gen_tgeompoint_to_th3index));
     RegisterMeosFunction(loader, ScalarFunction("th3index", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, H3indexTypes::th3index(), Gen_tgeompoint_to_th3index_d));
+    loader.RegisterFunction(Split_tgeogpoint_h3index_split_20Table(TableFunction("h3Split", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeogpoint_h3index_split_20Table(TableFunction("h3Split", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_h3index_split_21Table(TableFunction("h3Split", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_h3index_split_21Table(TableFunction("h3Split", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
     RegisterMeosFunction(loader, ScalarFunction("cellToPoint", {H3indexTypes::th3index()}, TgeogpointType::tgeogpoint(), Gen_th3index_to_tgeogpoint));
     RegisterMeosFunction(loader, ScalarFunction("tgeompoint", {H3indexTypes::th3index()}, TgeompointType::tgeompoint(), Gen_th3index_to_tgeompoint));
 }

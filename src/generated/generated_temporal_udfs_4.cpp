@@ -514,6 +514,54 @@ inline bool geo_intersects(const GSERIALIZED * p0, const GSERIALIZED * p1) {
 inline int * tdwithin_tgeoarr_tgeoarr(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, int * p5, SpanSet *** p6) {
     return ::tdwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, true, p5, p6);
 }
+inline double temporal_dyn_time_warp_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_dyn_time_warp_distance(p0, p1, p2);
+}
+inline Match * temporal_dyn_time_warp_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_dyn_time_warp_path(p0, p1, p2, p3);
+}
+inline double temporal_frechet_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_frechet_distance(p0, p1, p2);
+}
+inline Match * temporal_frechet_distance_path_full(const Temporal * p0, const Temporal * p1, bool p2, int * p3) {
+    return ::temporal_frechet_distance_path(p0, p1, p2, p3);
+}
+inline double temporal_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_average_hausdorff_distance_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::temporal_average_hausdorff_distance(p0, p1, p2);
+}
+inline double temporal_lcss_distance_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::temporal_lcss_distance(p0, p1, p2, p3);
+}
+inline double geo_area_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_area(p0, p1);
+}
+inline GSERIALIZED * geo_centroid_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_centroid(p0, p1);
+}
+inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_length(p0, p1);
+}
+inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
+    return ::geo_perimeter(p0, p1);
+}
+inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::geo_dwithin(p0, p1, p2, p3);
+}
+inline double geo_distance_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_distance(p0, p1, p2);
+}
+inline GSERIALIZED * geo_shortestline_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::geo_shortestline(p0, p1, p2);
+}
+inline double distance_geoset_geoset_full(const Set * p0, const Set * p1, bool p2) {
+    return ::distance_geoset_geoset(p0, p1, p2);
+}
+inline double distance_set_geo_full(const Set * p0, const GSERIALIZED * p1, bool p2) {
+    return ::distance_set_geo(p0, p1, p2);
+}
 inline Temporal * tgeo_centroid_full(const Temporal * p0, bool p1) {
     return ::tgeo_centroid(p0, p1);
 }
@@ -528,6 +576,84 @@ inline double tpoint_length_full(const Temporal * p0, bool p1) {
 }
 inline Temporal * tpoint_speed_full(const Temporal * p0, bool p1) {
     return ::tpoint_speed(p0, p1);
+}
+inline int adwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int adwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::adwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline int edwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::edwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_geo_tgeo_full(const GSERIALIZED * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_geo_tgeo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_geo(p0, p1, p2, p3);
+}
+inline Temporal * tdwithin_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, double p2, bool p3) {
+    return ::tdwithin_tgeo_tgeo(p0, p1, p2, p3);
+}
+inline int * edwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::edwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline int * adwithin_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, double p4, bool p5, int * p6) {
+    return ::adwithin_tgeoarr_tgeoarr(p0, p1, p2, p3, p4, p5, p6);
+}
+inline Temporal * tdistance_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::tdistance_tgeo_geo(p0, p1, p2);
+}
+inline Temporal * tdistance_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::tdistance_tgeo_tgeo(p0, p1, p2);
+}
+inline double nad_stbox_geo_full(const STBox * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_stbox_geo(p0, p1, p2);
+}
+inline double nad_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nad_tgeo_geo(p0, p1, p2);
+}
+inline double nad_tgeo_stbox_full(const Temporal * p0, const STBox * p1, bool p2) {
+    return ::nad_tgeo_stbox(p0, p1, p2);
+}
+inline double nad_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nad_tgeo_tgeo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::nai_tgeo_geo(p0, p1, p2);
+}
+inline TInstant * nai_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::nai_tgeo_tgeo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_geo_full(const Temporal * p0, const GSERIALIZED * p1, bool p2) {
+    return ::shortestline_tgeo_geo(p0, p1, p2);
+}
+inline GSERIALIZED * shortestline_tgeo_tgeo_full(const Temporal * p0, const Temporal * p1, bool p2) {
+    return ::shortestline_tgeo_tgeo(p0, p1, p2);
+}
+inline double mindistance_tgeoarr_tgeoarr_full(const Temporal ** p0, int p1, const Temporal ** p2, int p3, bool p4) {
+    return ::mindistance_tgeoarr_tgeoarr(p0, p1, p2, p3, p4);
+}
+inline TSequence * tpointseq_cumulative_length_full(const TSequence * p0, double p1, bool p2) {
+    return ::tpointseq_cumulative_length(p0, p1, p2);
+}
+inline double tpointseq_length_full(const TSequence * p0, bool p1) {
+    return ::tpointseq_length(p0, p1);
+}
+inline TSequenceSet * tpointseqset_cumulative_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_cumulative_length(p0, p1);
+}
+inline double tpointseqset_length_full(const TSequenceSet * p0, bool p1) {
+    return ::tpointseqset_length(p0, p1);
 }
 inline char * set_out_maxdd(const Set * p0) {
     return SizedCall(::set_out, p0, 15);
@@ -2438,6 +2564,30 @@ static void Gen_distance_set_geo_v1(DataChunk &args, ExpressionState &, Vector &
         GSERIALIZED *p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : spatialset_srid(p1));
         double r = distance_set_geo(p1, p0);
         meos_free(p0);
+        free(p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_geoset_geoset_full(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Set *p0 = BlobToSet(in0[i]);
+        Set *p1 = BlobToSet(in1[i]);
+        double r = distance_geoset_geoset_full(p0, p1, in2[i]);
+        free(p0);
         free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
@@ -5830,6 +5980,188 @@ static void Gen_tgeompoint_to_tquadbin_d(DataChunk &args, ExpressionState &, Vec
         });
 }
 
+struct Split_tgeogpoint_quadbin_split_22Info : public TableFunctionInfo {
+    Split_tgeogpoint_quadbin_split_22Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeogpoint_quadbin_split_22State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeogpoint_quadbin_split_22State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeogpoint_quadbin_split_22BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeogpoint_quadbin_split_22Info>();
+    types = {QuadbinTypes::quadbin(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeogpoint_quadbin_split_22InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeogpoint_quadbin_split_22State>();
+}
+static OperatorResultType Split_tgeogpoint_quadbin_split_22InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeogpoint_quadbin_split_22State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeogpoint_quadbin_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeogpoint_quadbin_split_22Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeogpoint_quadbin_split_22BindFn;
+    fn.init_local = Split_tgeogpoint_quadbin_split_22InitFn;
+    fn.in_out_function = Split_tgeogpoint_quadbin_split_22InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeogpoint_quadbin_split_22Info>(t, std::move(names));
+    return fn;
+}
+
+struct Split_tgeompoint_quadbin_split_23Info : public TableFunctionInfo {
+    Split_tgeompoint_quadbin_split_23Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {}
+    LogicalType ttype;
+    vector<string> names;
+};
+struct Split_tgeompoint_quadbin_split_23State : public LocalTableFunctionState {
+    Temporal **parts = nullptr; int count = 0; int idx = 0;
+    uint64_t *b0 = nullptr;
+    idx_t row = 0; bool loaded = false;
+    void Release() {
+        for (int k = idx; k < count; k++) {
+            meos_free(parts[k]);
+        }
+        meos_free(parts); meos_free(b0);
+        parts = nullptr; b0 = nullptr; count = 0; idx = 0;
+    }
+    ~Split_tgeompoint_quadbin_split_23State() { Release(); }
+};
+static unique_ptr<FunctionData> Split_tgeompoint_quadbin_split_23BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto &info = input.info->Cast<Split_tgeompoint_quadbin_split_23Info>();
+    types = {QuadbinTypes::quadbin(), info.ttype};
+    names = info.names;
+    return make_uniq<TableFunctionData>();
+}
+static unique_ptr<LocalTableFunctionState> Split_tgeompoint_quadbin_split_23InitFn(ExecutionContext &context, TableFunctionInitInput &,
+                                          GlobalTableFunctionState *) {
+    EnsureMeosThreadInitialized(context.client);
+    return make_uniq<Split_tgeompoint_quadbin_split_23State>();
+}
+static OperatorResultType Split_tgeompoint_quadbin_split_23InOutFn(ExecutionContext &, TableFunctionInput &data, DataChunk &input,
+                                          DataChunk &output) {
+    auto &st = data.local_state->Cast<Split_tgeompoint_quadbin_split_23State>();
+    idx_t i = 0;
+    while (i < STANDARD_VECTOR_SIZE) {
+        if (!st.loaded) {
+            if (st.row >= input.size()) {
+                if (i > 0) {
+                    output.SetCardinality(i);
+                    return OperatorResultType::HAVE_MORE_OUTPUT;
+                }
+                st.row = 0;
+                return OperatorResultType::NEED_MORE_INPUT;
+            }
+            const idx_t k = input.ColumnCount();
+            UnifiedVectorFormat u[3];
+            idx_t r[3];
+            bool valid = true;
+            for (idx_t c = 0; c < k; c++) {
+                input.data[c].ToUnifiedFormat(input.size(), u[c]);
+                r[c] = u[c].sel->get_index(st.row);
+                valid = valid && u[c].validity.RowIsValid(r[c]);
+            }
+            if (valid) {
+                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+                st.parts = tgeompoint_quadbin_split(t, UnifiedVectorFormat::GetData<int32_t>(u[1])[r[1]], (k > 2 ? UnifiedVectorFormat::GetData<bool>(u[2])[r[2]] : true), &st.b0, &st.count);
+                free(t);
+                if (!st.parts) st.count = 0;
+            }
+            st.loaded = true;
+        }
+        if (st.idx >= st.count) {
+            st.Release();
+            st.loaded = false;
+            st.row++;
+            continue;
+        }
+        {
+            auto &v = output.data[0];
+            uint64_t x = st.b0[st.idx];
+            FlatVector::GetData<uint64_t>(v)[i] = (uint64_t) x;
+        }
+        {
+            auto &v = output.data[1];
+            Temporal *x = st.parts[st.idx];
+            FlatVector::GetData<string_t>(v)[i] = StringVector::AddStringOrBlob(v, (const char *) x, temporal_mem_size(x));
+            meos_free(x);
+        }
+        st.idx++; i++;
+    }
+    output.SetCardinality(i);
+    return OperatorResultType::HAVE_MORE_OUTPUT;
+}
+static TableFunction Split_tgeompoint_quadbin_split_23Table(TableFunction fn, const LogicalType &t, vector<string> names) {
+    fn.bind = Split_tgeompoint_quadbin_split_23BindFn;
+    fn.init_local = Split_tgeompoint_quadbin_split_23InitFn;
+    fn.in_out_function = Split_tgeompoint_quadbin_split_23InOutFn;
+    fn.function_info = make_shared_ptr<Split_tgeompoint_quadbin_split_23Info>(t, std::move(names));
+    return fn;
+}
+
 
 // ===== @ingroup meos_quadbin_transf =====
 struct Unnest_tquadbin_unnestState : public LocalTableFunctionState {
@@ -6733,6 +7065,874 @@ static void Gen_araster_tile_value_array(DataChunk &args, ExpressionState &, Vec
         free(p0);
         for (auto *e : v1) free(e);
         free(p2);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<int32_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("rasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Temporal *r = (Temporal *) raster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in3[i]);
+        free(p0);
+        for (auto *e : v1) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_series_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("rasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Temporal *r = (Temporal *) raster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1);
+        free(p0);
+        for (auto *e : v1) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_at_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<int32_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("atRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_at_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_at_value_series_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("atRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_at_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_minus_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<int32_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("minusRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_minus_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_minus_value_series_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("minusRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_minus_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_eraster_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<int32_t>(args.data[4]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("eRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = eraster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_eraster_value_series_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("eRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = eraster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_araster_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<int32_t>(args.data[4]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("aRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = araster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_araster_value_series_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("aRasterValue: the arrays rasts and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raster *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = araster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_tile_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("rasterTileValue: the arrays rqarr and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raquet *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Temporal *r = (Temporal *) raster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size());
+        free(p0);
+        for (auto *e : v1) free(e);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_tile_at_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("atRasterValue: the arrays rqarr and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raquet *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_tile_at_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_tile_minus_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("minusRasterValue: the arrays rqarr and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raquet *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        Temporal *r = (Temporal *) raster_tile_minus_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_eraster_tile_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("eRasterValue: the arrays rqarr and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raquet *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = eraster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_araster_tile_value_series(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = ListVector::GetData(args.data[1]);
+    auto &ch1 = ListVector::GetEntry(args.data[1]);
+    ch1.Flatten(ListVector::GetListSize(args.data[1]));
+    auto ch1d = FlatVector::GetData<string_t>(ch1);
+    auto &ch1v = FlatVector::Validity(ch1);
+    auto in2 = ListVector::GetData(args.data[2]);
+    auto &ch2 = ListVector::GetEntry(args.data[2]);
+    ch2.Flatten(ListVector::GetListSize(args.data[2]));
+    auto ch2d = FlatVector::GetData<string_t>(ch2);
+    auto &ch2v = FlatVector::Validity(ch2);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        for (idx_t j = 0; j < in1[i].length; j++)
+            if (!ch1v.RowIsValid(in1[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        for (idx_t j = 0; j < in2[i].length; j++)
+            if (!ch2v.RowIsValid(in2[i].offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+        if (in1[i].length != in2[i].length)
+            throw InvalidInputException("aRasterValue: the arrays rqarr and spans state one element each per position: %d and %d elements", (int) in1[i].length, (int) in2[i].length);
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        const list_entry_t le1 = in1[i];
+        vector<Raquet *> v1;
+        v1.reserve(le1.length + 1);
+        for (idx_t j = 0; j < le1.length; j++)
+            if (ch1v.RowIsValid(le1.offset + j))
+                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        const list_entry_t le2 = in2[i];
+        vector<Span> v2;
+        v2.reserve(le2.length + 1);
+        for (idx_t j = 0; j < le2.length; j++)
+            if (ch2v.RowIsValid(le2.offset + j)) {
+                Span e;
+                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+                v2.push_back(e);
+            }
+        Span *p3 = BlobToSpan(in3[i]);
+        int r = araster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
+        free(p0);
+        for (auto *e : v1) free(e);
+        free(p3);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (r != 0);
     }
@@ -9613,6 +10813,7 @@ void RegisterGenerated_meos_geo_set_dist(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {SpatialSetType::geomset(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_distance_set_geo));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, LogicalType::DOUBLE, Gen_distance_set_geo_v1));
     RegisterMeosFunction(loader, ScalarFunction("<->", {MobilityDuckGeometryType(), SpatialSetType::geomset()}, LogicalType::DOUBLE, Gen_distance_set_geo_v1));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SpatialSetType::geogset(), SpatialSetType::geogset(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_distance_geoset_geoset_full));
 }
 
 void RegisterGenerated_meos_h3_comp_temp(ExtensionLoader &loader) {
@@ -9865,6 +11066,10 @@ void RegisterGenerated_meos_quadbin_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, QuadbinTypes::tquadbin(), Gen_tgeogpoint_to_tquadbin_d));
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, QuadbinTypes::tquadbin(), Gen_tgeompoint_to_tquadbin));
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, QuadbinTypes::tquadbin(), Gen_tgeompoint_to_tquadbin_d));
+    loader.RegisterFunction(Split_tgeogpoint_quadbin_split_22Table(TableFunction("quadbinSplit", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeogpoint_quadbin_split_22Table(TableFunction("quadbinSplit", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, nullptr), TgeogpointType::tgeogpoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_quadbin_split_23Table(TableFunction("quadbinSplit", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
+    loader.RegisterFunction(Split_tgeompoint_quadbin_split_23Table(TableFunction("quadbinSplit", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
 }
 
 void RegisterGenerated_meos_quadbin_transf(ExtensionLoader &loader) {
@@ -9904,6 +11109,21 @@ void RegisterGenerated_meos_raster(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("minusRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), SpanTypes::floatspan()}, TgeompointType::tgeompoint(), Gen_raster_tile_minus_value_array));
     RegisterMeosFunction(loader, ScalarFunction("eRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_eraster_tile_value_array));
     RegisterMeosFunction(loader, ScalarFunction("aRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_araster_tile_value_array));
+    RegisterMeosFunction(loader, ScalarFunction("rasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), LogicalType::INTEGER}, TemporalTypes::tfloat(), Gen_raster_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("rasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan())}, TemporalTypes::tfloat(), Gen_raster_value_series_v1));
+    RegisterMeosFunction(loader, ScalarFunction("atRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan(), LogicalType::INTEGER}, TgeompointType::tgeompoint(), Gen_raster_at_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("atRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, TgeompointType::tgeompoint(), Gen_raster_at_value_series_v1));
+    RegisterMeosFunction(loader, ScalarFunction("minusRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan(), LogicalType::INTEGER}, TgeompointType::tgeompoint(), Gen_raster_minus_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("minusRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, TgeompointType::tgeompoint(), Gen_raster_minus_value_series_v1));
+    RegisterMeosFunction(loader, ScalarFunction("eRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan(), LogicalType::INTEGER}, LogicalType::BOOLEAN, Gen_eraster_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("eRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_eraster_value_series_v1));
+    RegisterMeosFunction(loader, ScalarFunction("aRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan(), LogicalType::INTEGER}, LogicalType::BOOLEAN, Gen_araster_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("aRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RasterTypes::raster()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_araster_value_series_v1));
+    RegisterMeosFunction(loader, ScalarFunction("rasterTileValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), LogicalType::LIST(SpanTypes::tstzspan())}, TemporalTypes::tfloat(), Gen_raster_tile_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("atRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, TgeompointType::tgeompoint(), Gen_raster_tile_at_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("minusRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, TgeompointType::tgeompoint(), Gen_raster_tile_minus_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("eRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_eraster_tile_value_series));
+    RegisterMeosFunction(loader, ScalarFunction("aRasterValue", {TgeompointType::tgeompoint(), LogicalType::LIST(RaquetTypes::raquet()), LogicalType::LIST(SpanTypes::tstzspan()), SpanTypes::floatspan()}, LogicalType::BOOLEAN, Gen_araster_tile_value_series));
 }
 
 void RegisterGenerated_meos_s2cell_base_comp(ExtensionLoader &loader) {

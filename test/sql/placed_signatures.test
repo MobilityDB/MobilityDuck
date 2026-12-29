@@ -79,6 +79,28 @@ SELECT tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 1);
 ----
 TPCBOX(T([2024-01-01 00:00:00+01, 2024-01-02 00:00:00+01]), 1)
 
+# the schema identifier is 0 when it is left out
+
+query I
+SELECT tpcboxX(0, 0, 10, 10) = tpcboxX(0, 0, 10, 10, 0);
+----
+true
+
+query II
+SELECT tpcboxZ(0, 0, 0, 10, 10, 10) = tpcboxZ(0, 0, 0, 10, 10, 10, 0), tpcboxT(tstzspan '[2024-01-01, 2024-01-02]') = tpcboxT(tstzspan '[2024-01-01, 2024-01-02]', 0);
+----
+true	true
+
+query II
+SELECT tpcboxXT(0, 0, 10, 10, tstzspan '[2024-01-01, 2024-01-02]') = tpcboxXT(0, 0, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 0), tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]') = tpcboxZT(0, 0, 0, 10, 10, 10, tstzspan '[2024-01-01, 2024-01-02]', 0);
+----
+true	true
+
+query II
+SELECT tpcboxX(0, 0, 10, 10), pcid(tpcboxX(0, 0, 10, 10));
+----
+TPCBOX(X((0,0),(10,10)), 0)	0
+
 query I
 SELECT asText(poseNormalize(pose 'Pose(Point(1 1), 0.5)'));
 ----
