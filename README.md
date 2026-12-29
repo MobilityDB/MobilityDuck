@@ -21,11 +21,10 @@ MobilityDuck because of properties of DuckDB's parser, type system, or
 extension model. These cases — and the named-function workarounds where one
 exists — are documented in [`docs/DuckDB-Parity-Gaps.md`](docs/DuckDB-Parity-Gaps.md).
 
-Geodetic geography values cross the DuckDB columnar boundary via a dedicated
-`GEOGRAPHY` LogicalType that MobilityDuck registers in addition to the bundled
-DuckDB Spatial `GEOMETRY`. The design — closed-algebra inside MEOS, thin
-boundary layer in the binding, and TemporalParquet round-trip preservation of
-the geodetic flag — is documented in [`doc/geography-boundary.md`](doc/geography-boundary.md).
+DuckDB v1.5.6 has a `GEOMETRY` type and no `GEOGRAPHY`, and MobilityDuck
+registers neither. A `GEOMETRY` stands for a geography beside a geodetic value
+such as a `tgeogpoint`, and MEOS computes on the spheroid, as documented in
+[`doc/geography-boundary.md`](doc/geography-boundary.md).
 
 MEOS's `raster` converts to and from the raster values of DuckDB's raster
 extension (`duckdb-raster`, whose names all carry the prefix `RT_`): a raster
@@ -149,7 +148,7 @@ Within the shell, load MobilityDuck by calling ```LOAD``` and the path to the ex
 
 MobilityDuck targets DuckDB v1.5.6 and
 [GeoParquet 2.0.0-rc.1](https://github.com/opengeospatial/geoparquet/releases/tag/v2.0.0-rc.1)
-for static geometry and geography columns, stored as
+for static geometry columns, as
 [doc/geography-boundary.md](doc/geography-boundary.md) describes. GeoParquet
 2.0 has no `covering` field and leaves the bounding-box statistics of a
 geometry column to the Parquet format's `GeospatialStatistics`.
