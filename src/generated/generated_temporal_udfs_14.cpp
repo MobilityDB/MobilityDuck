@@ -799,11 +799,14 @@ inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
 inline char * tspatial_as_ewkt_maxdd(const Temporal * p0) {
     return ::tspatial_as_ewkt(p0, 15);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32 p2, int64 ** p3, int * p4) {
-    return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, p3, p4);
+inline GSERIALIZED * tpoint_as_mvtgeom_clip_geom_syncdist(const Temporal * p0, const STBox * p1, int32 p2, int32 p3, int64 ** p4, int * p5) {
+    return ::tpoint_as_mvtgeom(p0, p1, p2, p3, true, true, p4, p5);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
-    return ::tpoint_as_mvtgeom(p0, p1, 4096, 256, true, p2, p3);
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_syncdist(const Temporal * p0, const STBox * p1, int32 p2, int64 ** p3, int * p4) {
+    return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, true, p3, p4);
+}
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent_syncdist(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
+    return ::tpoint_as_mvtgeom(p0, p1, 4096, 256, true, true, p2, p3);
 }
 inline bool tgeo_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
     return ::tgeo_value_at_timestamptz(p0, p1, true, p2);

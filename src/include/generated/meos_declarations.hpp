@@ -4991,7 +4991,7 @@ extern TSequence * (tpcpointseq_in)(const char *, interpType);
 extern TSequenceSet * (tpcpointseqset_from_base_tstzspanset)(const Pcpoint *, const SpanSet *, interpType);
 extern TSequenceSet * (tpcpointseqset_in)(const char *);
 extern Temporal * (tpoint_angular_difference)(const Temporal *);
-extern GSERIALIZED * (tpoint_as_mvtgeom)(const Temporal *, const STBox *, int32, int32, bool, int64 **, int *);
+extern GSERIALIZED * (tpoint_as_mvtgeom)(const Temporal *, const STBox *, int32, int32, bool, bool, int64 **, int *);
 extern Temporal * (tpoint_at_elevation)(const Temporal *, const Span *);
 extern Temporal * (tpoint_azimuth)(const Temporal *);
 extern double * (tpoint_coords)(const Temporal *, double **, double **, TimestampTz **, int *);
