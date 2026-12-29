@@ -799,11 +799,14 @@ inline STBox * union_stbox_stbox_strict(const STBox * p0, const STBox * p1) {
 inline char * tspatial_as_ewkt_maxdd(const Temporal * p0) {
     return ::tspatial_as_ewkt(p0, 15);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom(const Temporal * p0, const STBox * p1, int32 p2, int64 ** p3, int * p4) {
-    return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, p3, p4);
+inline GSERIALIZED * tpoint_as_mvtgeom_clip_geom_syncdist(const Temporal * p0, const STBox * p1, int32 p2, int32 p3, int64 ** p4, int * p5) {
+    return ::tpoint_as_mvtgeom(p0, p1, p2, p3, true, true, p4, p5);
 }
-inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
-    return ::tpoint_as_mvtgeom(p0, p1, 4096, 256, true, p2, p3);
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_syncdist(const Temporal * p0, const STBox * p1, int32 p2, int64 ** p3, int * p4) {
+    return ::tpoint_as_mvtgeom(p0, p1, p2, 256, true, true, p3, p4);
+}
+inline GSERIALIZED * tpoint_as_mvtgeom_buffer_clip_geom_extent_syncdist(const Temporal * p0, const STBox * p1, int64 ** p2, int * p3) {
+    return ::tpoint_as_mvtgeom(p0, p1, 4096, 256, true, true, p2, p3);
 }
 inline bool tgeo_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
     return ::tgeo_value_at_timestamptz(p0, p1, true, p2);
@@ -1731,14 +1734,14 @@ static void Gen_tgeompoint_to_tgeometry(DataChunk &args, ExpressionState &, Vect
 static void Gen_tpoint_as_mvtgeom_row0(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size(), k = args.ColumnCount();
-    UnifiedVectorFormat u[5];
+    UnifiedVectorFormat u[6];
     for (idx_t c = 0; c < k; c++) args.data[c].ToUnifiedFormat(rows, u[c]);
     result.SetVectorType(VectorType::FLAT_VECTOR);
     auto &cols = StructVector::GetEntries(result);
     auto &valid_out = FlatVector::Validity(result);
     ArenaAllocator arena(Allocator::DefaultAllocator());
     for (idx_t i = 0; i < rows; i++) {
-        idx_t r[5];
+        idx_t r[6];
         bool valid = true;
         for (idx_t c = 0; c < k; c++) {
             r[c] = u[c].sel->get_index(i);
@@ -1749,7 +1752,7 @@ static void Gen_tpoint_as_mvtgeom_row0(DataChunk &args, ExpressionState &, Vecto
         auto *x1 = BlobToStbox(UnifiedVectorFormat::GetData<string_t>(u[1])[r[1]]);
         int64_t *o_timesarr = nullptr;
         int o_count = 0;
-        GSERIALIZED *o_return = tpoint_as_mvtgeom(t, x1, (k > 2 ? UnifiedVectorFormat::GetData<int32_t>(u[2])[r[2]] : 4096), (k > 3 ? UnifiedVectorFormat::GetData<int32_t>(u[3])[r[3]] : 256), (k > 4 ? UnifiedVectorFormat::GetData<bool>(u[4])[r[4]] : true), &o_timesarr, &o_count); bool found = o_return != nullptr;
+        GSERIALIZED *o_return = tpoint_as_mvtgeom(t, x1, (k > 2 ? UnifiedVectorFormat::GetData<int32_t>(u[2])[r[2]] : 4096), (k > 3 ? UnifiedVectorFormat::GetData<int32_t>(u[3])[r[3]] : 256), (k > 4 ? UnifiedVectorFormat::GetData<bool>(u[4])[r[4]] : true), (k > 5 ? UnifiedVectorFormat::GetData<bool>(u[5])[r[5]] : true), &o_timesarr, &o_count); bool found = o_return != nullptr;
         free(t); free(x1);
         if (!found || !o_return) {
             valid_out.SetInvalid(i); meos_free(o_timesarr); FlatVector::GetData<list_entry_t>(*cols[1])[i] = list_entry_t{ListVector::GetListSize(*cols[1]), 0};
@@ -4802,6 +4805,7 @@ void RegisterGenerated_meos_geo_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tgeogpoint", {TgeompointType::tgeompoint()}, TgeogpointType::tgeogpoint(), Gen_tgeompoint_to_tgeogpoint));
     RegisterMeosFunction(loader, ScalarFunction("tgeompoint", {TGeometryTypes::tgeometry()}, TgeompointType::tgeompoint(), Gen_tgeometry_to_tgeompoint));
     RegisterMeosFunction(loader, ScalarFunction("tgeometry", {TgeompointType::tgeompoint()}, TGeometryTypes::tgeometry(), Gen_tgeompoint_to_tgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("asMVTGeom", {TgeompointType::tgeompoint(), StboxType::stbox(), LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, LogicalType::STRUCT({{"geom", MobilityDuckGeometryType()}, {"times", LogicalType::LIST(LogicalType::BIGINT)}}), Gen_tpoint_as_mvtgeom_row0));
     RegisterMeosFunction(loader, ScalarFunction("asMVTGeom", {TgeompointType::tgeompoint(), StboxType::stbox(), LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::BOOLEAN}, LogicalType::STRUCT({{"geom", MobilityDuckGeometryType()}, {"times", LogicalType::LIST(LogicalType::BIGINT)}}), Gen_tpoint_as_mvtgeom_row0));
     RegisterMeosFunction(loader, ScalarFunction("asMVTGeom", {TgeompointType::tgeompoint(), StboxType::stbox(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::STRUCT({{"geom", MobilityDuckGeometryType()}, {"times", LogicalType::LIST(LogicalType::BIGINT)}}), Gen_tpoint_as_mvtgeom_row0));
     RegisterMeosFunction(loader, ScalarFunction("asMVTGeom", {TgeompointType::tgeompoint(), StboxType::stbox(), LogicalType::INTEGER}, LogicalType::STRUCT({{"geom", MobilityDuckGeometryType()}, {"times", LogicalType::LIST(LogicalType::BIGINT)}}), Gen_tpoint_as_mvtgeom_row0));
