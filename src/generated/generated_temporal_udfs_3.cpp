@@ -316,12 +316,12 @@ inline void FreeTextArr(text **arr, int n) {
     for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
-// A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
-// a MEOS function reads, released at the end of the call's full expression, as
-// MeosIntervalLiteral passes an interval one.
+// A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,
+// passed as the `const text *` a MEOS function reads, released at the end of the call's
+// full expression, as MeosIntervalLiteral passes an interval one.
 struct MeosTextLiteral {
     text *p;
-    explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
+    explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}
     ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
@@ -679,6 +679,18 @@ inline Span * intspan_make_lower_inc_upper_inc(int32 p0, int32 p1) {
 inline Span * tstzspan_make_lower_inc_upper_inc(TimestampTz p0, TimestampTz p1) {
     return ::tstzspan_make(p0, p1, true, false);
 }
+inline TimestampTz timestamptz_tprecision_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::timestamptz_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Set * tstzset_tprecision_torigin_zone(const Set * p0, const MeosInterval * p1) {
+    return ::tstzset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspan_tprecision_torigin_zone(const Span * p0, const MeosInterval * p1) {
+    return ::tstzspan_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline SpanSet * tstzspanset_tprecision_torigin_zone(const SpanSet * p0, const MeosInterval * p1) {
+    return ::tstzspanset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
 inline Span * bigintspan_bins_border_inc_vorigin(const Span * p0, int64 p1, int * p2) {
     return ::bigintspan_bins(p0, p1, 0, true, p2);
 }
@@ -686,10 +698,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64 p1
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -703,11 +715,20 @@ inline Span * intspan_bins_border_inc_vorigin(const Span * p0, int32 p1, int * p
 inline Span * intspanset_bins_border_inc_vorigin(const SpanSet * p0, int32 p1, int * p2) {
     return ::intspanset_bins(p0, p1, 0, true, p2);
 }
-inline Span * tstzspan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspan_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_zone(const Span * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspan_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
 }
-inline Span * tstzspanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspanset_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_torigin_zone(const Span * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspan_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Span * tstzspan_get_bin_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tstzspan_get_bin(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspanset_bins_border_inc_zone(const SpanSet * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspanset_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * tstzspanset_bins_border_inc_torigin_zone(const SpanSet * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspanset_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline TBox * union_tbox_tbox_strict(const TBox * p0, const TBox * p1) {
     return ::union_tbox_tbox(p0, p1, true);
@@ -748,17 +769,32 @@ inline Temporal * temporal_append_tinstant_expand_maxdist_maxt(Temporal * p0, co
 inline Temporal * temporal_append_tsequence_expand(Temporal * p0, const Temporal * p1) {
     return ::temporal_append_tsequence(p0, (const TSequence *) p1, false);
 }
-inline Temporal * temporal_tsample_interp_torigin(const Temporal * p0, const MeosInterval * p1) {
-    return ::temporal_tsample(p0, p1, timestamptz_in("2000-01-03", -1), interptype_from_string("discrete"));
+inline Temporal * temporal_tprecision_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline Span * temporal_time_bins_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::temporal_time_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Temporal * temporal_tsample_interp_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2) {
+    return ::temporal_tsample(p0, p1, p2, interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline Temporal ** temporal_time_split_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
-    return ::temporal_time_split(p0, p1, timestamptz_in("2000-01-03", -1), true, p2, p3);
+inline Temporal * temporal_tsample_interp_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tsample(p0, p1, timestamptz_in("-infinity", -1), interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline TBox * tbigint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tbigint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * temporal_time_bins_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::temporal_time_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * temporal_time_bins_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::temporal_time_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Temporal ** temporal_time_split_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, TimestampTz ** p3, int * p4) {
+    return ::temporal_time_split(p0, p1, p2, true, MeosTextLiteral("UTC"), p3, p4);
+}
+inline Temporal ** temporal_time_split_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
+    return ::temporal_time_split(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2, p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbigint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tbigint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tbigint_value_bins_border_inc_vorigin(const Temporal * p0, int64 p1, int * p2) {
     return ::tbigint_value_bins(p0, p1, 0, true, p2);
@@ -769,35 +805,56 @@ inline TBox * tbigint_value_boxes_border_inc_vorigin(const Temporal * p0, int64 
 inline Temporal ** tbigint_value_split_border_inc_vorigin(const Temporal * p0, int64 p1, int64 ** p2, int * p3) {
     return ::tbigint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigint_value_time_boxes_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tbigint_value_time_split_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int64 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tbigintbox_value_tiles_border_inc_vorigin(const TBox * p0, int64 p1, int * p2) {
     return ::tbigintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigintbox_value_time_tiles_border_inc_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tbox_get_value_time_tile_torigin_vorigin(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
-    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("2000-01-03", -1));
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline TBox * tbox_time_tiles_border_inc_torigin(const TBox * p0, const MeosInterval * p1, int * p2) {
-    return ::tbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline TBox * tfloat_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tfloat_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_value_time_tile_torigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3, double p4) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, p4, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_get_value_time_tile_torigin_vorigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_time_tiles_border_inc_zone(const TBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbox_time_tiles_border_inc_torigin_zone(const TBox * p0, const MeosInterval * p1, int * p2) {
+    return ::tbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline TBox * tfloat_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tfloat_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tfloat_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tfloat_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tfloat_value_bins_border_inc_vorigin(const Temporal * p0, double p1, int * p2) {
     return ::tfloat_value_bins(p0, p1, 0.0, true, p2);
@@ -808,29 +865,41 @@ inline TBox * tfloat_value_boxes_border_inc_vorigin(const Temporal * p0, double 
 inline Temporal ** tfloat_value_split_border_inc_vorigin(const Temporal * p0, double p1, double ** p2, int * p3) {
     return ::tfloat_value_split(p0, p1, 0.0, true, p2, p3);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloat_value_time_boxes_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
-    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
-    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tfloat_value_time_split_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, double ** p5, TimestampTz ** p6, int * p7) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
+    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tfloatbox_value_tiles_border_inc_vorigin(const TBox * p0, double p1, int * p2) {
     return ::tfloatbox_value_tiles(p0, p1, 0.0, true, p2);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloatbox_value_time_tiles_border_inc_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tint_value_bins_border_inc_vorigin(const Temporal * p0, int32 p1, int * p2) {
     return ::tint_value_bins(p0, p1, 0, true, p2);
@@ -841,26 +910,35 @@ inline TBox * tint_value_boxes_border_inc_vorigin(const Temporal * p0, int32 p1,
 inline Temporal ** tint_value_split_border_inc_vorigin(const Temporal * p0, int32 p1, int32 ** p2, int * p3) {
     return ::tint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
-    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tint_value_time_boxes_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int * p5) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
-    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
+    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tint_value_time_split_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int32 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tintbox_value_tiles_border_inc_vorigin(const TBox * p0, int p1, int * p2) {
     return ::tintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tintbox_value_time_tiles_border_inc_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, TimestampTz p4, int * p5) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
+}
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
     return ::geo_as_geojson(p0, p2, p1, NULL);
@@ -946,11 +1024,14 @@ inline Temporal * tgeo_scale_zfactor(const Temporal * p0, double p1, double p2) 
 inline Temporal * tgeo_translate_deltaz(const Temporal * p0, double p1, double p2) {
     return ::tgeo_translate(p0, p1, p2, 0);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::tgeo_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * tgeo_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::tgeo_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tgeo_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tgeo_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tgeo_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p1, const GSERIALIZED * p2) {
     return ::stbox_get_space_tile(p0, p1, 0, 0, p2);
@@ -958,8 +1039,14 @@ inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p
 inline STBox * stbox_get_space_tile_zsize(const GSERIALIZED * p0, double p1, double p2, const GSERIALIZED * p3) {
     return ::stbox_get_space_tile(p0, p1, p2, 0, p3);
 }
-inline STBox * stbox_time_tiles_border_inc_torigin(const STBox * p0, const MeosInterval * p1, int * p2) {
-    return ::stbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline STBox * stbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::stbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline STBox * stbox_time_tiles_border_inc_zone(const STBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::stbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * stbox_time_tiles_border_inc_torigin_zone(const STBox * p0, const MeosInterval * p1, int * p2) {
+    return ::stbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline char * cbuffer_out_maxdd(const Cbuffer * p0) {
     return SizedCall(::cbuffer_out, p0, 15);
@@ -1108,11 +1195,14 @@ inline char * trgeometry_out_maxdd(const Temporal * p0) {
 inline bool trgeometry_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
     return ::trgeometry_value_at_timestamptz(p0, p1, true, p2);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::trgeometry_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * trgeometry_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::trgeometry_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::trgeometry_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
     return ::trgeometry_as_tsequence(p0, INTERP_NONE);
@@ -3098,29 +3188,40 @@ static void Gen_spanset_split_n_spans(DataChunk &args, ExpressionState &, Vector
 
 
 // ===== @ingroup meos_temporal_analytics_reduction =====
-static void Gen_temporal_tprecision(DataChunk &args, ExpressionState &, Vector &result) {
-    EnsureMeosThreadInitialized();
-    TernaryExecutor::ExecuteWithNulls<string_t, interval_t, timestamp_tz_t, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
-        [&](string_t in, interval_t a2, timestamp_tz_t a3, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_tprecision(t, MeosIntervalArg(a2), DuckDBToMeosTimestamp(a3).value);
-            free(t);
-            return TemporalToBlobN(result, r, mask, idx);
-        });
-}
-
-static void Gen_temporal_tprecision_d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_tprecision_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_tprecision(t, MeosIntervalArg(a2), timestamptz_in("2000-01-03", -1));
+            Temporal *r = temporal_tprecision_torigin_zone(t, MeosIntervalArg(a2));
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
 
-static void Gen_temporal_tsample(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_temporal_tsample_interp_zone(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    TernaryExecutor::ExecuteWithNulls<string_t, interval_t, timestamp_tz_t, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
+        [&](string_t in, interval_t a2, timestamp_tz_t a3, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            Temporal *r = temporal_tsample_interp_zone(t, MeosIntervalArg(a2), DuckDBToMeosTimestamp(a3).value);
+            free(t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_temporal_tsample_interp_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            Temporal *r = temporal_tsample_interp_torigin_zone(t, MeosIntervalArg(a2));
+            free(t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_temporal_tprecision(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -3131,20 +3232,22 @@ static void Gen_temporal_tsample(DataChunk &args, ExpressionState &state, Vector
     auto out = FlatVector::GetData<string_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 4; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        Temporal *x0 = BlobToTemporal(in0[i]);
-        Temporal *r = (Temporal *) temporal_tsample(x0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()));
-        free(x0);
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_temporal_tsample_d(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_temporal_tprecision_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -3154,28 +3257,1628 @@ static void Gen_temporal_tsample_d(DataChunk &args, ExpressionState &state, Vect
     auto out = FlatVector::GetData<string_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 3; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        Temporal *x0 = BlobToTemporal(in0[i]);
-        Temporal *r = (Temporal *) temporal_tsample(x0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string("discrete"));
-        free(x0);
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_temporal_tsample_interp_torigin(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_temporal_tprecision_v2(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
-    BinaryExecutor::ExecuteWithNulls<string_t, interval_t, string_t>(args.data[0], args.data[1], result, args.size(),
-        [&](string_t in, interval_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Temporal *r = temporal_tsample_interp_torigin(t, MeosIntervalArg(a2));
-            free(t);
-            return TemporalToBlobN(result, r, mask, idx);
-        });
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v6(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v7(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v8(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v9(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v10(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v11(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v12(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v13(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v14(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v15(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v16(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v17(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v18(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v19(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v20(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v21(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v22(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v23(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v24(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v25(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v26(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p3 = MakeText(in3[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        free(p0);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tprecision_v27(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tprecision(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v6(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v7(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v8(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v9(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v10(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v11(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v12(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v13(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v14(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v15(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v16(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v17(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v18(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v19(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v20(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v21(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v22(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v23(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v24(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v25(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v26(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v27(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v28(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v29(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v30(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v31(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v32(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v33(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v34(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v35(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v36(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v37(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Temporal *p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        free(p0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -6278,91 +7981,124 @@ void RegisterGenerated_meos_setspan_bbox_split(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_temporal_analytics_reduction(ExtensionLoader &loader) {
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeompointType::tgeompoint(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeogpointType::tgeogpoint(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeometryTypes::tgeometry(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeographyTypes::tgeography(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, H3indexTypes::th3index(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, QuadbinTypes::tquadbin(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, S2cellTypes::ts2cell(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PoseTypes::tpose(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TrgeometryTypes::trgeometry(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PosechainTypes::tposechain(), Gen_temporal_tprecision));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {H3indexTypes::th3index(), LogicalType::INTERVAL}, H3indexTypes::th3index(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, QuadbinTypes::tquadbin(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {S2cellTypes::ts2cell(), LogicalType::INTERVAL}, S2cellTypes::ts2cell(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL}, TrgeometryTypes::trgeometry(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PosechainTypes::tposechain(), LogicalType::INTERVAL}, PosechainTypes::tposechain(), Gen_temporal_tprecision_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tbigint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tbool(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::ttext(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeompointType::tgeompoint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeompointType::tgeompoint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeometryTypes::tgeometry(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeographyTypes::tgeography(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeographyTypes::tgeography(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, CbufferTypes::tcbuffer(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, CbufferTypes::tcbuffer(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, H3indexTypes::th3index(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, H3indexTypes::th3index(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, S2cellTypes::ts2cell(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TJsonbTypes::tjsonb(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, NpointTypes::tnpoint(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, NpointTypes::tnpoint(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PoseTypes::tpose(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PoseTypes::tpose(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PosechainTypes::tposechain(), Gen_temporal_tsample));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PosechainTypes::tposechain(), Gen_temporal_tsample_d));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::ttext(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL}, H3indexTypes::th3index(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL}, S2cellTypes::ts2cell(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL}, NpointTypes::tnpoint(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_tsample_interp_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL}, PosechainTypes::tposechain(), Gen_temporal_tsample_interp_torigin));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {H3indexTypes::th3index(), LogicalType::INTERVAL}, H3indexTypes::th3index(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, QuadbinTypes::tquadbin(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {S2cellTypes::ts2cell(), LogicalType::INTERVAL}, S2cellTypes::ts2cell(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL}, TrgeometryTypes::trgeometry(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PosechainTypes::tposechain(), LogicalType::INTERVAL}, PosechainTypes::tposechain(), Gen_temporal_tprecision_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tbigint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tbool(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::ttext(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeompointType::tgeompoint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeographyTypes::tgeography(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, CbufferTypes::tcbuffer(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, H3indexTypes::th3index(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, S2cellTypes::ts2cell(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, NpointTypes::tnpoint(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PoseTypes::tpose(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PosechainTypes::tposechain(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL}, TemporalTypes::tbool(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL}, TemporalTypes::ttext(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TgeompointType::tgeompoint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TGeographyTypes::tgeography(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, CbufferTypes::tcbuffer(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL}, H3indexTypes::th3index(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL}, S2cellTypes::ts2cell(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL}, NpointTypes::tnpoint(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL}, PosechainTypes::tposechain(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision_v1));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeometryTypes::tgeometry(), Gen_temporal_tprecision_v2));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeometryTypes::tgeometry(), Gen_temporal_tprecision_v3));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeographyTypes::tgeography(), Gen_temporal_tprecision_v4));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TGeographyTypes::tgeography(), Gen_temporal_tprecision_v5));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeompointType::tgeompoint(), Gen_temporal_tprecision_v6));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeompointType::tgeompoint(), Gen_temporal_tprecision_v7));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeogpointType::tgeogpoint(), Gen_temporal_tprecision_v8));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TgeogpointType::tgeogpoint(), Gen_temporal_tprecision_v9));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, H3indexTypes::th3index(), Gen_temporal_tprecision_v10));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, H3indexTypes::th3index(), Gen_temporal_tprecision_v11));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PoseTypes::tpose(), Gen_temporal_tprecision_v12));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PoseTypes::tpose(), Gen_temporal_tprecision_v13));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PosechainTypes::tposechain(), Gen_temporal_tprecision_v14));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PosechainTypes::tposechain(), Gen_temporal_tprecision_v15));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tprecision_v16));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, QuadbinTypes::tquadbin(), Gen_temporal_tprecision_v17));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TrgeometryTypes::trgeometry(), Gen_temporal_tprecision_v18));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TrgeometryTypes::trgeometry(), Gen_temporal_tprecision_v19));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tprecision_v20));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, S2cellTypes::ts2cell(), Gen_temporal_tprecision_v21));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v22));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v23));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v24));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v25));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v26));
+    RegisterMeosFunction(loader, ScalarFunction("tprecision", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TemporalTypes::tfloat(), Gen_temporal_tprecision_v27));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, CbufferTypes::tcbuffer(), Gen_temporal_tsample));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, CbufferTypes::tcbuffer(), Gen_temporal_tsample_v1));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_v2));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeometryTypes::tgeometry(), Gen_temporal_tsample_v3));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TGeographyTypes::tgeography(), Gen_temporal_tsample_v4));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TGeographyTypes::tgeography(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TGeographyTypes::tgeography(), Gen_temporal_tsample_v5));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TgeompointType::tgeompoint(), Gen_temporal_tsample_v6));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeompointType::tgeompoint(), Gen_temporal_tsample_v7));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_v8));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TgeogpointType::tgeogpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TgeogpointType::tgeogpoint(), Gen_temporal_tsample_v9));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, H3indexTypes::th3index(), Gen_temporal_tsample_v10));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {H3indexTypes::th3index(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, H3indexTypes::th3index(), Gen_temporal_tsample_v11));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_v12));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TJsonbTypes::tjsonb(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TJsonbTypes::tjsonb(), Gen_temporal_tsample_v13));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, NpointTypes::tnpoint(), Gen_temporal_tsample_v14));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, NpointTypes::tnpoint(), Gen_temporal_tsample_v15));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_v16));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpointTypes::tpcpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TPcpointTypes::tpcpoint(), Gen_temporal_tsample_v17));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_v18));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_v19));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, PoseTypes::tpose(), Gen_temporal_tsample_v20));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PoseTypes::tpose(), Gen_temporal_tsample_v21));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, PosechainTypes::tposechain(), Gen_temporal_tsample_v22));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PosechainTypes::tposechain(), Gen_temporal_tsample_v23));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_v24));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_v25));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v26));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v27));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v28));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v29));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v30));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v31));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v32));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v33));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v34));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v35));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v36));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v37));
 }
 
 void RegisterGenerated_meos_temporal_dist(ExtensionLoader &loader) {

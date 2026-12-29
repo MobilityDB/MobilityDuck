@@ -316,12 +316,12 @@ inline void FreeTextArr(text **arr, int n) {
     for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
-// A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
-// a MEOS function reads, released at the end of the call's full expression, as
-// MeosIntervalLiteral passes an interval one.
+// A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,
+// passed as the `const text *` a MEOS function reads, released at the end of the call's
+// full expression, as MeosIntervalLiteral passes an interval one.
 struct MeosTextLiteral {
     text *p;
-    explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
+    explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}
     ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
@@ -679,6 +679,18 @@ inline Span * intspan_make_lower_inc_upper_inc(int32 p0, int32 p1) {
 inline Span * tstzspan_make_lower_inc_upper_inc(TimestampTz p0, TimestampTz p1) {
     return ::tstzspan_make(p0, p1, true, false);
 }
+inline TimestampTz timestamptz_tprecision_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::timestamptz_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Set * tstzset_tprecision_torigin_zone(const Set * p0, const MeosInterval * p1) {
+    return ::tstzset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspan_tprecision_torigin_zone(const Span * p0, const MeosInterval * p1) {
+    return ::tstzspan_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline SpanSet * tstzspanset_tprecision_torigin_zone(const SpanSet * p0, const MeosInterval * p1) {
+    return ::tstzspanset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
 inline Span * bigintspan_bins_border_inc_vorigin(const Span * p0, int64 p1, int * p2) {
     return ::bigintspan_bins(p0, p1, 0, true, p2);
 }
@@ -686,10 +698,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64 p1
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -703,11 +715,20 @@ inline Span * intspan_bins_border_inc_vorigin(const Span * p0, int32 p1, int * p
 inline Span * intspanset_bins_border_inc_vorigin(const SpanSet * p0, int32 p1, int * p2) {
     return ::intspanset_bins(p0, p1, 0, true, p2);
 }
-inline Span * tstzspan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspan_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_zone(const Span * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspan_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
 }
-inline Span * tstzspanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspanset_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_torigin_zone(const Span * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspan_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Span * tstzspan_get_bin_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tstzspan_get_bin(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspanset_bins_border_inc_zone(const SpanSet * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspanset_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * tstzspanset_bins_border_inc_torigin_zone(const SpanSet * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspanset_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline TBox * union_tbox_tbox_strict(const TBox * p0, const TBox * p1) {
     return ::union_tbox_tbox(p0, p1, true);
@@ -748,17 +769,32 @@ inline Temporal * temporal_append_tinstant_expand_maxdist_maxt(Temporal * p0, co
 inline Temporal * temporal_append_tsequence_expand(Temporal * p0, const Temporal * p1) {
     return ::temporal_append_tsequence(p0, (const TSequence *) p1, false);
 }
-inline Temporal * temporal_tsample_interp_torigin(const Temporal * p0, const MeosInterval * p1) {
-    return ::temporal_tsample(p0, p1, timestamptz_in("2000-01-03", -1), interptype_from_string("discrete"));
+inline Temporal * temporal_tprecision_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline Span * temporal_time_bins_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::temporal_time_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Temporal * temporal_tsample_interp_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2) {
+    return ::temporal_tsample(p0, p1, p2, interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline Temporal ** temporal_time_split_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
-    return ::temporal_time_split(p0, p1, timestamptz_in("2000-01-03", -1), true, p2, p3);
+inline Temporal * temporal_tsample_interp_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tsample(p0, p1, timestamptz_in("-infinity", -1), interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline TBox * tbigint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tbigint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * temporal_time_bins_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::temporal_time_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * temporal_time_bins_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::temporal_time_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Temporal ** temporal_time_split_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, TimestampTz ** p3, int * p4) {
+    return ::temporal_time_split(p0, p1, p2, true, MeosTextLiteral("UTC"), p3, p4);
+}
+inline Temporal ** temporal_time_split_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
+    return ::temporal_time_split(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2, p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbigint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tbigint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tbigint_value_bins_border_inc_vorigin(const Temporal * p0, int64 p1, int * p2) {
     return ::tbigint_value_bins(p0, p1, 0, true, p2);
@@ -769,35 +805,56 @@ inline TBox * tbigint_value_boxes_border_inc_vorigin(const Temporal * p0, int64 
 inline Temporal ** tbigint_value_split_border_inc_vorigin(const Temporal * p0, int64 p1, int64 ** p2, int * p3) {
     return ::tbigint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigint_value_time_boxes_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tbigint_value_time_split_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int64 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tbigintbox_value_tiles_border_inc_vorigin(const TBox * p0, int64 p1, int * p2) {
     return ::tbigintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigintbox_value_time_tiles_border_inc_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tbox_get_value_time_tile_torigin_vorigin(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
-    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("2000-01-03", -1));
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline TBox * tbox_time_tiles_border_inc_torigin(const TBox * p0, const MeosInterval * p1, int * p2) {
-    return ::tbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline TBox * tfloat_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tfloat_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_value_time_tile_torigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3, double p4) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, p4, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_get_value_time_tile_torigin_vorigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_time_tiles_border_inc_zone(const TBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbox_time_tiles_border_inc_torigin_zone(const TBox * p0, const MeosInterval * p1, int * p2) {
+    return ::tbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline TBox * tfloat_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tfloat_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tfloat_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tfloat_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tfloat_value_bins_border_inc_vorigin(const Temporal * p0, double p1, int * p2) {
     return ::tfloat_value_bins(p0, p1, 0.0, true, p2);
@@ -808,29 +865,41 @@ inline TBox * tfloat_value_boxes_border_inc_vorigin(const Temporal * p0, double 
 inline Temporal ** tfloat_value_split_border_inc_vorigin(const Temporal * p0, double p1, double ** p2, int * p3) {
     return ::tfloat_value_split(p0, p1, 0.0, true, p2, p3);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloat_value_time_boxes_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
-    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
-    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tfloat_value_time_split_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, double ** p5, TimestampTz ** p6, int * p7) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
+    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tfloatbox_value_tiles_border_inc_vorigin(const TBox * p0, double p1, int * p2) {
     return ::tfloatbox_value_tiles(p0, p1, 0.0, true, p2);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloatbox_value_time_tiles_border_inc_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tint_value_bins_border_inc_vorigin(const Temporal * p0, int32 p1, int * p2) {
     return ::tint_value_bins(p0, p1, 0, true, p2);
@@ -841,26 +910,35 @@ inline TBox * tint_value_boxes_border_inc_vorigin(const Temporal * p0, int32 p1,
 inline Temporal ** tint_value_split_border_inc_vorigin(const Temporal * p0, int32 p1, int32 ** p2, int * p3) {
     return ::tint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
-    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tint_value_time_boxes_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int * p5) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
-    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
+    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tint_value_time_split_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int32 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tintbox_value_tiles_border_inc_vorigin(const TBox * p0, int p1, int * p2) {
     return ::tintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tintbox_value_time_tiles_border_inc_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, TimestampTz p4, int * p5) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
+}
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
     return ::geo_as_geojson(p0, p2, p1, NULL);
@@ -946,11 +1024,14 @@ inline Temporal * tgeo_scale_zfactor(const Temporal * p0, double p1, double p2) 
 inline Temporal * tgeo_translate_deltaz(const Temporal * p0, double p1, double p2) {
     return ::tgeo_translate(p0, p1, p2, 0);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::tgeo_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * tgeo_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::tgeo_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tgeo_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tgeo_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tgeo_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p1, const GSERIALIZED * p2) {
     return ::stbox_get_space_tile(p0, p1, 0, 0, p2);
@@ -958,8 +1039,14 @@ inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p
 inline STBox * stbox_get_space_tile_zsize(const GSERIALIZED * p0, double p1, double p2, const GSERIALIZED * p3) {
     return ::stbox_get_space_tile(p0, p1, p2, 0, p3);
 }
-inline STBox * stbox_time_tiles_border_inc_torigin(const STBox * p0, const MeosInterval * p1, int * p2) {
-    return ::stbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline STBox * stbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::stbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline STBox * stbox_time_tiles_border_inc_zone(const STBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::stbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * stbox_time_tiles_border_inc_torigin_zone(const STBox * p0, const MeosInterval * p1, int * p2) {
+    return ::stbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline char * cbuffer_out_maxdd(const Cbuffer * p0) {
     return SizedCall(::cbuffer_out, p0, 15);
@@ -1108,11 +1195,14 @@ inline char * trgeometry_out_maxdd(const Temporal * p0) {
 inline bool trgeometry_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
     return ::trgeometry_value_at_timestamptz(p0, p1, true, p2);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::trgeometry_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * trgeometry_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::trgeometry_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::trgeometry_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
     return ::trgeometry_as_tsequence(p0, INTERP_NONE);
@@ -2873,6 +2963,42 @@ static void Gen_tgeo_space_boxes_s2_a3(DataChunk &args, ExpressionState &, Vecto
     }
 }
 
+static void Gen_tgeo_time_boxes_s0_a6(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 6; c++) args.data[c].Flatten(rows);
+    auto &outv = FlatVector::Validity(result);
+    auto list_entries = FlatVector::GetData<list_entry_t>(result);
+    idx_t off = 0;
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 6; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) {
+            outv.SetInvalid(i); list_entries[i] = list_entry_t{off, 0};
+            continue;
+        }
+        string_t a0 = FlatVector::GetData<string_t>(args.data[0])[i];
+        Temporal *x0 = BlobToTemporal(a0);
+        int32_t srid0 = tspatial_srid(x0);
+        int count = 0;
+        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, FlatVector::GetData<bool>(args.data[3])[i], FlatVector::GetData<bool>(args.data[4])[i], MeosTextLiteral(FlatVector::GetData<string_t>(args.data[5])[i]), &count);
+        free(x0);
+        int n = (arr && count > 0) ? count : 0;
+        ListVector::Reserve(result, off + n);
+        ListVector::SetListSize(result, off + n);
+        list_entries[i] = list_entry_t{off, (uint64_t) n};
+        if (n > 0) {
+            auto &child_vector = ListVector::GetEntry(result);
+            child_vector.SetVectorType(VectorType::FLAT_VECTOR);
+            auto *cd = FlatVector::GetData<string_t>(child_vector);
+            for (int j = 0; j < n; ++j) { cd[off + j] = StringVector::AddStringOrBlob(child_vector, (const char *) &arr[j], sizeof(STBox)); }
+            off += n;
+        }
+        meos_free(arr);
+    }
+}
+
 static void Gen_tgeo_time_boxes_s0_a5(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -2892,7 +3018,7 @@ static void Gen_tgeo_time_boxes_s0_a5(DataChunk &args, ExpressionState &, Vector
         Temporal *x0 = BlobToTemporal(a0);
         int32_t srid0 = tspatial_srid(x0);
         int count = 0;
-        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, FlatVector::GetData<bool>(args.data[3])[i], FlatVector::GetData<bool>(args.data[4])[i], &count);
+        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, FlatVector::GetData<bool>(args.data[3])[i], FlatVector::GetData<bool>(args.data[4])[i], MeosTextLiteral("UTC"), &count);
         free(x0);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -2928,7 +3054,7 @@ static void Gen_tgeo_time_boxes_s0_a4(DataChunk &args, ExpressionState &, Vector
         Temporal *x0 = BlobToTemporal(a0);
         int32_t srid0 = tspatial_srid(x0);
         int count = 0;
-        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, FlatVector::GetData<bool>(args.data[3])[i], true, &count);
+        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, FlatVector::GetData<bool>(args.data[3])[i], true, MeosTextLiteral("UTC"), &count);
         free(x0);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -2964,7 +3090,7 @@ static void Gen_tgeo_time_boxes_s0_a3(DataChunk &args, ExpressionState &, Vector
         Temporal *x0 = BlobToTemporal(a0);
         int32_t srid0 = tspatial_srid(x0);
         int count = 0;
-        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, true, true, &count);
+        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[2])[i]).value, true, true, MeosTextLiteral("UTC"), &count);
         free(x0);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -3000,7 +3126,7 @@ static void Gen_tgeo_time_boxes_s0_a2(DataChunk &args, ExpressionState &, Vector
         Temporal *x0 = BlobToTemporal(a0);
         int32_t srid0 = tspatial_srid(x0);
         int count = 0;
-        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), timestamptz_in("2000-01-03", -1), true, true, &count);
+        STBox *arr = tgeo_time_boxes(x0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[1])[i]), timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), &count);
         free(x0);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -3182,6 +3308,34 @@ static void Gen_stbox_get_space_tile_zsize_s0_a3(DataChunk &args, ExpressionStat
     }
 }
 
+static void Gen_stbox_get_space_time_tile_s0_a9(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 9; c++) args.data[c].Flatten(rows);
+    auto &outv = FlatVector::Validity(result);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    const int32_t crs6 = GeometryCrsSrid(args.data[6].GetType());
+    const int32_t crs_any = crs0 ? crs0 : crs6 ? crs6 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 9; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) {
+            outv.SetInvalid(i);
+            continue;
+        }
+        string_t a0 = FlatVector::GetData<string_t>(args.data[0])[i];
+        GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
+        int32_t srid0 = crs_any;
+        GSERIALIZED *g6 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[6])[i], crs6 ? crs6 : srid0);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[7])[i]).value, MeosTextLiteral(FlatVector::GetData<string_t>(args.data[8])[i]));
+        meos_free(x0); meos_free(g6);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+}
+
 static void Gen_stbox_get_space_time_tile_s0_a8(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -3203,7 +3357,7 @@ static void Gen_stbox_get_space_time_tile_s0_a8(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g6 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[6])[i], crs6 ? crs6 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[7])[i]).value);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[7])[i]).value, MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g6);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3231,7 +3385,7 @@ static void Gen_stbox_get_space_time_tile_s0_a7(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g6 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[6])[i], crs6 ? crs6 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g6);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3258,8 +3412,36 @@ static void Gen_stbox_get_space_time_tile_s0_a6(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g6 = geom_in("Point(0 0 0)", -1);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], FlatVector::GetData<double>(args.data[4])[i], MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[5])[i]), g6, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g6);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+}
+
+static void Gen_stbox_get_space_time_tile_s1_a7(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
+    auto &outv = FlatVector::Validity(result);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    const int32_t crs4 = GeometryCrsSrid(args.data[4].GetType());
+    const int32_t crs_any = crs0 ? crs0 : crs4 ? crs4 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 7; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) {
+            outv.SetInvalid(i);
+            continue;
+        }
+        string_t a0 = FlatVector::GetData<string_t>(args.data[0])[i];
+        GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
+        int32_t srid0 = crs_any;
+        GSERIALIZED *g4 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[4])[i], crs4 ? crs4 : srid0);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[5])[i]).value, MeosTextLiteral(FlatVector::GetData<string_t>(args.data[6])[i]));
+        meos_free(x0); meos_free(g4);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -3286,7 +3468,7 @@ static void Gen_stbox_get_space_time_tile_s1_a6(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g4 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[4])[i], crs4 ? crs4 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[5])[i]).value);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[5])[i]).value, MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g4);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3314,7 +3496,7 @@ static void Gen_stbox_get_space_time_tile_s1_a5(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g4 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[4])[i], crs4 ? crs4 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g4);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3341,8 +3523,36 @@ static void Gen_stbox_get_space_time_tile_s1_a4(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g4 = geom_in("Point(0 0 0)", -1);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], 0, 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[3])[i]), g4, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+}
+
+static void Gen_stbox_get_space_time_tile_s2_a8(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 8; c++) args.data[c].Flatten(rows);
+    auto &outv = FlatVector::Validity(result);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    const int32_t crs5 = GeometryCrsSrid(args.data[5].GetType());
+    const int32_t crs_any = crs0 ? crs0 : crs5 ? crs5 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 8; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) {
+            outv.SetInvalid(i);
+            continue;
+        }
+        string_t a0 = FlatVector::GetData<string_t>(args.data[0])[i];
+        GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
+        int32_t srid0 = crs_any;
+        GSERIALIZED *g5 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[5])[i], crs5 ? crs5 : srid0);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[6])[i]).value, MeosTextLiteral(FlatVector::GetData<string_t>(args.data[7])[i]));
+        meos_free(x0); meos_free(g5);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -3369,7 +3579,7 @@ static void Gen_stbox_get_space_time_tile_s2_a7(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g5 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[5])[i], crs5 ? crs5 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[6])[i]).value);
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[6])[i]).value, MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g5);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3397,7 +3607,7 @@ static void Gen_stbox_get_space_time_tile_s2_a6(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g5 = GeometryToGSerialized(FlatVector::GetData<string_t>(args.data[5])[i], crs5 ? crs5 : srid0);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g5);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
@@ -3424,34 +3634,14 @@ static void Gen_stbox_get_space_time_tile_s2_a5(DataChunk &args, ExpressionState
         GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);
         int32_t srid0 = crs_any;
         GSERIALIZED *g5 = geom_in("Point(0 0 0)", -1);
-        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_space_time_tile(x0, DuckDBToMeosTimestamp(FlatVector::GetData<timestamp_tz_t>(args.data[1])[i]).value, FlatVector::GetData<double>(args.data[2])[i], FlatVector::GetData<double>(args.data[3])[i], 0, MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[4])[i]), g5, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
         meos_free(x0); meos_free(g5);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
 }
 
-static void Gen_stbox_get_time_tile(DataChunk &args, ExpressionState &, Vector &result) {
-    EnsureMeosThreadInitialized();
-    const idx_t rows = args.size();
-    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
-    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
-    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
-    auto out = FlatVector::GetData<string_t>(result);
-    auto &outv = FlatVector::Validity(result);
-    for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 3; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_get_time_tile(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value);
-        if (!r) { outv.SetInvalid(i); continue; }
-        out[i] = StboxToBlob(result, r);
-    }
-}
-
-static void Gen_stbox_get_time_tile_a2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_stbox_get_time_tile_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -3464,7 +3654,7 @@ static void Gen_stbox_get_time_tile_a2(DataChunk &args, ExpressionState &, Vecto
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        STBox *r = stbox_get_time_tile(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), timestamptz_in("2000-01-03", -1));
+        STBox *r = stbox_get_time_tile_torigin_zone(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]));
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = StboxToBlob(result, r);
     }
@@ -3848,6 +4038,53 @@ static void Tiles_stbox_space_tiles_s2_a3ExecFn(ClientContext &, TableFunctionIn
     output.SetCardinality(rows);
 }
 
+struct Tiles_stbox_space_time_tiles_s0_a9Bind : public TableFunctionData { vector<Value> in; };
+struct Tiles_stbox_space_time_tiles_s0_a9State : public GlobalTableFunctionState {
+    STBox *tiles = nullptr; int count = 0; idx_t idx = 0;
+    ~Tiles_stbox_space_time_tiles_s0_a9State() { meos_free(tiles); }
+};
+static unique_ptr<FunctionData> Tiles_stbox_space_time_tiles_s0_a9BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto b = make_uniq<Tiles_stbox_space_time_tiles_s0_a9Bind>();
+    for (auto &v : input.inputs) {
+        if (v.IsNull()) throw BinderException("spaceTimeTiles: expects non-null arguments");
+        b->in.push_back(v);
+    }
+    types = {LogicalType::INTEGER, StboxType::stbox()};
+    names = {"index", "tile"};
+    return std::move(b);
+}
+static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s0_a9InitFn(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &b = input.bind_data->Cast<Tiles_stbox_space_time_tiles_s0_a9Bind>();
+    auto st = make_uniq<Tiles_stbox_space_time_tiles_s0_a9State>();
+    std::string a0 = StringValue::Get(b.in[0]);
+    STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
+    auto c1 = [&]() { auto &v = b.in[1]; return v.GetValue<double>(); };
+    auto c2 = [&]() { auto &v = b.in[2]; return v.GetValue<double>(); };
+    auto c3 = [&]() { auto &v = b.in[3]; return v.GetValue<double>(); };
+    auto c4 = [&]() { auto &v = b.in[4]; return MeosIntervalArg(v.GetValue<interval_t>()); };
+    std::string g5_blob = StringValue::Get(b.in[5]);
+    GSERIALIZED *g5 = GeometryToGSerialized(string_t(g5_blob.data(), (uint32_t) g5_blob.size()), x0->srid);
+    auto c6 = [&]() { auto &v = b.in[6]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
+    auto c7 = [&]() { auto &v = b.in[7]; return v.GetValue<bool>(); };
+    auto c8 = [&]() { auto &v = b.in[8]; return MeosTextLiteral(string_t(StringValue::Get(v))); };
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, c6(), c7(), c8(), &st->count);
+    free(x0); meos_free(g5);
+    if (!st->tiles) st->count = 0;
+    return std::move(st);
+}
+static void Tiles_stbox_space_time_tiles_s0_a9ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s0_a9State>();
+    idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
+    auto &v1 = output.data[1];
+    for (idx_t i = 0; i < rows; i++, st.idx++) {
+        FlatVector::GetData<int32_t>(output.data[0])[i] = (int32_t) st.idx + 1;
+        FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) &st.tiles[st.idx], sizeof(STBox));
+    }
+    output.SetCardinality(rows);
+}
+
 struct Tiles_stbox_space_time_tiles_s0_a8Bind : public TableFunctionData { vector<Value> in; };
 struct Tiles_stbox_space_time_tiles_s0_a8State : public GlobalTableFunctionState {
     STBox *tiles = nullptr; int count = 0; idx_t idx = 0;
@@ -3878,7 +4115,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s0_a8In
     GSERIALIZED *g5 = GeometryToGSerialized(string_t(g5_blob.data(), (uint32_t) g5_blob.size()), x0->srid);
     auto c6 = [&]() { auto &v = b.in[6]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
     auto c7 = [&]() { auto &v = b.in[7]; return v.GetValue<bool>(); };
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, c6(), c7(), &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, c6(), c7(), MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g5);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -3923,7 +4160,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s0_a7In
     std::string g5_blob = StringValue::Get(b.in[5]);
     GSERIALIZED *g5 = GeometryToGSerialized(string_t(g5_blob.data(), (uint32_t) g5_blob.size()), x0->srid);
     auto c6 = [&]() { auto &v = b.in[6]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, c6(), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, c6(), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g5);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -3967,7 +4204,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s0_a6In
     auto c4 = [&]() { auto &v = b.in[4]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     std::string g5_blob = StringValue::Get(b.in[5]);
     GSERIALIZED *g5 = GeometryToGSerialized(string_t(g5_blob.data(), (uint32_t) g5_blob.size()), x0->srid);
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g5);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4010,13 +4247,58 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s0_a5In
     auto c3 = [&]() { auto &v = b.in[3]; return v.GetValue<double>(); };
     auto c4 = [&]() { auto &v = b.in[4]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     GSERIALIZED *g5 = geom_in("Point(0 0 0)", -1);
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), c3(), c4(), g5, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g5);
     if (!st->tiles) st->count = 0;
     return std::move(st);
 }
 static void Tiles_stbox_space_time_tiles_s0_a5ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
     auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s0_a5State>();
+    idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
+    auto &v1 = output.data[1];
+    for (idx_t i = 0; i < rows; i++, st.idx++) {
+        FlatVector::GetData<int32_t>(output.data[0])[i] = (int32_t) st.idx + 1;
+        FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) &st.tiles[st.idx], sizeof(STBox));
+    }
+    output.SetCardinality(rows);
+}
+
+struct Tiles_stbox_space_time_tiles_s1_a7Bind : public TableFunctionData { vector<Value> in; };
+struct Tiles_stbox_space_time_tiles_s1_a7State : public GlobalTableFunctionState {
+    STBox *tiles = nullptr; int count = 0; idx_t idx = 0;
+    ~Tiles_stbox_space_time_tiles_s1_a7State() { meos_free(tiles); }
+};
+static unique_ptr<FunctionData> Tiles_stbox_space_time_tiles_s1_a7BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto b = make_uniq<Tiles_stbox_space_time_tiles_s1_a7Bind>();
+    for (auto &v : input.inputs) {
+        if (v.IsNull()) throw BinderException("spaceTimeTiles: expects non-null arguments");
+        b->in.push_back(v);
+    }
+    types = {LogicalType::INTEGER, StboxType::stbox()};
+    names = {"index", "tile"};
+    return std::move(b);
+}
+static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s1_a7InitFn(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &b = input.bind_data->Cast<Tiles_stbox_space_time_tiles_s1_a7Bind>();
+    auto st = make_uniq<Tiles_stbox_space_time_tiles_s1_a7State>();
+    std::string a0 = StringValue::Get(b.in[0]);
+    STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
+    auto c1 = [&]() { auto &v = b.in[1]; return v.GetValue<double>(); };
+    auto c2 = [&]() { auto &v = b.in[2]; return MeosIntervalArg(v.GetValue<interval_t>()); };
+    std::string g3_blob = StringValue::Get(b.in[3]);
+    GSERIALIZED *g3 = GeometryToGSerialized(string_t(g3_blob.data(), (uint32_t) g3_blob.size()), x0->srid);
+    auto c4 = [&]() { auto &v = b.in[4]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
+    auto c5 = [&]() { auto &v = b.in[5]; return v.GetValue<bool>(); };
+    auto c6 = [&]() { auto &v = b.in[6]; return MeosTextLiteral(string_t(StringValue::Get(v))); };
+    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, c4(), c5(), c6(), &st->count);
+    free(x0); meos_free(g3);
+    if (!st->tiles) st->count = 0;
+    return std::move(st);
+}
+static void Tiles_stbox_space_time_tiles_s1_a7ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s1_a7State>();
     idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
     auto &v1 = output.data[1];
     for (idx_t i = 0; i < rows; i++, st.idx++) {
@@ -4054,7 +4336,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s1_a6In
     GSERIALIZED *g3 = GeometryToGSerialized(string_t(g3_blob.data(), (uint32_t) g3_blob.size()), x0->srid);
     auto c4 = [&]() { auto &v = b.in[4]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
     auto c5 = [&]() { auto &v = b.in[5]; return v.GetValue<bool>(); };
-    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, c4(), c5(), &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, c4(), c5(), MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g3);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4097,7 +4379,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s1_a5In
     std::string g3_blob = StringValue::Get(b.in[3]);
     GSERIALIZED *g3 = GeometryToGSerialized(string_t(g3_blob.data(), (uint32_t) g3_blob.size()), x0->srid);
     auto c4 = [&]() { auto &v = b.in[4]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
-    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, c4(), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, c4(), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g3);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4139,7 +4421,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s1_a4In
     auto c2 = [&]() { auto &v = b.in[2]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     std::string g3_blob = StringValue::Get(b.in[3]);
     GSERIALIZED *g3 = GeometryToGSerialized(string_t(g3_blob.data(), (uint32_t) g3_blob.size()), x0->srid);
-    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g3);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4180,13 +4462,59 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s1_a3In
     auto c1 = [&]() { auto &v = b.in[1]; return v.GetValue<double>(); };
     auto c2 = [&]() { auto &v = b.in[2]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     GSERIALIZED *g3 = geom_in("Point(0 0 0)", -1);
-    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), 0, 0, c2(), g3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g3);
     if (!st->tiles) st->count = 0;
     return std::move(st);
 }
 static void Tiles_stbox_space_time_tiles_s1_a3ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
     auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s1_a3State>();
+    idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
+    auto &v1 = output.data[1];
+    for (idx_t i = 0; i < rows; i++, st.idx++) {
+        FlatVector::GetData<int32_t>(output.data[0])[i] = (int32_t) st.idx + 1;
+        FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) &st.tiles[st.idx], sizeof(STBox));
+    }
+    output.SetCardinality(rows);
+}
+
+struct Tiles_stbox_space_time_tiles_s2_a8Bind : public TableFunctionData { vector<Value> in; };
+struct Tiles_stbox_space_time_tiles_s2_a8State : public GlobalTableFunctionState {
+    STBox *tiles = nullptr; int count = 0; idx_t idx = 0;
+    ~Tiles_stbox_space_time_tiles_s2_a8State() { meos_free(tiles); }
+};
+static unique_ptr<FunctionData> Tiles_stbox_space_time_tiles_s2_a8BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto b = make_uniq<Tiles_stbox_space_time_tiles_s2_a8Bind>();
+    for (auto &v : input.inputs) {
+        if (v.IsNull()) throw BinderException("spaceTimeTiles: expects non-null arguments");
+        b->in.push_back(v);
+    }
+    types = {LogicalType::INTEGER, StboxType::stbox()};
+    names = {"index", "tile"};
+    return std::move(b);
+}
+static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s2_a8InitFn(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &b = input.bind_data->Cast<Tiles_stbox_space_time_tiles_s2_a8Bind>();
+    auto st = make_uniq<Tiles_stbox_space_time_tiles_s2_a8State>();
+    std::string a0 = StringValue::Get(b.in[0]);
+    STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
+    auto c1 = [&]() { auto &v = b.in[1]; return v.GetValue<double>(); };
+    auto c2 = [&]() { auto &v = b.in[2]; return v.GetValue<double>(); };
+    auto c3 = [&]() { auto &v = b.in[3]; return MeosIntervalArg(v.GetValue<interval_t>()); };
+    std::string g4_blob = StringValue::Get(b.in[4]);
+    GSERIALIZED *g4 = GeometryToGSerialized(string_t(g4_blob.data(), (uint32_t) g4_blob.size()), x0->srid);
+    auto c5 = [&]() { auto &v = b.in[5]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
+    auto c6 = [&]() { auto &v = b.in[6]; return v.GetValue<bool>(); };
+    auto c7 = [&]() { auto &v = b.in[7]; return MeosTextLiteral(string_t(StringValue::Get(v))); };
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, c5(), c6(), c7(), &st->count);
+    free(x0); meos_free(g4);
+    if (!st->tiles) st->count = 0;
+    return std::move(st);
+}
+static void Tiles_stbox_space_time_tiles_s2_a8ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s2_a8State>();
     idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
     auto &v1 = output.data[1];
     for (idx_t i = 0; i < rows; i++, st.idx++) {
@@ -4225,7 +4553,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s2_a7In
     GSERIALIZED *g4 = GeometryToGSerialized(string_t(g4_blob.data(), (uint32_t) g4_blob.size()), x0->srid);
     auto c5 = [&]() { auto &v = b.in[5]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
     auto c6 = [&]() { auto &v = b.in[6]; return v.GetValue<bool>(); };
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, c5(), c6(), &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, c5(), c6(), MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g4);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4269,7 +4597,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s2_a6In
     std::string g4_blob = StringValue::Get(b.in[4]);
     GSERIALIZED *g4 = GeometryToGSerialized(string_t(g4_blob.data(), (uint32_t) g4_blob.size()), x0->srid);
     auto c5 = [&]() { auto &v = b.in[5]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, c5(), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, c5(), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g4);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4312,7 +4640,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s2_a5In
     auto c3 = [&]() { auto &v = b.in[3]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     std::string g4_blob = StringValue::Get(b.in[4]);
     GSERIALIZED *g4 = GeometryToGSerialized(string_t(g4_blob.data(), (uint32_t) g4_blob.size()), x0->srid);
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g4);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4354,13 +4682,55 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_space_time_tiles_s2_a4In
     auto c2 = [&]() { auto &v = b.in[2]; return v.GetValue<double>(); };
     auto c3 = [&]() { auto &v = b.in[3]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     GSERIALIZED *g4 = geom_in("Point(0 0 0)", -1);
-    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_space_time_tiles(x0, c1(), c2(), 0, c3(), g4, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0); meos_free(g4);
     if (!st->tiles) st->count = 0;
     return std::move(st);
 }
 static void Tiles_stbox_space_time_tiles_s2_a4ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
     auto &st = input.global_state->Cast<Tiles_stbox_space_time_tiles_s2_a4State>();
+    idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
+    auto &v1 = output.data[1];
+    for (idx_t i = 0; i < rows; i++, st.idx++) {
+        FlatVector::GetData<int32_t>(output.data[0])[i] = (int32_t) st.idx + 1;
+        FlatVector::GetData<string_t>(v1)[i] = StringVector::AddStringOrBlob(v1, (const char *) &st.tiles[st.idx], sizeof(STBox));
+    }
+    output.SetCardinality(rows);
+}
+
+struct Tiles_stbox_time_tiles_s0_a5Bind : public TableFunctionData { vector<Value> in; };
+struct Tiles_stbox_time_tiles_s0_a5State : public GlobalTableFunctionState {
+    STBox *tiles = nullptr; int count = 0; idx_t idx = 0;
+    ~Tiles_stbox_time_tiles_s0_a5State() { meos_free(tiles); }
+};
+static unique_ptr<FunctionData> Tiles_stbox_time_tiles_s0_a5BindFn(ClientContext &, TableFunctionBindInput &input,
+                                          vector<LogicalType> &types, vector<string> &names) {
+    auto b = make_uniq<Tiles_stbox_time_tiles_s0_a5Bind>();
+    for (auto &v : input.inputs) {
+        if (v.IsNull()) throw BinderException("timeTiles: expects non-null arguments");
+        b->in.push_back(v);
+    }
+    types = {LogicalType::INTEGER, StboxType::stbox()};
+    names = {"index", "tile"};
+    return std::move(b);
+}
+static unique_ptr<GlobalTableFunctionState> Tiles_stbox_time_tiles_s0_a5InitFn(ClientContext &context, TableFunctionInitInput &input) {
+    EnsureMeosThreadInitialized(context);
+    auto &b = input.bind_data->Cast<Tiles_stbox_time_tiles_s0_a5Bind>();
+    auto st = make_uniq<Tiles_stbox_time_tiles_s0_a5State>();
+    std::string a0 = StringValue::Get(b.in[0]);
+    STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
+    auto c1 = [&]() { auto &v = b.in[1]; return MeosIntervalArg(v.GetValue<interval_t>()); };
+    auto c2 = [&]() { auto &v = b.in[2]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
+    auto c3 = [&]() { auto &v = b.in[3]; return v.GetValue<bool>(); };
+    auto c4 = [&]() { auto &v = b.in[4]; return MeosTextLiteral(string_t(StringValue::Get(v))); };
+    st->tiles = stbox_time_tiles(x0, c1(), c2(), c3(), c4(), &st->count);
+    free(x0);
+    if (!st->tiles) st->count = 0;
+    return std::move(st);
+}
+static void Tiles_stbox_time_tiles_s0_a5ExecFn(ClientContext &, TableFunctionInput &input, DataChunk &output) {
+    auto &st = input.global_state->Cast<Tiles_stbox_time_tiles_s0_a5State>();
     idx_t rows = MinValue<idx_t>(STANDARD_VECTOR_SIZE, (idx_t) st.count - st.idx);
     auto &v1 = output.data[1];
     for (idx_t i = 0; i < rows; i++, st.idx++) {
@@ -4395,7 +4765,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_time_tiles_s0_a4InitFn(C
     auto c1 = [&]() { auto &v = b.in[1]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     auto c2 = [&]() { auto &v = b.in[2]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
     auto c3 = [&]() { auto &v = b.in[3]; return v.GetValue<bool>(); };
-    st->tiles = stbox_time_tiles(x0, c1(), c2(), c3(), &st->count);
+    st->tiles = stbox_time_tiles(x0, c1(), c2(), c3(), MeosTextLiteral("UTC"), &st->count);
     free(x0);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4435,7 +4805,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_time_tiles_s0_a3InitFn(C
     STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
     auto c1 = [&]() { auto &v = b.in[1]; return MeosIntervalArg(v.GetValue<interval_t>()); };
     auto c2 = [&]() { auto &v = b.in[2]; return DuckDBToMeosTimestamp(v.GetValue<timestamp_tz_t>()).value; };
-    st->tiles = stbox_time_tiles(x0, c1(), c2(), true, &st->count);
+    st->tiles = stbox_time_tiles(x0, c1(), c2(), true, MeosTextLiteral("UTC"), &st->count);
     free(x0);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -4474,7 +4844,7 @@ static unique_ptr<GlobalTableFunctionState> Tiles_stbox_time_tiles_s0_a2InitFn(C
     std::string a0 = StringValue::Get(b.in[0]);
     STBox *x0 = BlobToStbox(string_t(a0.data(), (uint32_t) a0.size()));
     auto c1 = [&]() { auto &v = b.in[1]; return MeosIntervalArg(v.GetValue<interval_t>()); };
-    st->tiles = stbox_time_tiles(x0, c1(), timestamptz_in("2000-01-03", -1), true, &st->count);
+    st->tiles = stbox_time_tiles(x0, c1(), timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), &st->count);
     free(x0);
     if (!st->tiles) st->count = 0;
     return std::move(st);
@@ -5102,8 +5472,8 @@ static OperatorResultType Split_tgeo_space_time_split_14InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[9];
-            idx_t r[9];
+            UnifiedVectorFormat u[10];
+            idx_t r[10];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5113,7 +5483,7 @@ static OperatorResultType Split_tgeo_space_time_split_14InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g5 = (k > 5 ? GeometryToGSerialized(UnifiedVectorFormat::GetData<string_t>(u[5])[r[5]], 0) : geom_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], UnifiedVectorFormat::GetData<double>(u[3])[r[3]], MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[4])[r[4]]), g5, (k > 6 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[6])[r[6]]).value : timestamptz_in("2000-01-03", -1)), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? UnifiedVectorFormat::GetData<bool>(u[8])[r[8]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], UnifiedVectorFormat::GetData<double>(u[3])[r[3]], MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[4])[r[4]]), g5, (k > 6 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[6])[r[6]]).value : timestamptz_in("-infinity", -1)), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? UnifiedVectorFormat::GetData<bool>(u[8])[r[8]] : true), (k > 9 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[9])[r[9]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g5);
                 if (!st.parts) st.count = 0;
             }
@@ -5202,8 +5572,8 @@ static OperatorResultType Split_tgeo_space_time_split_15InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[7];
-            idx_t r[7];
+            UnifiedVectorFormat u[8];
+            idx_t r[8];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5213,7 +5583,7 @@ static OperatorResultType Split_tgeo_space_time_split_15InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g3 = (k > 3 ? GeometryToGSerialized(UnifiedVectorFormat::GetData<string_t>(u[3])[r[3]], 0) : geom_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], 0, 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[2])[r[2]]), g3, (k > 4 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[4])[r[4]]).value : timestamptz_in("2000-01-03", -1)), (k > 5 ? UnifiedVectorFormat::GetData<bool>(u[5])[r[5]] : true), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], 0, 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[2])[r[2]]), g3, (k > 4 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[4])[r[4]]).value : timestamptz_in("-infinity", -1)), (k > 5 ? UnifiedVectorFormat::GetData<bool>(u[5])[r[5]] : true), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[7])[r[7]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g3);
                 if (!st.parts) st.count = 0;
             }
@@ -5302,8 +5672,8 @@ static OperatorResultType Split_tgeo_space_time_split_16InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[8];
-            idx_t r[8];
+            UnifiedVectorFormat u[9];
+            idx_t r[9];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5313,7 +5683,7 @@ static OperatorResultType Split_tgeo_space_time_split_16InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g4 = (k > 4 ? GeometryToGSerialized(UnifiedVectorFormat::GetData<string_t>(u[4])[r[4]], 0) : geom_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[3])[r[3]]), g4, (k > 5 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[5])[r[5]]).value : timestamptz_in("2000-01-03", -1)), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[3])[r[3]]), g4, (k > 5 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[5])[r[5]]).value : timestamptz_in("-infinity", -1)), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[8])[r[8]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g4);
                 if (!st.parts) st.count = 0;
             }
@@ -5402,8 +5772,8 @@ static OperatorResultType Split_tgeo_space_time_split_17InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[9];
-            idx_t r[9];
+            UnifiedVectorFormat u[10];
+            idx_t r[10];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5413,7 +5783,7 @@ static OperatorResultType Split_tgeo_space_time_split_17InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g5 = (k > 5 ? GeogFromGeometry(UnifiedVectorFormat::GetData<string_t>(u[5])[r[5]]) : geog_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], UnifiedVectorFormat::GetData<double>(u[3])[r[3]], MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[4])[r[4]]), g5, (k > 6 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[6])[r[6]]).value : timestamptz_in("2000-01-03", -1)), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? UnifiedVectorFormat::GetData<bool>(u[8])[r[8]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], UnifiedVectorFormat::GetData<double>(u[3])[r[3]], MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[4])[r[4]]), g5, (k > 6 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[6])[r[6]]).value : timestamptz_in("-infinity", -1)), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? UnifiedVectorFormat::GetData<bool>(u[8])[r[8]] : true), (k > 9 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[9])[r[9]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g5);
                 if (!st.parts) st.count = 0;
             }
@@ -5502,8 +5872,8 @@ static OperatorResultType Split_tgeo_space_time_split_18InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[7];
-            idx_t r[7];
+            UnifiedVectorFormat u[8];
+            idx_t r[8];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5513,7 +5883,7 @@ static OperatorResultType Split_tgeo_space_time_split_18InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g3 = (k > 3 ? GeogFromGeometry(UnifiedVectorFormat::GetData<string_t>(u[3])[r[3]]) : geog_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], 0, 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[2])[r[2]]), g3, (k > 4 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[4])[r[4]]).value : timestamptz_in("2000-01-03", -1)), (k > 5 ? UnifiedVectorFormat::GetData<bool>(u[5])[r[5]] : true), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], 0, 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[2])[r[2]]), g3, (k > 4 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[4])[r[4]]).value : timestamptz_in("-infinity", -1)), (k > 5 ? UnifiedVectorFormat::GetData<bool>(u[5])[r[5]] : true), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[7])[r[7]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g3);
                 if (!st.parts) st.count = 0;
             }
@@ -5602,8 +5972,8 @@ static OperatorResultType Split_tgeo_space_time_split_19InOutFn(ExecutionContext
                 return OperatorResultType::NEED_MORE_INPUT;
             }
             const idx_t k = input.ColumnCount();
-            UnifiedVectorFormat u[8];
-            idx_t r[8];
+            UnifiedVectorFormat u[9];
+            idx_t r[9];
             bool valid = true;
             for (idx_t c = 0; c < k; c++) {
                 input.data[c].ToUnifiedFormat(input.size(), u[c]);
@@ -5613,7 +5983,7 @@ static OperatorResultType Split_tgeo_space_time_split_19InOutFn(ExecutionContext
             if (valid) {
                 Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
                 auto *g4 = (k > 4 ? GeogFromGeometry(UnifiedVectorFormat::GetData<string_t>(u[4])[r[4]]) : geog_in("Point(0 0 0)", -1));
-                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[3])[r[3]]), g4, (k > 5 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[5])[r[5]]).value : timestamptz_in("2000-01-03", -1)), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), &st.b0, &st.b1, &st.count);
+                st.parts = tgeo_space_time_split(t, UnifiedVectorFormat::GetData<double>(u[1])[r[1]], UnifiedVectorFormat::GetData<double>(u[2])[r[2]], 0, MeosIntervalArg(UnifiedVectorFormat::GetData<interval_t>(u[3])[r[3]]), g4, (k > 5 ? DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[5])[r[5]]).value : timestamptz_in("-infinity", -1)), (k > 6 ? UnifiedVectorFormat::GetData<bool>(u[6])[r[6]] : true), (k > 7 ? UnifiedVectorFormat::GetData<bool>(u[7])[r[7]] : true), (k > 8 ? MeosTextLiteral(UnifiedVectorFormat::GetData<string_t>(u[8])[r[8]]) : MeosTextLiteral("UTC")), &st.b0, &st.b1, &st.count);
                 free(t); meos_free(g4);
                 if (!st.parts) st.count = 0;
             }
@@ -5652,6 +6022,50 @@ static TableFunction Split_tgeo_space_time_split_19Table(TableFunction fn, const
     fn.in_out_function = Split_tgeo_space_time_split_19InOutFn;
     fn.function_info = make_shared_ptr<Split_tgeo_space_time_split_19Info>(t, std::move(names));
     return fn;
+}
+
+static void Gen_stbox_get_time_tile(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        text *p3 = MakeText(in3[i]);
+        STBox *r = stbox_get_time_tile(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_stbox_get_time_tile_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        STBox *r = stbox_get_time_tile(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = StboxToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -12401,6 +12815,8 @@ void RegisterGenerated_meos_geo_tile(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("spaceBoxes", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType()}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_space_boxes_s2_a4));
     RegisterMeosFunction(loader, ScalarFunction("spaceBoxes", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_space_boxes_s2_a3));
     RegisterMeosFunction(loader, ScalarFunction("spaceBoxes", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_space_boxes_s2_a3));
+    RegisterMeosFunction(loader, ScalarFunction("timeBoxes", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_time_boxes_s0_a6));
+    RegisterMeosFunction(loader, ScalarFunction("timeBoxes", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_time_boxes_s0_a6));
     RegisterMeosFunction(loader, ScalarFunction("timeBoxes", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_time_boxes_s0_a5));
     RegisterMeosFunction(loader, ScalarFunction("timeBoxes", {TgeompointType::tgeompoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_time_boxes_s0_a5));
     RegisterMeosFunction(loader, ScalarFunction("timeBoxes", {TGeometryTypes::tgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(StboxType::stbox()), Gen_tgeo_time_boxes_s0_a4));
@@ -12415,17 +12831,19 @@ void RegisterGenerated_meos_geo_tile(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTile", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, StboxType::stbox(), Gen_stbox_get_space_tile_ysize_zsize_s0_a2));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTile", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType()}, StboxType::stbox(), Gen_stbox_get_space_tile_zsize_s0_a4));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTile", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE}, StboxType::stbox(), Gen_stbox_get_space_tile_zsize_s0_a3));
+    RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s0_a9));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s0_a8));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s0_a7));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s0_a6));
+    RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s1_a7));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s1_a6));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s1_a5));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::INTERVAL}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s1_a4));
+    RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s2_a8));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s2_a7));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s2_a6));
     RegisterMeosFunction(loader, ScalarFunction("getSpaceTimeTile", {MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, StboxType::stbox(), Gen_stbox_get_space_time_tile_s2_a5));
-    RegisterMeosFunction(loader, ScalarFunction("getStboxTimeTile", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_stbox_get_time_tile));
-    RegisterMeosFunction(loader, ScalarFunction("getStboxTimeTile", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL}, StboxType::stbox(), Gen_stbox_get_time_tile_a2));
+    RegisterMeosFunction(loader, ScalarFunction("getStboxTimeTile", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL}, StboxType::stbox(), Gen_stbox_get_time_tile_torigin_zone));
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType(), LogicalType::BOOLEAN}, Tiles_stbox_space_tiles_s0_a6ExecFn, Tiles_stbox_space_tiles_s0_a6BindFn, Tiles_stbox_space_tiles_s0_a6InitFn));
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType()}, Tiles_stbox_space_tiles_s0_a5ExecFn, Tiles_stbox_space_tiles_s0_a5BindFn, Tiles_stbox_space_tiles_s0_a5InitFn));
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, Tiles_stbox_space_tiles_s0_a4ExecFn, Tiles_stbox_space_tiles_s0_a4BindFn, Tiles_stbox_space_tiles_s0_a4InitFn));
@@ -12435,18 +12853,22 @@ void RegisterGenerated_meos_geo_tile(ExtensionLoader &loader) {
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType(), LogicalType::BOOLEAN}, Tiles_stbox_space_tiles_s2_a5ExecFn, Tiles_stbox_space_tiles_s2_a5BindFn, Tiles_stbox_space_tiles_s2_a5InitFn));
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType()}, Tiles_stbox_space_tiles_s2_a4ExecFn, Tiles_stbox_space_tiles_s2_a4BindFn, Tiles_stbox_space_tiles_s2_a4InitFn));
     loader.RegisterFunction(TableFunction("spaceTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE}, Tiles_stbox_space_tiles_s2_a3ExecFn, Tiles_stbox_space_tiles_s2_a3BindFn, Tiles_stbox_space_tiles_s2_a3InitFn));
+    loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, Tiles_stbox_space_time_tiles_s0_a9ExecFn, Tiles_stbox_space_time_tiles_s0_a9BindFn, Tiles_stbox_space_time_tiles_s0_a9InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, Tiles_stbox_space_time_tiles_s0_a8ExecFn, Tiles_stbox_space_time_tiles_s0_a8BindFn, Tiles_stbox_space_time_tiles_s0_a8InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, Tiles_stbox_space_time_tiles_s0_a7ExecFn, Tiles_stbox_space_time_tiles_s0_a7BindFn, Tiles_stbox_space_time_tiles_s0_a7InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, Tiles_stbox_space_time_tiles_s0_a6ExecFn, Tiles_stbox_space_time_tiles_s0_a6BindFn, Tiles_stbox_space_time_tiles_s0_a6InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, Tiles_stbox_space_time_tiles_s0_a5ExecFn, Tiles_stbox_space_time_tiles_s0_a5BindFn, Tiles_stbox_space_time_tiles_s0_a5InitFn));
+    loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, Tiles_stbox_space_time_tiles_s1_a7ExecFn, Tiles_stbox_space_time_tiles_s1_a7BindFn, Tiles_stbox_space_time_tiles_s1_a7InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, Tiles_stbox_space_time_tiles_s1_a6ExecFn, Tiles_stbox_space_time_tiles_s1_a6BindFn, Tiles_stbox_space_time_tiles_s1_a6InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, Tiles_stbox_space_time_tiles_s1_a5ExecFn, Tiles_stbox_space_time_tiles_s1_a5BindFn, Tiles_stbox_space_time_tiles_s1_a5InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, Tiles_stbox_space_time_tiles_s1_a4ExecFn, Tiles_stbox_space_time_tiles_s1_a4BindFn, Tiles_stbox_space_time_tiles_s1_a4InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::INTERVAL}, Tiles_stbox_space_time_tiles_s1_a3ExecFn, Tiles_stbox_space_time_tiles_s1_a3BindFn, Tiles_stbox_space_time_tiles_s1_a3InitFn));
+    loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, Tiles_stbox_space_time_tiles_s2_a8ExecFn, Tiles_stbox_space_time_tiles_s2_a8BindFn, Tiles_stbox_space_time_tiles_s2_a8InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, Tiles_stbox_space_time_tiles_s2_a7ExecFn, Tiles_stbox_space_time_tiles_s2_a7BindFn, Tiles_stbox_space_time_tiles_s2_a7InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, Tiles_stbox_space_time_tiles_s2_a6ExecFn, Tiles_stbox_space_time_tiles_s2_a6BindFn, Tiles_stbox_space_time_tiles_s2_a6InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, Tiles_stbox_space_time_tiles_s2_a5ExecFn, Tiles_stbox_space_time_tiles_s2_a5BindFn, Tiles_stbox_space_time_tiles_s2_a5InitFn));
     loader.RegisterFunction(TableFunction("spaceTimeTiles", {StboxType::stbox(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, Tiles_stbox_space_time_tiles_s2_a4ExecFn, Tiles_stbox_space_time_tiles_s2_a4BindFn, Tiles_stbox_space_time_tiles_s2_a4InitFn));
+    loader.RegisterFunction(TableFunction("timeTiles", {StboxType::stbox(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, Tiles_stbox_time_tiles_s0_a5ExecFn, Tiles_stbox_time_tiles_s0_a5BindFn, Tiles_stbox_time_tiles_s0_a5InitFn));
     loader.RegisterFunction(TableFunction("timeTiles", {StboxType::stbox(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, Tiles_stbox_time_tiles_s0_a4ExecFn, Tiles_stbox_time_tiles_s0_a4BindFn, Tiles_stbox_time_tiles_s0_a4InitFn));
     loader.RegisterFunction(TableFunction("timeTiles", {StboxType::stbox(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, Tiles_stbox_time_tiles_s0_a3ExecFn, Tiles_stbox_time_tiles_s0_a3BindFn, Tiles_stbox_time_tiles_s0_a3InitFn));
     loader.RegisterFunction(TableFunction("timeTiles", {StboxType::stbox(), LogicalType::INTERVAL}, Tiles_stbox_time_tiles_s0_a2ExecFn, Tiles_stbox_time_tiles_s0_a2BindFn, Tiles_stbox_time_tiles_s0_a2InitFn));
@@ -12486,51 +12908,62 @@ void RegisterGenerated_meos_geo_tile(ExtensionLoader &loader) {
     loader.RegisterFunction(Split_tgeo_space_split_13Table(TableFunction("spaceSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType(), LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_split_13Table(TableFunction("spaceSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, MobilityDuckGeometryType()}, nullptr), TgeogpointType::tgeogpoint(), {"point", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_split_13Table(TableFunction("spaceSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE}, nullptr), TgeogpointType::tgeogpoint(), {"point", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TGeometryTypes::tgeometry(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TGeometryTypes::tgeometry(), {"point", "time", "tgeo"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_14Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_15Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_16Table(TableFunction("spaceTimeSplit", {TgeompointType::tgeompoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeompointType::tgeompoint(), {"point", "time", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_17Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_18Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
+    loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN, LogicalType::VARCHAR}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType(), LogicalType::TIMESTAMP_TZ}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL, MobilityDuckGeometryType()}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
     loader.RegisterFunction(Split_tgeo_space_time_split_19Table(TableFunction("spaceTimeSplit", {TgeogpointType::tgeogpoint(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTERVAL}, nullptr), TgeogpointType::tgeogpoint(), {"point", "time", "tpoint"}));
+    RegisterMeosFunction(loader, ScalarFunction("getStboxTimeTile", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, StboxType::stbox(), Gen_stbox_get_time_tile));
+    RegisterMeosFunction(loader, ScalarFunction("getStboxTimeTile", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, StboxType::stbox(), Gen_stbox_get_time_tile_v1));
 }
 
 void RegisterGenerated_meos_h3_traversal(ExtensionLoader &loader) {

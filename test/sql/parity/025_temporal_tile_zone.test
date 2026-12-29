@@ -1,0 +1,133 @@
+# name: test/sql/parity/025_temporal_tile_zone.test
+# description: The bins, tiles, splits, precision and samples of a width of months in the zone
+#              their last argument names, each against the rows MobilityDB answers
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+INSTALL spatial;
+
+statement ok
+LOAD spatial;
+
+statement ok
+SET TimeZone='UTC'
+
+# MobilityDB: SELECT getBin(timestamptz '2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+query I
+SELECT getBin(TIMESTAMPTZ '2026-06-30 22:30:00', INTERVAL '1 month', TIMESTAMPTZ '-infinity', 'Europe/Brussels')::VARCHAR;
+----
+[2026-06-30 22:00:00+00, 2026-07-31 22:00:00+00)
+
+# MobilityDB: SELECT getTBoxTimeTile('2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+query I
+SELECT getTBoxTimeTile(TIMESTAMPTZ '2026-06-30 22:30:00', INTERVAL '1 month', TIMESTAMPTZ '-infinity', 'Europe/Brussels')::VARCHAR;
+----
+TBOX T([2026-06-30 22:00:00+00, 2026-07-31 22:00:00+00))
+
+# MobilityDB: SELECT getStboxTimeTile('2026-06-30 22:30:00', '1 month', zone := 'Europe/Brussels');
+query I
+SELECT getStboxTimeTile(TIMESTAMPTZ '2026-06-30 22:30:00', INTERVAL '1 month', TIMESTAMPTZ '-infinity', 'Europe/Brussels')::VARCHAR;
+----
+STBOX T([2026-06-30 22:00:00+00, 2026-07-31 22:00:00+00))
+
+# MobilityDB: SELECT getSpaceTimeTile(geometry 'Point(1 1)', '2026-06-30 22:30:00', 5, '1 month', zone := 'Europe/Brussels');
+query I
+SELECT getSpaceTimeTile(ST_GeomFromText('Point(1 1)'), TIMESTAMPTZ '2026-06-30 22:30:00', 5.0, INTERVAL '1 month',
+  ST_GeomFromText('Point(0 0)'), TIMESTAMPTZ '-infinity', 'Europe/Brussels')::VARCHAR;
+----
+STBOX XT(((0,0),(5,5)),[2026-06-30 22:00:00+00, 2026-07-31 22:00:00+00))
+
+# MobilityDB: SELECT (timeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-03-15])', '1 month', zone := z)).*
+query II
+SELECT "index", tile::VARCHAR FROM timeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-03-15])', INTERVAL '1 month')
+ORDER BY 1;
+----
+1	STBOX XT(((1,1),(2,2)),[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00))
+2	STBOX XT(((1,1),(2,2)),[2026-02-01 00:00:00+00, 2026-03-01 00:00:00+00))
+3	STBOX XT(((1,1),(2,2)),[2026-03-01 00:00:00+00, 2026-04-01 00:00:00+00))
+
+query II
+SELECT "index", tile::VARCHAR FROM timeTiles(stbox 'STBOX XT(((1,1),(2,2)),[2026-01-15, 2026-03-15])', INTERVAL '1 month',
+  TIMESTAMPTZ '-infinity', true, 'Europe/Brussels') ORDER BY 1;
+----
+1	STBOX XT(((1,1),(2,2)),[2025-12-31 23:00:00+00, 2026-01-31 23:00:00+00))
+2	STBOX XT(((1,1),(2,2)),[2026-01-31 23:00:00+00, 2026-02-28 23:00:00+00))
+3	STBOX XT(((1,1),(2,2)),[2026-02-28 23:00:00+00, 2026-03-31 22:00:00+00))
+
+# MobilityDB: SELECT (valueTimeTiles(tbox 'TBOXINT XT([1,3],[2026-01-15, 2026-02-15])', 2, '1 month', zone := 'Europe/Brussels')).*;
+query II
+SELECT "index", tile::VARCHAR FROM valueTimeTiles(tbox 'TBOXINT XT([1,3],[2026-01-15, 2026-02-15])', 2, INTERVAL '1 month',
+  0, TIMESTAMPTZ '-infinity', true, 'Europe/Brussels') ORDER BY 1;
+----
+1	TBOXINT XT([0, 2),[2025-12-31 23:00:00+00, 2026-01-31 23:00:00+00))
+2	TBOXINT XT([2, 4),[2025-12-31 23:00:00+00, 2026-01-31 23:00:00+00))
+3	TBOXINT XT([0, 2),[2026-01-31 23:00:00+00, 2026-02-28 23:00:00+00))
+4	TBOXINT XT([2, 4),[2026-01-31 23:00:00+00, 2026-02-28 23:00:00+00))
+
+# MobilityDB: SELECT z, time, round(temp, 6) FROM (VALUES ('UTC'), ('Europe/Brussels')) z(z),
+#   timeSplit(tfloat '[1@2026-01-15, 60@2026-03-15]', '1 month', zone := z);
+query III
+SELECT z, "time", round(temp, 6)::VARCHAR
+FROM (VALUES ('UTC'), ('Europe/Brussels')) v(z),
+  LATERAL timeSplit(tfloat '[1@2026-01-15, 60@2026-03-15]', INTERVAL '1 month', TIMESTAMPTZ '-infinity', true, z)
+ORDER BY 1 DESC, 2;
+----
+UTC	2026-01-01 00:00:00+00	[1@2026-01-15 00:00:00+00, 18@2026-02-01 00:00:00+00)
+UTC	2026-02-01 00:00:00+00	[18@2026-02-01 00:00:00+00, 46@2026-03-01 00:00:00+00)
+UTC	2026-03-01 00:00:00+00	[46@2026-03-01 00:00:00+00, 60@2026-03-15 00:00:00+00]
+Europe/Brussels	2025-12-31 23:00:00+00	[1@2026-01-15 00:00:00+00, 17.958333@2026-01-31 23:00:00+00)
+Europe/Brussels	2026-01-31 23:00:00+00	[17.958333@2026-01-31 23:00:00+00, 45.958333@2026-02-28 23:00:00+00)
+Europe/Brussels	2026-02-28 23:00:00+00	[45.958333@2026-02-28 23:00:00+00, 60@2026-03-15 00:00:00+00]
+
+# MobilityDB: SELECT (valueTimeSplit(tint '[1@2026-01-15, 2@2026-02-10, 3@2026-03-15]', 2, '1 month', zone := 'Europe/Brussels')).*;
+query III
+SELECT number, "time", tnumber::VARCHAR
+FROM valueTimeSplit(tint '[1@2026-01-15, 2@2026-02-10, 3@2026-03-15]', 2, INTERVAL '1 month', 0, TIMESTAMPTZ '-infinity',
+  true, 'Europe/Brussels') ORDER BY 1, 2;
+----
+0	2025-12-31 23:00:00+00	{[1@2026-01-15 00:00:00+00, 1@2026-01-31 23:00:00+00)}
+0	2026-01-31 23:00:00+00	{[1@2026-01-31 23:00:00+00, 1@2026-02-10 00:00:00+00)}
+2	2026-01-31 23:00:00+00	{[2@2026-02-10 00:00:00+00, 2@2026-02-28 23:00:00+00)}
+2	2026-02-28 23:00:00+00	{[2@2026-02-28 23:00:00+00, 3@2026-03-15 00:00:00+00]}
+
+# MobilityDB: SELECT ST_AsText(point), time, asText(tpoint) FROM spaceTimeSplit(
+#   tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5, '1 month', zone := 'Europe/Brussels');
+query III
+SELECT ST_AsText(point), "time", asText(tpoint)
+FROM spaceTimeSplit(tgeompoint '[Point(1 1)@2026-01-15, Point(1 1)@2026-02-15]', 5.0, INTERVAL '1 month',
+  ST_GeomFromText('Point(0 0)'), TIMESTAMPTZ '-infinity', true, true, 'Europe/Brussels') ORDER BY 2;
+----
+POINT (0 0)	2025-12-31 23:00:00+00	{[POINT(1 1)@2026-01-15 00:00:00+00, POINT(1 1)@2026-01-31 23:00:00+00)}
+POINT (0 0)	2026-01-31 23:00:00+00	{[POINT(1 1)@2026-01-31 23:00:00+00, POINT(1 1)@2026-02-15 00:00:00+00]}
+
+# MobilityDB: SELECT tprecision(tstzspan '[2026-06-30 21:30:00, 2026-06-30 22:30:00]', '1 month', zone := 'Europe/Brussels');
+query I
+SELECT tprecision(tstzspan '[2026-06-30 21:30:00, 2026-06-30 22:30:00]', INTERVAL '1 month', TIMESTAMPTZ '-infinity',
+  'Europe/Brussels')::VARCHAR;
+----
+[2026-05-31 22:00:00+00, 2026-07-31 22:00:00+00)
+
+# MobilityDB: SELECT round(tsample(tfloat '[0@2026-01-01, 90@2026-04-01]', '1 month', zone := 'Europe/Brussels'), 6);
+query I
+SELECT round(tsample(tfloat '[0@2026-01-01, 90@2026-04-01]', INTERVAL '1 month', TIMESTAMPTZ '-infinity', 'discrete',
+  'Europe/Brussels'), 6)::VARCHAR;
+----
+{30.958333@2026-01-31 23:00:00+00, 58.958333@2026-02-28 23:00:00+00, 89.916667@2026-03-31 22:00:00+00}
+
+# MobilityDB's functions are STRICT: a NULL zone splits into no row and gives no bin
+query I
+SELECT count(*) FROM timeSplit(tint '[1@2026-01-01, 2@2026-01-02]', INTERVAL '1 month', TIMESTAMPTZ '-infinity', true, NULL::VARCHAR);
+----
+0
+
+query I
+SELECT getBin(TIMESTAMPTZ '2026-06-30', INTERVAL '1 month', TIMESTAMPTZ '-infinity', NULL::VARCHAR) IS NULL;
+----
+true
+
+statement error
+SELECT getBin(TIMESTAMPTZ '2026-06-30', INTERVAL '1 month', TIMESTAMPTZ '-infinity', 'Europe/Nowhere');
+----
+time zone "Europe/Nowhere" not recognized
