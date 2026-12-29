@@ -316,12 +316,12 @@ inline void FreeTextArr(text **arr, int n) {
     for (int i = 0; i < n; i++) meos_free(arr[i]);
     free(arr);
 }
-// A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`
-// a MEOS function reads, released at the end of the call's full expression, as
-// MeosIntervalLiteral passes an interval one.
+// A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,
+// passed as the `const text *` a MEOS function reads, released at the end of the call's
+// full expression, as MeosIntervalLiteral passes an interval one.
 struct MeosTextLiteral {
     text *p;
-    explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}
+    explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}
     ~MeosTextLiteral() { meos_free(p); }
     MeosTextLiteral(const MeosTextLiteral &) = delete;
     MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
@@ -679,6 +679,18 @@ inline Span * intspan_make_lower_inc_upper_inc(int32 p0, int32 p1) {
 inline Span * tstzspan_make_lower_inc_upper_inc(TimestampTz p0, TimestampTz p1) {
     return ::tstzspan_make(p0, p1, true, false);
 }
+inline TimestampTz timestamptz_tprecision_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::timestamptz_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Set * tstzset_tprecision_torigin_zone(const Set * p0, const MeosInterval * p1) {
+    return ::tstzset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspan_tprecision_torigin_zone(const Span * p0, const MeosInterval * p1) {
+    return ::tstzspan_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline SpanSet * tstzspanset_tprecision_torigin_zone(const SpanSet * p0, const MeosInterval * p1) {
+    return ::tstzspanset_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
 inline Span * bigintspan_bins_border_inc_vorigin(const Span * p0, int64 p1, int * p2) {
     return ::bigintspan_bins(p0, p1, 0, true, p2);
 }
@@ -686,10 +698,10 @@ inline Span * bigintspanset_bins_border_inc_vorigin(const SpanSet * p0, int64 p1
     return ::bigintspanset_bins(p0, p1, 0, true, p2);
 }
 inline Span * datespan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::datespan_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespan_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * datespanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::datespanset_bins(p0, p1, date_in("2000-01-03"), true, p2);
+    return ::datespanset_bins(p0, p1, date_in("-infinity"), true, p2);
 }
 inline Span * floatspan_bins_border_inc_vorigin(const Span * p0, double p1, int * p2) {
     return ::floatspan_bins(p0, p1, 0.0, true, p2);
@@ -703,11 +715,20 @@ inline Span * intspan_bins_border_inc_vorigin(const Span * p0, int32 p1, int * p
 inline Span * intspanset_bins_border_inc_vorigin(const SpanSet * p0, int32 p1, int * p2) {
     return ::intspanset_bins(p0, p1, 0, true, p2);
 }
-inline Span * tstzspan_bins_border_inc_torigin(const Span * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspan_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_zone(const Span * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspan_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
 }
-inline Span * tstzspanset_bins_border_inc_torigin(const SpanSet * p0, const MeosInterval * p1, int * p2) {
-    return ::tstzspanset_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * tstzspan_bins_border_inc_torigin_zone(const Span * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspan_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Span * tstzspan_get_bin_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tstzspan_get_bin(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline Span * tstzspanset_bins_border_inc_zone(const SpanSet * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tstzspanset_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * tstzspanset_bins_border_inc_torigin_zone(const SpanSet * p0, const MeosInterval * p1, int * p2) {
+    return ::tstzspanset_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline TBox * union_tbox_tbox_strict(const TBox * p0, const TBox * p1) {
     return ::union_tbox_tbox(p0, p1, true);
@@ -748,17 +769,32 @@ inline Temporal * temporal_append_tinstant_expand_maxdist_maxt(Temporal * p0, co
 inline Temporal * temporal_append_tsequence_expand(Temporal * p0, const Temporal * p1) {
     return ::temporal_append_tsequence(p0, (const TSequence *) p1, false);
 }
-inline Temporal * temporal_tsample_interp_torigin(const Temporal * p0, const MeosInterval * p1) {
-    return ::temporal_tsample(p0, p1, timestamptz_in("2000-01-03", -1), interptype_from_string("discrete"));
+inline Temporal * temporal_tprecision_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tprecision(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline Span * temporal_time_bins_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::temporal_time_bins(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Temporal * temporal_tsample_interp_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2) {
+    return ::temporal_tsample(p0, p1, p2, interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline Temporal ** temporal_time_split_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
-    return ::temporal_time_split(p0, p1, timestamptz_in("2000-01-03", -1), true, p2, p3);
+inline Temporal * temporal_tsample_interp_torigin_zone(const Temporal * p0, const MeosInterval * p1) {
+    return ::temporal_tsample(p0, p1, timestamptz_in("-infinity", -1), interptype_from_string("discrete"), MeosTextLiteral("UTC"));
 }
-inline TBox * tbigint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tbigint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline Span * temporal_time_bins_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::temporal_time_bins(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline Span * temporal_time_bins_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::temporal_time_bins(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline Temporal ** temporal_time_split_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, TimestampTz ** p3, int * p4) {
+    return ::temporal_time_split(p0, p1, p2, true, MeosTextLiteral("UTC"), p3, p4);
+}
+inline Temporal ** temporal_time_split_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz ** p2, int * p3) {
+    return ::temporal_time_split(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2, p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbigint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbigint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tbigint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tbigint_value_bins_border_inc_vorigin(const Temporal * p0, int64 p1, int * p2) {
     return ::tbigint_value_bins(p0, p1, 0, true, p2);
@@ -769,35 +805,56 @@ inline TBox * tbigint_value_boxes_border_inc_vorigin(const Temporal * p0, int64 
 inline Temporal ** tbigint_value_split_border_inc_vorigin(const Temporal * p0, int64 p1, int64 ** p2, int * p3) {
     return ::tbigint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigint_value_time_boxes_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tbigint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tbigint_value_time_split_border_inc_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int64 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 p3, int64 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tbigint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tbigint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int64 p1, const MeosInterval * p2, int64 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tbigint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tbigintbox_value_tiles_border_inc_vorigin(const TBox * p0, int64 p1, int * p2) {
     return ::tbigintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tbigintbox_value_time_tiles_border_inc_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, TimestampTz p4, int * p5) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
-    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int64 p3, int * p4) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tbox_get_value_time_tile_torigin_vorigin(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
-    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("2000-01-03", -1));
+inline TBox * tbigintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int64 p1, const MeosInterval * p2, int * p3) {
+    return ::tbigintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline TBox * tbox_time_tiles_border_inc_torigin(const TBox * p0, const MeosInterval * p1, int * p2) {
-    return ::tbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::tbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
 }
-inline TBox * tfloat_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tfloat_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tbox_get_value_time_tile_torigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3, double p4) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, p4, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_get_value_time_tile_torigin_vorigin_zone(double p0, TimestampTz p1, double p2, const MeosInterval * p3) {
+    return ::tbox_get_value_time_tile(p0, p1, p2, p3, 0.0, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline TBox * tbox_time_tiles_border_inc_zone(const TBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tbox_time_tiles_border_inc_torigin_zone(const TBox * p0, const MeosInterval * p1, int * p2) {
+    return ::tbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
+}
+inline TBox * tfloat_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tfloat_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tfloat_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tfloat_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tfloat_value_bins_border_inc_vorigin(const Temporal * p0, double p1, int * p2) {
     return ::tfloat_value_bins(p0, p1, 0.0, true, p2);
@@ -808,29 +865,41 @@ inline TBox * tfloat_value_boxes_border_inc_vorigin(const Temporal * p0, double 
 inline Temporal ** tfloat_value_split_border_inc_vorigin(const Temporal * p0, double p1, double ** p2, int * p3) {
     return ::tfloat_value_split(p0, p1, 0.0, true, p2, p3);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloat_value_time_boxes_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
-    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tfloat_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloat_value_time_boxes(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
-    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tfloat_value_time_split_border_inc_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, double ** p5, TimestampTz ** p6, int * p7) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double p3, double ** p4, TimestampTz ** p5, int * p6) {
+    return ::tfloat_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tfloat_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, double p1, const MeosInterval * p2, double ** p3, TimestampTz ** p4, int * p5) {
+    return ::tfloat_value_time_split(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tfloatbox_value_tiles_border_inc_vorigin(const TBox * p0, double p1, int * p2) {
     return ::tfloatbox_value_tiles(p0, p1, 0.0, true, p2);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tfloatbox_value_time_tiles_border_inc_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, TimestampTz p4, int * p5) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
-    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, double p1, const MeosInterval * p2, double p3, int * p4) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline TBox * tint_time_boxes_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tint_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline TBox * tfloatbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, double p1, const MeosInterval * p2, int * p3) {
+    return ::tfloatbox_value_time_tiles(p0, p1, p2, 0.0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tint_time_boxes(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline TBox * tint_time_boxes_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tint_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline Span * tint_value_bins_border_inc_vorigin(const Temporal * p0, int32 p1, int * p2) {
     return ::tint_value_bins(p0, p1, 0, true, p2);
@@ -841,26 +910,35 @@ inline TBox * tint_value_boxes_border_inc_vorigin(const Temporal * p0, int32 p1,
 inline Temporal ** tint_value_split_border_inc_vorigin(const Temporal * p0, int32 p1, int32 ** p2, int * p3) {
     return ::tint_value_split(p0, p1, 0, true, p2, p3);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
-    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tint_value_time_boxes_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int * p5) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
-    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tint_value_time_boxes_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int * p4) {
+    return ::tint_value_time_boxes(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
-    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4, p5, p6);
+inline TBox * tint_value_time_boxes_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int * p3) {
+    return ::tint_value_time_boxes(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
-inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
-    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3, p4, p5);
+inline Temporal ** tint_value_time_split_border_inc_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, TimestampTz p4, int32 ** p5, TimestampTz ** p6, int * p7) {
+    return ::tint_value_time_split(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5, p6, p7);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 p3, int32 ** p4, TimestampTz ** p5, int * p6) {
+    return ::tint_value_time_split(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4, p5, p6);
+}
+inline Temporal ** tint_value_time_split_border_inc_torigin_vorigin_zone(const Temporal * p0, int32 p1, const MeosInterval * p2, int32 ** p3, TimestampTz ** p4, int * p5) {
+    return ::tint_value_time_split(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3, p4, p5);
 }
 inline TBox * tintbox_value_tiles_border_inc_vorigin(const TBox * p0, int p1, int * p2) {
     return ::tintbox_value_tiles(p0, p1, 0, true, p2);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("2000-01-03", -1), true, p4);
+inline TBox * tintbox_value_time_tiles_border_inc_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, TimestampTz p4, int * p5) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, p4, true, MeosTextLiteral("UTC"), p5);
 }
-inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
-    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("2000-01-03", -1), true, p3);
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int p3, int * p4) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, p3, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p4);
+}
+inline TBox * tintbox_value_time_tiles_border_inc_torigin_vorigin_zone(const TBox * p0, int p1, const MeosInterval * p2, int * p3) {
+    return ::tintbox_value_time_tiles(p0, p1, p2, 0, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p3);
 }
 inline char * geo_as_geojson_srs(const GSERIALIZED * p0, int p1, int p2) {
     return ::geo_as_geojson(p0, p2, p1, NULL);
@@ -946,11 +1024,14 @@ inline Temporal * tgeo_scale_zfactor(const Temporal * p0, double p1, double p2) 
 inline Temporal * tgeo_translate_deltaz(const Temporal * p0, double p1, double p2) {
     return ::tgeo_translate(p0, p1, p2, 0);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::tgeo_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * tgeo_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::tgeo_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::tgeo_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::tgeo_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * tgeo_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::tgeo_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p1, const GSERIALIZED * p2) {
     return ::stbox_get_space_tile(p0, p1, 0, 0, p2);
@@ -958,8 +1039,14 @@ inline STBox * stbox_get_space_tile_ysize_zsize(const GSERIALIZED * p0, double p
 inline STBox * stbox_get_space_tile_zsize(const GSERIALIZED * p0, double p1, double p2, const GSERIALIZED * p3) {
     return ::stbox_get_space_tile(p0, p1, p2, 0, p3);
 }
-inline STBox * stbox_time_tiles_border_inc_torigin(const STBox * p0, const MeosInterval * p1, int * p2) {
-    return ::stbox_time_tiles(p0, p1, timestamptz_in("2000-01-03", -1), true, p2);
+inline STBox * stbox_get_time_tile_torigin_zone(TimestampTz p0, const MeosInterval * p1) {
+    return ::stbox_get_time_tile(p0, p1, timestamptz_in("-infinity", -1), MeosTextLiteral("UTC"));
+}
+inline STBox * stbox_time_tiles_border_inc_zone(const STBox * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::stbox_time_tiles(p0, p1, p2, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * stbox_time_tiles_border_inc_torigin_zone(const STBox * p0, const MeosInterval * p1, int * p2) {
+    return ::stbox_time_tiles(p0, p1, timestamptz_in("-infinity", -1), true, MeosTextLiteral("UTC"), p2);
 }
 inline char * cbuffer_out_maxdd(const Cbuffer * p0) {
     return SizedCall(::cbuffer_out, p0, 15);
@@ -1108,11 +1195,14 @@ inline char * trgeometry_out_maxdd(const Temporal * p0) {
 inline bool trgeometry_value_at_timestamptz_strict(const Temporal * p0, TimestampTz p1, GSERIALIZED ** p2) {
     return ::trgeometry_value_at_timestamptz(p0, p1, true, p2);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
-    return ::trgeometry_time_boxes(p0, p1, p2, true, true, p3);
+inline STBox * trgeometry_time_boxes_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, bool p3, int * p4) {
+    return ::trgeometry_time_boxes(p0, p1, p2, p3, true, MeosTextLiteral("UTC"), p4);
 }
-inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin(const Temporal * p0, const MeosInterval * p1, int * p2) {
-    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("2000-01-03", -1), true, true, p2);
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_zone(const Temporal * p0, const MeosInterval * p1, TimestampTz p2, int * p3) {
+    return ::trgeometry_time_boxes(p0, p1, p2, true, true, MeosTextLiteral("UTC"), p3);
+}
+inline STBox * trgeometry_time_boxes_bitmatrix_border_inc_torigin_zone(const Temporal * p0, const MeosInterval * p1, int * p2) {
+    return ::trgeometry_time_boxes(p0, p1, timestamptz_in("-infinity", -1), true, true, MeosTextLiteral("UTC"), p2);
 }
 inline TSequence * trgeometry_as_tsequence_interp(const Temporal * p0) {
     return ::trgeometry_as_tsequence(p0, INTERP_NONE);
@@ -8113,7 +8203,7 @@ static void Gen_datespan_get_bin_a2(DataChunk &args, ExpressionState &, Vector &
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        Span *r = datespan_get_bin(ToMeosDate(in0[i]), MeosIntervalArg(in1[i]), date_in("2000-01-03"));
+        Span *r = datespan_get_bin(ToMeosDate(in0[i]), MeosIntervalArg(in1[i]), date_in("-infinity"));
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = SpanToBlob(result, r);
     }
@@ -8197,27 +8287,7 @@ static void Gen_intspan_get_bin_a2(DataChunk &args, ExpressionState &, Vector &r
     }
 }
 
-static void Gen_tstzspan_get_bin(DataChunk &args, ExpressionState &, Vector &result) {
-    EnsureMeosThreadInitialized();
-    const idx_t rows = args.size();
-    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
-    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
-    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
-    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
-    auto out = FlatVector::GetData<string_t>(result);
-    auto &outv = FlatVector::Validity(result);
-    for (idx_t i = 0; i < rows; i++) {
-        bool valid = true;
-        for (idx_t c = 0; c < 3; c++)
-            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
-        if (!valid) { outv.SetInvalid(i); continue; }
-        Span *r = tstzspan_get_bin(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value);
-        if (!r) { outv.SetInvalid(i); continue; }
-        out[i] = SpanToBlob(result, r);
-    }
-}
-
-static void Gen_tstzspan_get_bin_a2(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspan_get_bin_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -8230,7 +8300,7 @@ static void Gen_tstzspan_get_bin_a2(DataChunk &args, ExpressionState &, Vector &
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        Span *r = tstzspan_get_bin(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), timestamptz_in("2000-01-03", -1));
+        Span *r = tstzspan_get_bin_torigin_zone(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]));
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = SpanToBlob(result, r);
     }
@@ -8532,7 +8602,7 @@ static void Gen_intspan_bins_border_inc_vorigin(DataChunk &args, ExpressionState
     }
 }
 
-static void Gen_tstzspan_bins(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspan_bins_border_inc_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &in_vec = args.data[0];
     idx_t row_count = args.size();
@@ -8541,20 +8611,17 @@ static void Gen_tstzspan_bins(DataChunk &args, ExpressionState &, Vector &result
     n_vec.Flatten(row_count);
     auto &n2_vec = args.data[2];
     n2_vec.Flatten(row_count);
-    auto &n3_vec = args.data[3];
-    n3_vec.Flatten(row_count);
     auto &result_validity = FlatVector::Validity(result);
     auto list_entries = FlatVector::GetData<list_entry_t>(result);
     idx_t off = 0;
     for (idx_t i = 0; i < row_count; ++i) {
-        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull() || n2_vec.GetValue(i).IsNull() || n3_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull() || n2_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
         Span *in = BlobToSpan(blob);
         interval_t n_arg = FlatVector::GetData<interval_t>(n_vec)[i];
         timestamp_tz_t n2_arg = FlatVector::GetData<timestamp_tz_t>(n2_vec)[i];
-        bool n3_arg = FlatVector::GetData<bool>(n3_vec)[i];
         int count = 0;
-        Span * arr = tstzspan_bins(in, MeosIntervalArg(n_arg), DuckDBToMeosTimestamp(n2_arg).value, n3_arg, &count);
+        Span * arr = tstzspan_bins_border_inc_zone(in, MeosIntervalArg(n_arg), DuckDBToMeosTimestamp(n2_arg).value, &count);
         free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -8572,7 +8639,7 @@ static void Gen_tstzspan_bins(DataChunk &args, ExpressionState &, Vector &result
     }
 }
 
-static void Gen_tstzspan_bins_border_inc_torigin(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspan_bins_border_inc_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &in_vec = args.data[0];
     idx_t row_count = args.size();
@@ -8588,7 +8655,7 @@ static void Gen_tstzspan_bins_border_inc_torigin(DataChunk &args, ExpressionStat
         Span *in = BlobToSpan(blob);
         interval_t n_arg = FlatVector::GetData<interval_t>(n_vec)[i];
         int count = 0;
-        Span * arr = tstzspan_bins_border_inc_torigin(in, MeosIntervalArg(n_arg), &count);
+        Span * arr = tstzspan_bins_border_inc_torigin_zone(in, MeosIntervalArg(n_arg), &count);
         free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -8854,22 +8921,61 @@ static void Gen_intspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &r
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tstzspan_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspan_bins(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
-    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
     auto in0 = FlatVector::GetData<string_t>(args.data[0]);
     auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
     auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *p0 = BlobToSpan(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        int cnt = 0;
+        Span * r = tstzspan_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, in3[i], p4, &cnt);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspan_bins_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         Span *p0 = BlobToSpan(in0[i]);
         int cnt = 0;
-        Span * r = tstzspan_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, true, &cnt);
+        Span * r = tstzspan_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, in3[i], MeosTextLiteral("UTC"), &cnt);
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         const idx_t off = ListVector::GetListSize(result);
@@ -8885,22 +8991,105 @@ static void Gen_tstzspan_bins_s0(DataChunk &args, ExpressionState &, Vector &res
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_tstzspanset_bins_s0(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspan_get_bin(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        text *p3 = MakeText(in3[i]);
+        Span *r = tstzspan_get_bin(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, p3);
+        meos_free(p3);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspan_get_bin_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<timestamp_tz_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        Span *r = tstzspan_get_bin(DuckDBToMeosTimestamp(in0[i]).value, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, MeosTextLiteral("UTC"));
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = SpanToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspanset_bins(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
     auto in0 = FlatVector::GetData<string_t>(args.data[0]);
     auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
     auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
     auto out = FlatVector::GetData<list_entry_t>(result);
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        SpanSet *p0 = BlobToSpanSet(in0[i]);
+        text *p4 = MakeText(in4[i]);
+        int cnt = 0;
+        Span * r = tstzspanset_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, in3[i], p4, &cnt);
+        free(p0);
+        meos_free(p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tstzspanset_bins_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<bool>(args.data[3]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         SpanSet *p0 = BlobToSpanSet(in0[i]);
         int cnt = 0;
-        Span * r = tstzspanset_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, true, &cnt);
+        Span * r = tstzspanset_bins(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, in3[i], MeosTextLiteral("UTC"), &cnt);
         free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         const idx_t off = ListVector::GetListSize(result);
@@ -9212,7 +9401,7 @@ static void Gen_intspanset_bins_border_inc_vorigin(DataChunk &args, ExpressionSt
     }
 }
 
-static void Gen_tstzspanset_bins(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspanset_bins_border_inc_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &in_vec = args.data[0];
     idx_t row_count = args.size();
@@ -9221,20 +9410,17 @@ static void Gen_tstzspanset_bins(DataChunk &args, ExpressionState &, Vector &res
     n_vec.Flatten(row_count);
     auto &n2_vec = args.data[2];
     n2_vec.Flatten(row_count);
-    auto &n3_vec = args.data[3];
-    n3_vec.Flatten(row_count);
     auto &result_validity = FlatVector::Validity(result);
     auto list_entries = FlatVector::GetData<list_entry_t>(result);
     idx_t off = 0;
     for (idx_t i = 0; i < row_count; ++i) {
-        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull() || n2_vec.GetValue(i).IsNull() || n3_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
+        if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull() || n2_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
         SpanSet *in = BlobToSpanSet(blob);
         interval_t n_arg = FlatVector::GetData<interval_t>(n_vec)[i];
         timestamp_tz_t n2_arg = FlatVector::GetData<timestamp_tz_t>(n2_vec)[i];
-        bool n3_arg = FlatVector::GetData<bool>(n3_vec)[i];
         int count = 0;
-        Span * arr = tstzspanset_bins(in, MeosIntervalArg(n_arg), DuckDBToMeosTimestamp(n2_arg).value, n3_arg, &count);
+        Span * arr = tstzspanset_bins_border_inc_zone(in, MeosIntervalArg(n_arg), DuckDBToMeosTimestamp(n2_arg).value, &count);
         free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -9252,7 +9438,7 @@ static void Gen_tstzspanset_bins(DataChunk &args, ExpressionState &, Vector &res
     }
 }
 
-static void Gen_tstzspanset_bins_border_inc_torigin(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_tstzspanset_bins_border_inc_torigin_zone(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     auto &in_vec = args.data[0];
     idx_t row_count = args.size();
@@ -9268,7 +9454,7 @@ static void Gen_tstzspanset_bins_border_inc_torigin(DataChunk &args, ExpressionS
         SpanSet *in = BlobToSpanSet(blob);
         interval_t n_arg = FlatVector::GetData<interval_t>(n_vec)[i];
         int count = 0;
-        Span * arr = tstzspanset_bins_border_inc_torigin(in, MeosIntervalArg(n_arg), &count);
+        Span * arr = tstzspanset_bins_border_inc_torigin_zone(in, MeosIntervalArg(n_arg), &count);
         free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
@@ -11148,8 +11334,7 @@ void RegisterGenerated_meos_setspan_bin(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::DOUBLE, LogicalType::DOUBLE}, SpanTypes::floatspan(), Gen_floatspan_get_bin_a2));
     RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::INTEGER}, SpanTypes::intspan(), Gen_intspan_get_bin));
     RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::INTEGER, LogicalType::INTEGER}, SpanTypes::intspan(), Gen_intspan_get_bin_a2));
-    RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, SpanTypes::tstzspan(), Gen_tstzspan_get_bin));
-    RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL}, SpanTypes::tstzspan(), Gen_tstzspan_get_bin_a2));
+    RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL}, SpanTypes::tstzspan(), Gen_tstzspan_get_bin_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::bigintspan(), LogicalType::BIGINT, LogicalType::BIGINT, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspan_bins));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::bigintspan(), LogicalType::BIGINT}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspan_bins_border_inc_vorigin));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::bigintspanset(), LogicalType::BIGINT, LogicalType::BIGINT, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspanset_bins));
@@ -11166,10 +11351,10 @@ void RegisterGenerated_meos_setspan_bin(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::intspan(), LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspan_bins_border_inc_vorigin));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::intspanset(), LogicalType::INTEGER, LogicalType::INTEGER, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspanset_bins));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::intspanset(), LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspanset_bins_border_inc_vorigin));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_border_inc_torigin));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_border_inc_torigin));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_border_inc_zone));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_border_inc_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_border_inc_zone));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_border_inc_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::bigintspan(), LogicalType::BIGINT, LogicalType::BIGINT}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspan_bins_s0));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::bigintspanset(), LogicalType::BIGINT, LogicalType::BIGINT}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_bigintspanset_bins_s0));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::datespan(), LogicalType::INTERVAL, LogicalType::DATE}, LogicalType::LIST(SpanTypes::datespan()), Gen_datespan_bins_s0));
@@ -11178,8 +11363,12 @@ void RegisterGenerated_meos_setspan_bin(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::floatspanset(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::LIST(SpanTypes::floatspan()), Gen_floatspanset_bins_s0));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::intspan(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspan_bins_s0));
     RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::intspanset(), LogicalType::INTEGER, LogicalType::INTEGER}, LogicalType::LIST(SpanTypes::intspan()), Gen_intspanset_bins_s0));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_s0));
-    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_s0));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpanTypes::tstzspan(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspan_bins_v1));
+    RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, SpanTypes::tstzspan(), Gen_tstzspan_get_bin));
+    RegisterMeosFunction(loader, ScalarFunction("getBin", {LogicalType::TIMESTAMP_TZ, LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, SpanTypes::tstzspan(), Gen_tstzspan_get_bin_v1));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN, LogicalType::VARCHAR}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins));
+    RegisterMeosFunction(loader, ScalarFunction("bins", {SpansetTypes::tstzspanset(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::BOOLEAN}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_tstzspanset_bins_v1));
 }
 
 void RegisterGenerated_meos_temporal_bbox_topo(ExtensionLoader &loader) {

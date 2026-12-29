@@ -1721,7 +1721,8 @@ def yield_to_type_kernels(fns):
 def forward_literal(p, raw):
     """The C++ argument a SQL literal stands for in a call to a parameter of p's type, as the
     defaulted-ternary branch of the registration loop passes a default (#emit_defaulted_ternary):
-    a duration, timestamp or jsonb through the MEOS parser of its type, a by-value literal as itself
+    a duration, timestamp or jsonb through the MEOS parser of its type, a text as the text it
+    spells (the zone's 'UTC'), a by-value literal as itself
     (#sql_default_to_cpp, a MEOS macro read through MACRO_VALUES); None for a type with no such
     literal."""
     b, n = base(p["canonical"]), norm(p["canonical"])
@@ -1744,6 +1745,8 @@ def forward_literal(p, raw):
         return 'MeosIntervalLiteral("%s")' % text
     if b == "Jsonb" and n.count("*") == 1:
         return 'MeosJsonbLiteral("%s")' % text.replace('"', '\\"')
+    if b == "text" and n.count("*") == 1:
+        return 'MeosTextLiteral("%s")' % text
     if b == "TimestampTz" and "*" not in n:
         return 'timestamptz_in("%s", -1)' % text
     if b == "DateADT" and "*" not in n:
@@ -4240,6 +4243,8 @@ def _tile_arg(p):
     b, n = base(p["canonical"]), norm(p["canonical"])
     if b == "Interval" and n.count("*") == 1:
         return ("LogicalType::INTERVAL", "MeosIntervalArg(v.GetValue<interval_t>())")
+    if b == "text" and n.count("*") == 1:
+        return ("LogicalType::VARCHAR", "MeosTextLiteral(string_t(StringValue::Get(v)))")
     if b == "GSERIALIZED" and n.count("*") == 1:
         return ("MobilityDuckGeometryType()", None)
     if b in SCALAR_ARG and "*" not in n:
@@ -4383,6 +4388,8 @@ def _split_arg(p, sqlt):
     b, n = base(p["canonical"]), norm(p["canonical"])
     if b == "Interval" and n.count("*") == 1:
         return ("LogicalType::INTERVAL", "interval_t", "MeosIntervalArg(a2)", False)
+    if b == "text" and n.count("*") == 1:
+        return ("LogicalType::VARCHAR", "string_t", "MeosTextLiteral(a2)", False)
     if b == "GSERIALIZED" and n.count("*") == 1 and sqlt in ("geometry", "geography"):
         return ("MobilityDuckGeometryType()", "string_t",
                 "GeogFromGeometry(a2)" if sqlt == "geography" else "GeometryToGSerialized(a2, 0)", True)
@@ -4907,10 +4914,8 @@ def emit_box_scalars(f, first, tag, s, ins, bound, k, ret):
             if lit is None:
                 raise ValueError(f"{name}: no literal for {nm}")
             call.append(lit)
-        elif bb == "Interval":
-            call.append(f"MeosIntervalArg(FlatVector::GetData<interval_t>(args.data[{i}])[i])")
         else:
-            _dt, cpp, expr = SCALAR_ARG[bb]
+            _dt, cpp, expr, _freed = _split_arg(p, s["args"][i])
             call.append(expr.replace("a2", f"FlatVector::GetData<{cpp}>(args.data[{i}])[i]"))
     frees = free_x0 + "".join(f" {RELEASE}({g});" for g in geos)
     if ret == "list":
@@ -10714,12 +10719,12 @@ def gen_cpp(fns, out_path, aliases=None):
            "    *count = n;\n    return arr;\n}\n"
            "inline void FreeTextArr(text **arr, int n) {\n"
            f"    for (int i = 0; i < n; i++) {RELEASE}(arr[i]);\n    free(arr);\n}}\n"
-           "// A text SQL literal (a parameter's DEFAULT 'use_json_null') passed as the `const text *`\n"
-           "// a MEOS function reads, released at the end of the call's full expression, as\n"
-           "// MeosIntervalLiteral passes an interval one.\n"
+           "// A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,\n"
+           "// passed as the `const text *` a MEOS function reads, released at the end of the call's\n"
+           "// full expression, as MeosIntervalLiteral passes an interval one.\n"
            "struct MeosTextLiteral {\n"
            "    text *p;\n"
-           "    explicit MeosTextLiteral(const char *s) : p(MakeText(string_t(s))) {}\n"
+           "    explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}\n"
            f"    ~MeosTextLiteral() {{ {RELEASE}(p); }}\n"
            "    MeosTextLiteral(const MeosTextLiteral &) = delete;\n"
            "    MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;\n"

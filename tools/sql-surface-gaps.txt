@@ -212,14 +212,17 @@ spaceTimeSplit(tgeogpoint, float, float, float, interval, geography)	no DuckDB t
 spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, float, interval, geography, timestamptz, boolean, boolean, text)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, interval, geography)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, float, interval, geography, timestamptz, boolean, boolean, text)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
+spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean, text)	no DuckDB type: geography: tgeo_space_time_split
 splitEachNStboxes(geography, integer)	no DuckDB type: geography: geo_split_each_n_stboxes
 splitNStboxes(geography, integer)	no DuckDB type: geography: geo_split_n_stboxes
 stbox(box2d)	no DuckDB type: box2d: gbox_to_stbox
