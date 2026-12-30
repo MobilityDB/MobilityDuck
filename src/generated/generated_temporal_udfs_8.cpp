@@ -1656,9 +1656,14 @@ static void Gen_geo_collect_garray(DataChunk &args, ExpressionState &state, Vect
         const list_entry_t le0 = in0[i];
         GSERIALIZED **x0 = (GSERIALIZED **) malloc(sizeof(GSERIALIZED *) * (le0.length + 1));
         int n0 = 0;
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (int e = 0; e < n0; e++) meos_free(x0[e]);
+                free(x0);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        }
         if (n0 == 0) { free(x0); outv.SetInvalid(i); continue; }
         GSERIALIZED *r = geo_collect_garray(x0, n0);
         for (int j = 0; j < n0; j++) meos_free(x0[j]);
@@ -1691,9 +1696,14 @@ static void Gen_geo_makeline_garray(DataChunk &args, ExpressionState &state, Vec
         const list_entry_t le0 = in0[i];
         GSERIALIZED **x0 = (GSERIALIZED **) malloc(sizeof(GSERIALIZED *) * (le0.length + 1));
         int n0 = 0;
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (int e = 0; e < n0; e++) meos_free(x0[e]);
+                free(x0);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        }
         if (n0 == 0) { free(x0); outv.SetInvalid(i); continue; }
         GSERIALIZED *r = geo_makeline_garray(x0, n0);
         for (int j = 0; j < n0; j++) meos_free(x0[j]);
@@ -1819,9 +1829,14 @@ static void Gen_geom_array_union(DataChunk &args, ExpressionState &state, Vector
         const list_entry_t le0 = in0[i];
         GSERIALIZED **x0 = (GSERIALIZED **) malloc(sizeof(GSERIALIZED *) * (le0.length + 1));
         int n0 = 0;
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (int e = 0; e < n0; e++) meos_free(x0[e]);
+                free(x0);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);
+        }
         if (n0 == 0) { free(x0); outv.SetInvalid(i); continue; }
         GSERIALIZED *r = geom_array_union(x0, n0);
         for (int j = 0; j < n0; j++) meos_free(x0[j]);

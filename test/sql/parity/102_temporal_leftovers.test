@@ -202,6 +202,23 @@ SELECT
 ----
 true	6.0	true
 
+# a NULL element of a list is refused, as in every list of MobilityDB
+
+statement error
+SELECT collect([geometry 'Point(1 1)', NULL]);
+----
+null array element not allowed in this context
+
+statement error
+SELECT makeLine([geometry 'Point(1 1)', NULL]);
+----
+null array element not allowed in this context
+
+statement error
+SELECT geoUnion([geometry 'Point(1 1)', NULL]);
+----
+null array element not allowed in this context
+
 query IIII
 SELECT
   distance(geometry 'POINT Z (0 0 0)', geometry 'POINT Z (3 4 12)'),

@@ -1415,9 +1415,13 @@ static void Gen_cbufferarr_as_ewkt(DataChunk &args, ExpressionState &, Vector &r
         const list_entry_t le0 = in0[i];
         vector<Cbuffer *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? cbufferarr_as_ewkt((const Cbuffer **) v0.data(), (int) v0.size(), in1[i]) : NULL;
         for (auto *e : v0) free(e);
@@ -1452,9 +1456,13 @@ static void Gen_cbufferarr_as_ewkt_v1(DataChunk &args, ExpressionState &, Vector
         const list_entry_t le0 = in0[i];
         vector<Cbuffer *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? cbufferarr_as_ewkt((const Cbuffer **) v0.data(), (int) v0.size(), 15) : NULL;
         for (auto *e : v0) free(e);
@@ -1491,9 +1499,13 @@ static void Gen_cbufferarr_as_text(DataChunk &args, ExpressionState &, Vector &r
         const list_entry_t le0 = in0[i];
         vector<Cbuffer *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? cbufferarr_as_text((const Cbuffer **) v0.data(), (int) v0.size(), in1[i]) : NULL;
         for (auto *e : v0) free(e);
@@ -1528,9 +1540,13 @@ static void Gen_cbufferarr_as_text_v1(DataChunk &args, ExpressionState &, Vector
         const list_entry_t le0 = in0[i];
         vector<Cbuffer *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToCbuffer(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? cbufferarr_as_text((const Cbuffer **) v0.data(), (int) v0.size(), 15) : NULL;
         for (auto *e : v0) free(e);

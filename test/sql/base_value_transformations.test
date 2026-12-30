@@ -56,6 +56,22 @@ SELECT round([]::pose[], 6);
 ----
 NULL
 
+# A NULL element of a list is refused.
+statement error
+SELECT round([pose 'Pose(Point(1 1), 0.5)', NULL], 6);
+----
+null array element not allowed in this context
+
+statement error
+SELECT round([cbuffer 'Cbuffer(Point(1 1), 0.5)', NULL], 6);
+----
+null array element not allowed in this context
+
+statement error
+SELECT posechain([pose 'Pose(Point(1 1), 0.5)', NULL]);
+----
+null array element not allowed in this context
+
 query T
 SELECT list_transform(round([cbuffer 'Cbuffer(Point(1.6 1.4), 0.5)']), lambda x: asText(x));
 ----

@@ -144,6 +144,11 @@ FROM tile;
 ----
 true
 
+statement error
+SELECT rasterTileValue(tgeompoint 'POINT(0 0)@2024-01-01', [rq, NULL]) FROM tile;
+----
+null array element not allowed in this context
+
 # ── rasterTileValueQuadbin ──────────────────────────────────────────────────
 
 # The bare pixel-band form, as a Raquet Parquet row supplies it.
