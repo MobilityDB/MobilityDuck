@@ -6671,9 +6671,13 @@ static void Gen_pcpatch_make(DataChunk &args, ExpressionState &, Vector &result)
         const list_entry_t le0 = in0[i];
         vector<Pcpoint *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToPcpoint(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToPcpoint(ch0d[le0.offset + j]));
+        }
         Pcpatch *r = pcpatch_make((const Pcpoint **) v0.data(), (int) v0.size());
         for (auto *e : v0) free(e);
         if (!r) { outv.SetInvalid(i); continue; }

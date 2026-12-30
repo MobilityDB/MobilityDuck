@@ -489,6 +489,11 @@ SELECT round([]::stbox[], 2) IS NULL;
 ----
 true
 
+statement error
+SELECT round([stbox 'STBOX X((1,2),(3,4))', NULL], 2);
+----
+null array element not allowed in this context
+
 # The constructors read their coordinates in SQL order, xmin, ymin, then xmax, ymax, and the SRID
 # last, as MobilityDB reads them (mobilitydb/test/geo/expected/051_stbox.out)
 query I

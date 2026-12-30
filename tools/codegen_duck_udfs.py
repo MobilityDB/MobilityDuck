@@ -5002,6 +5002,11 @@ def shape_nary_scalars(f):
             and arr.get("param") == ins[0]["name"] \
             and (arr.get("lengthFrom") or {}).get("name") == ins[1]["name"] \
             and base(ins[1]["canonical"]) == "int32_t" and "*" not in norm(ins[1]["canonical"]):
+        # an array of geographies alone (geoUnion(geography[])) is a gap: its LIST of GEOMETRY is
+        # the one of the geometries, whose function (geoUnion(geometry[])) it would replace
+        if not any((s.get("args") or [None])[0] == "geometry[]"
+                   for s in f.get("sqlSignatures") or []):
+            return None
         first, ins = "geoarr", [ins[0]] + ins[2:]
     elif not n0.endswith("*") or n0.endswith("**") or b0 not in ("Temporal", "GSERIALIZED"):
         return None
@@ -5133,14 +5138,21 @@ def emit_nary_scalars(f, first, tail, ret, dval=None):
         cb = first.split(":", 1)[1]
         L.append(f"        {cb} *x0 = {CONT_BLOBTO[cb]}(in0[i]);")
     elif first == "geoarr":
-        # the geometries of the list, its NULL elements left out as PostGIS leaves them out of
-        # an array, and no geometry answering NULL as the SQL function does (count == 0)
+        # the geometries of the list, a NULL one refused with PostgreSQL's message as
+        # #shape_sig_call refuses it, and no geometry answering NULL as the SQL function does
+        # (count == 0)
         L += ["        const list_entry_t le0 = in0[i];",
               "        GSERIALIZED **x0 = (GSERIALIZED **) malloc(sizeof(GSERIALIZED *) * (le0.length + 1));",
               "        int n0 = 0;",
-              "        for (idx_t j = 0; j < le0.length; j++)",
-              "            if (ch0v.RowIsValid(le0.offset + j))",
-              "                x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);",
+              "        for (idx_t j = 0; j < le0.length; j++) {",
+              "            if (!ch0v.RowIsValid(le0.offset + j)) {",
+              f"                for (int e = 0; e < n0; e++) {RELEASE}(x0[e]);",
+              "                free(x0);",
+              "                throw InvalidInputException(\"null array element not allowed in "
+              "this context\");",
+              "            }",
+              "            x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);",
+              "        }",
               "        if (n0 == 0) { free(x0); outv.SetInvalid(i); continue; }"]
         free_x0 = [f"        for (int j = 0; j < n0; j++) {RELEASE}(x0[j]);", "        free(x0);"]
     else:
@@ -8221,15 +8233,20 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         eb = base(elem)
         acc = BASE_LOGICAL.get(t[:-2]) if t.endswith("[]") else None
         if eb in BASEVAL_PTR_IN and elem.endswith("*") and acc and PTR_IN[eb][0] == acc:
-            # the elements of the list, its NULL elements left out as #emit_nary_scalars leaves
-            # them out of an array of geometries; an empty list still hands MEOS an allocated
+            # the elements of the list, a NULL one refused with PostgreSQL's message as the list
+            # of temporal values below refuses it; an empty list still hands MEOS an allocated
             # array, as PostgreSQL does, so MEOS answers for its count, not for a NULL pointer
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s *> v%d;" % (eb, k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
-                   "for (idx_t j = 0; j < le%d.length; j++)" % k,
-                   "    if (ch%dv.RowIsValid(le%d.offset + j))" % (k, k),
-                   "        v%d.push_back(%s);" % (k, PTR_IN[eb][1] % ("ch%dd[le%d.offset + j]" % (k, k)))]
+                   "for (idx_t j = 0; j < le%d.length; j++) {" % k,
+                   "    if (!ch%dv.RowIsValid(le%d.offset + j)) {" % (k, k),
+                   "        for (auto *e : v%d) free(e);" % k,
+                   "        throw InvalidInputException(\"null array element not allowed in "
+                   "this context\");",
+                   "    }",
+                   "    v%d.push_back(%s);" % (k, PTR_IN[eb][1] % ("ch%dd[le%d.offset + j]" % (k, k))),
+                   "}"]
             return dict(kind="list", dt="LogicalType::LIST(%s)" % acc, cpp="list_entry_t", pre=pre,
                         post=["for (auto *e : v%d) free(e);" % k],
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
@@ -8264,19 +8281,21 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of boxes or spans handed over as the C array of their values (stboxarr_round, the
-        # periods of raster_value_series), each element the bytes StboxToBlob or SpanToBlob writes, the NULL elements left out as
-        # the list of base values above leaves them out
+        # periods of raster_value_series), each element the bytes StboxToBlob or SpanToBlob writes, a NULL one refused as the
+        # list of base values above refuses it
         bacc = SQL_CONTAINER_ACC.get(t[:-2]) if t.endswith("[]") else None
         if "*" not in elem and (eb in BOX_BYVAL or eb == "Span") and bacc:
             pre = ["const list_entry_t le%d = %s;" % (k, v),
                    "vector<%s> v%d;" % (eb, k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
-                   "for (idx_t j = 0; j < le%d.length; j++)" % k,
-                   "    if (ch%dv.RowIsValid(le%d.offset + j)) {" % (k, k),
-                   "        %s e;" % eb,
-                   "        memcpy(&e, ch%dd[le%d.offset + j].GetData(), sizeof(%s));" % (k, k, eb),
-                   "        v%d.push_back(e);" % k,
-                   "    }"]
+                   "for (idx_t j = 0; j < le%d.length; j++) {" % k,
+                   "    if (!ch%dv.RowIsValid(le%d.offset + j))" % (k, k),
+                   "        throw InvalidInputException(\"null array element not allowed in "
+                   "this context\");",
+                   "    %s e;" % eb,
+                   "    memcpy(&e, ch%dd[le%d.offset + j].GetData(), sizeof(%s));" % (k, k, eb),
+                   "    v%d.push_back(e);" % k,
+                   "}"]
             return dict(kind="list", dt="LogicalType::LIST(%s)" % bacc, cpp="list_entry_t", pre=pre,
                         post=[],
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
