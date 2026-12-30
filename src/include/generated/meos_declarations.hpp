@@ -1433,6 +1433,7 @@ extern char * (geo_as_ewkt)(const GSERIALIZED *, int, size_t *);
 extern char * (geo_as_geojson)(const GSERIALIZED *, int, int, const char *, size_t *);
 extern char * (geo_as_hexewkb)(const GSERIALIZED *, uint8, size_t *);
 extern char * (geo_as_hexwkb)(const GSERIALIZED *, uint8, size_t *);
+extern char * (geo_as_svg)(const GSERIALIZED *, bool, int, size_t *);
 extern char * (geo_as_text)(const GSERIALIZED *, int, size_t *);
 extern uint8 * (geo_as_wkb)(const GSERIALIZED *, uint8, size_t *);
 extern bool (geo_basetype)(MeosType);
