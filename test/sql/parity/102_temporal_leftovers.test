@@ -192,6 +192,16 @@ SELECT
 ----
 true	true	true	true
 
+query III
+SELECT
+  ST_AsText(geoUnion([geometry 'Point(1 1)', geometry 'Point(2 2)', geometry 'Point(1 1)']))
+    = ST_AsText(geometry 'MULTIPOINT((1 1),(2 2))'),
+  ST_Area(geoUnion([geometry 'Polygon((0 0,2 0,2 2,0 2,0 0))',
+    geometry 'Polygon((1 0,3 0,3 2,1 2,1 0))'])),
+  geoUnion([]::GEOMETRY[]) IS NULL;
+----
+true	6.0	true
+
 query IIII
 SELECT
   distance(geometry 'POINT Z (0 0 0)', geometry 'POINT Z (3 4 12)'),

@@ -5002,6 +5002,11 @@ def shape_nary_scalars(f):
             and arr.get("param") == ins[0]["name"] \
             and (arr.get("lengthFrom") or {}).get("name") == ins[1]["name"] \
             and base(ins[1]["canonical"]) == "int32_t" and "*" not in norm(ins[1]["canonical"]):
+        # an array of geographies alone (geoUnion(geography[])) is a gap: its LIST of GEOMETRY is
+        # the one of the geometries, whose function (geoUnion(geometry[])) it would replace
+        if not any((s.get("args") or [None])[0] == "geometry[]"
+                   for s in f.get("sqlSignatures") or []):
+            return None
         first, ins = "geoarr", [ins[0]] + ins[2:]
     elif not n0.endswith("*") or n0.endswith("**") or b0 not in ("Temporal", "GSERIALIZED"):
         return None
