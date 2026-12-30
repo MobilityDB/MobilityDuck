@@ -273,7 +273,16 @@ namespace {
 // Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions
 // (minDistance(tgeo[],tgeo[]) etc.). Reads a DuckDB LIST row's child BLOBs into a fresh
 // Temporal** (each element malloc'd by BlobToTemporal); the caller frees via FreeTemporalArr.
+// A list holding a NULL element is refused as MobilityDB refuses the array, before anything
+// is allocated: a function over two lists tests the second before it reads the first.
+inline void RefuseNullElement(Vector &child, list_entry_t le) {
+    auto &valid = FlatVector::Validity(child);
+    for (idx_t i = 0; i < le.length; i++)
+        if (!valid.RowIsValid(le.offset + i))
+            throw InvalidInputException("null array element not allowed in this context");
+}
 inline const Temporal **ListToTemporalArr(Vector &child, list_entry_t le, int *count) {
+    RefuseNullElement(child, le);
     auto data = FlatVector::GetData<string_t>(child);
     int n = (int) le.length;
     const Temporal **arr = (const Temporal **) malloc(sizeof(Temporal *) * (n > 0 ? n : 1));

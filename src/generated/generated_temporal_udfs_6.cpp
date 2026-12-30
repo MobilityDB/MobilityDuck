@@ -272,7 +272,16 @@ namespace {
 // Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions
 // (minDistance(tgeo[],tgeo[]) etc.). Reads a DuckDB LIST row's child BLOBs into a fresh
 // Temporal** (each element malloc'd by BlobToTemporal); the caller frees via FreeTemporalArr.
+// A list holding a NULL element is refused as MobilityDB refuses the array, before anything
+// is allocated: a function over two lists tests the second before it reads the first.
+inline void RefuseNullElement(Vector &child, list_entry_t le) {
+    auto &valid = FlatVector::Validity(child);
+    for (idx_t i = 0; i < le.length; i++)
+        if (!valid.RowIsValid(le.offset + i))
+            throw InvalidInputException("null array element not allowed in this context");
+}
 inline const Temporal **ListToTemporalArr(Vector &child, list_entry_t le, int *count) {
+    RefuseNullElement(child, le);
     auto data = FlatVector::GetData<string_t>(child);
     int n = (int) le.length;
     const Temporal **arr = (const Temporal **) malloc(sizeof(Temporal *) * (n > 0 ? n : 1));
@@ -2175,6 +2184,7 @@ static void Gen_mindistance_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
         lv1, lv2, result, args.size(),
         [&](list_entry_t le1, list_entry_t le2, ValidityMask &mask, idx_t idx) -> double {
             int n1, n2;
+            RefuseNullElement(child2, le2);
             const Temporal **a1 = ListToTemporalArr(child1, le1, &n1);
             const Temporal **a2 = ListToTemporalArr(child2, le2, &n2);
             double r = mindistance_tgeoarr_tgeoarr(a1, n1, a2, n2);
@@ -3316,6 +3326,7 @@ static void Gen_edwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3364,6 +3375,7 @@ static void Gen_adwithin_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3409,6 +3421,7 @@ static void Gen_eintersects_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3454,6 +3467,7 @@ static void Gen_aintersects_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, 
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3499,6 +3513,7 @@ static void Gen_etouches_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3544,6 +3559,7 @@ static void Gen_atouches_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vec
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3589,6 +3605,7 @@ static void Gen_econtains_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3634,6 +3651,7 @@ static void Gen_acontains_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3679,6 +3697,7 @@ static void Gen_ecovers_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vect
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3724,6 +3743,7 @@ static void Gen_acovers_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vect
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3769,6 +3789,7 @@ static void Gen_edisjoint_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3814,6 +3835,7 @@ static void Gen_adisjoint_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3865,6 +3887,7 @@ static void Gen_edwithin_tgeoarr_tgeoarr_full(DataChunk &args, ExpressionState &
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
@@ -3916,6 +3939,7 @@ static void Gen_adwithin_tgeoarr_tgeoarr_full(DataChunk &args, ExpressionState &
             result_validity.SetInvalid(r); list_entries[r] = list_entry_t{off, 0}; continue;
         }
         int n1, n2;
+        RefuseNullElement(child2, le2[r]);
         const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);
         const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);
         int cnt = 0;
