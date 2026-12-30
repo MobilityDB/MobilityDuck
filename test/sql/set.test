@@ -171,7 +171,7 @@ SELECT scale(intset '{1}', 4);
 query I 
 SELECT scale(dateset '{2000-01-01, 2000-01-02, 2000-01-03}', 4);
 ----
-{2000-01-01, 2000-01-03, 2000-01-06}
+{2000-01-01, 2000-01-03, 2000-01-05}
 
 
 query I 
@@ -192,7 +192,7 @@ SELECT shiftScale(intset '{1}', 4, 4);
 query I 
 SELECT shiftScale(dateset '{2000-01-01, 2000-01-02, 2000-01-03}', 4, 4);
 ----
-{2000-01-05, 2000-01-07, 2000-01-10}
+{2000-01-05, 2000-01-07, 2000-01-09}
 
 query I 
 SELECT shiftScale(tstzset '{2000-01-01}', '1 day', '1 hour');
