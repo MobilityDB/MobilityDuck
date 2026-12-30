@@ -5678,9 +5678,13 @@ static void Gen_posechain_make(DataChunk &args, ExpressionState &, Vector &resul
         const list_entry_t le0 = in0[i];
         vector<Pose *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        }
         PoseChain *r = posechain_make((const Pose **) v0.data(), (int) v0.size());
         for (auto *e : v0) free(e);
         if (!r) { outv.SetInvalid(i); continue; }

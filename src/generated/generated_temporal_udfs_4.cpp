@@ -2050,12 +2050,13 @@ static void Gen_stboxarr_round(DataChunk &args, ExpressionState &, Vector &resul
         const list_entry_t le0 = in0[i];
         vector<STBox> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j)) {
-                STBox e;
-                memcpy(&e, ch0d[le0.offset + j].GetData(), sizeof(STBox));
-                v0.push_back(e);
-            }
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            STBox e;
+            memcpy(&e, ch0d[le0.offset + j].GetData(), sizeof(STBox));
+            v0.push_back(e);
+        }
         const int cnt = (int) v0.size();
         STBox * r = cnt > 0 ? stboxarr_round((const STBox *) v0.data(), (int) v0.size(), in1[i]) : NULL;
         if (!r) { outv.SetInvalid(i); continue; }
@@ -2087,12 +2088,13 @@ static void Gen_stboxarr_round_v1(DataChunk &args, ExpressionState &, Vector &re
         const list_entry_t le0 = in0[i];
         vector<STBox> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j)) {
-                STBox e;
-                memcpy(&e, ch0d[le0.offset + j].GetData(), sizeof(STBox));
-                v0.push_back(e);
-            }
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            STBox e;
+            memcpy(&e, ch0d[le0.offset + j].GetData(), sizeof(STBox));
+            v0.push_back(e);
+        }
         const int cnt = (int) v0.size();
         STBox * r = cnt > 0 ? stboxarr_round((const STBox *) v0.data(), (int) v0.size(), 0) : NULL;
         if (!r) { outv.SetInvalid(i); continue; }
@@ -4710,9 +4712,13 @@ static void Gen_npointarr_as_ewkt(DataChunk &args, ExpressionState &, Vector &re
         const list_entry_t le0 = in0[i];
         vector<Npoint *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? npointarr_as_ewkt((const Npoint **) v0.data(), (int) v0.size(), in1[i]) : NULL;
         for (auto *e : v0) free(e);
@@ -4747,9 +4753,13 @@ static void Gen_npointarr_as_ewkt_v1(DataChunk &args, ExpressionState &, Vector 
         const list_entry_t le0 = in0[i];
         vector<Npoint *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? npointarr_as_ewkt((const Npoint **) v0.data(), (int) v0.size(), 15) : NULL;
         for (auto *e : v0) free(e);
@@ -4786,9 +4796,13 @@ static void Gen_npointarr_as_text(DataChunk &args, ExpressionState &, Vector &re
         const list_entry_t le0 = in0[i];
         vector<Npoint *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? npointarr_as_text((const Npoint **) v0.data(), (int) v0.size(), in1[i]) : NULL;
         for (auto *e : v0) free(e);
@@ -4823,9 +4837,13 @@ static void Gen_npointarr_as_text_v1(DataChunk &args, ExpressionState &, Vector 
         const list_entry_t le0 = in0[i];
         vector<Npoint *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToNpoint(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         char ** r = cnt > 0 ? npointarr_as_text((const Npoint **) v0.data(), (int) v0.size(), 15) : NULL;
         for (auto *e : v0) free(e);
@@ -5825,9 +5843,13 @@ static void Gen_posearr_round(DataChunk &args, ExpressionState &, Vector &result
         const list_entry_t le0 = in0[i];
         vector<Pose *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         Pose ** r = cnt > 0 ? posearr_round((const Pose **) v0.data(), (int) v0.size(), in1[i]) : NULL;
         for (auto *e : v0) free(e);
@@ -5862,9 +5884,13 @@ static void Gen_posearr_round_v1(DataChunk &args, ExpressionState &, Vector &res
         const list_entry_t le0 = in0[i];
         vector<Pose *> v0;
         v0.reserve(le0.length + 1);
-        for (idx_t j = 0; j < le0.length; j++)
-            if (ch0v.RowIsValid(le0.offset + j))
-                v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        for (idx_t j = 0; j < le0.length; j++) {
+            if (!ch0v.RowIsValid(le0.offset + j)) {
+                for (auto *e : v0) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v0.push_back(BlobToPose(ch0d[le0.offset + j]));
+        }
         const int cnt = (int) v0.size();
         Pose ** r = cnt > 0 ? posearr_round((const Pose **) v0.data(), (int) v0.size(), 0) : NULL;
         for (auto *e : v0) free(e);
@@ -6905,9 +6931,13 @@ static void Gen_raster_tile_value_array(DataChunk &args, ExpressionState &, Vect
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         Temporal *r = (Temporal *) raster_tile_value_array(p0, (const Raquet **) v1.data(), (int) v1.size());
         free(p0);
         for (auto *e : v1) free(e);
@@ -7042,9 +7072,13 @@ static void Gen_raster_tile_at_value_array(DataChunk &args, ExpressionState &, V
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         Span *p2 = BlobToSpan(in2[i]);
         Temporal *r = (Temporal *) raster_tile_at_value_array(p0, (const Raquet **) v1.data(), (int) v1.size(), p2);
         free(p0);
@@ -7077,9 +7111,13 @@ static void Gen_raster_tile_minus_value_array(DataChunk &args, ExpressionState &
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         Span *p2 = BlobToSpan(in2[i]);
         Temporal *r = (Temporal *) raster_tile_minus_value_array(p0, (const Raquet **) v1.data(), (int) v1.size(), p2);
         free(p0);
@@ -7112,9 +7150,13 @@ static void Gen_eraster_tile_value_array(DataChunk &args, ExpressionState &, Vec
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         Span *p2 = BlobToSpan(in2[i]);
         int r = eraster_tile_value_array(p0, (const Raquet **) v1.data(), (int) v1.size(), p2);
         free(p0);
@@ -7147,9 +7189,13 @@ static void Gen_araster_tile_value_array(DataChunk &args, ExpressionState &, Vec
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         Span *p2 = BlobToSpan(in2[i]);
         int r = araster_tile_value_array(p0, (const Raquet **) v1.data(), (int) v1.size(), p2);
         free(p0);
@@ -7196,18 +7242,23 @@ static void Gen_raster_value_series(DataChunk &args, ExpressionState &, Vector &
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Temporal *r = (Temporal *) raster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in3[i]);
         free(p0);
         for (auto *e : v1) free(e);
@@ -7250,18 +7301,23 @@ static void Gen_raster_value_series_v1(DataChunk &args, ExpressionState &, Vecto
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Temporal *r = (Temporal *) raster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1);
         free(p0);
         for (auto *e : v1) free(e);
@@ -7308,18 +7364,23 @@ static void Gen_raster_at_value_series(DataChunk &args, ExpressionState &, Vecto
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_at_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
         free(p0);
@@ -7366,18 +7427,23 @@ static void Gen_raster_at_value_series_v1(DataChunk &args, ExpressionState &, Ve
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_at_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
         free(p0);
@@ -7426,18 +7492,23 @@ static void Gen_raster_minus_value_series(DataChunk &args, ExpressionState &, Ve
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_minus_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
         free(p0);
@@ -7484,18 +7555,23 @@ static void Gen_raster_minus_value_series_v1(DataChunk &args, ExpressionState &,
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_minus_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
         free(p0);
@@ -7544,18 +7620,23 @@ static void Gen_eraster_value_series(DataChunk &args, ExpressionState &, Vector 
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = eraster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
         free(p0);
@@ -7602,18 +7683,23 @@ static void Gen_eraster_value_series_v1(DataChunk &args, ExpressionState &, Vect
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = eraster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
         free(p0);
@@ -7662,18 +7748,23 @@ static void Gen_araster_value_series(DataChunk &args, ExpressionState &, Vector 
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = araster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), in4[i], p3);
         free(p0);
@@ -7720,18 +7811,23 @@ static void Gen_araster_value_series_v1(DataChunk &args, ExpressionState &, Vect
         const list_entry_t le1 = in1[i];
         vector<Raster *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaster(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = araster_value_series(p0, (const Raster **) v1.data(), (const Span *) v2.data(), (int) v2.size(), 1, p3);
         free(p0);
@@ -7776,18 +7872,23 @@ static void Gen_raster_tile_value_series(DataChunk &args, ExpressionState &, Vec
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Temporal *r = (Temporal *) raster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size());
         free(p0);
         for (auto *e : v1) free(e);
@@ -7832,18 +7933,23 @@ static void Gen_raster_tile_at_value_series(DataChunk &args, ExpressionState &, 
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_tile_at_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
         free(p0);
@@ -7890,18 +7996,23 @@ static void Gen_raster_tile_minus_value_series(DataChunk &args, ExpressionState 
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         Temporal *r = (Temporal *) raster_tile_minus_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
         free(p0);
@@ -7948,18 +8059,23 @@ static void Gen_eraster_tile_value_series(DataChunk &args, ExpressionState &, Ve
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = eraster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
         free(p0);
@@ -8006,18 +8122,23 @@ static void Gen_araster_tile_value_series(DataChunk &args, ExpressionState &, Ve
         const list_entry_t le1 = in1[i];
         vector<Raquet *> v1;
         v1.reserve(le1.length + 1);
-        for (idx_t j = 0; j < le1.length; j++)
-            if (ch1v.RowIsValid(le1.offset + j))
-                v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        for (idx_t j = 0; j < le1.length; j++) {
+            if (!ch1v.RowIsValid(le1.offset + j)) {
+                for (auto *e : v1) free(e);
+                throw InvalidInputException("null array element not allowed in this context");
+            }
+            v1.push_back(BlobToRaquet(ch1d[le1.offset + j]));
+        }
         const list_entry_t le2 = in2[i];
         vector<Span> v2;
         v2.reserve(le2.length + 1);
-        for (idx_t j = 0; j < le2.length; j++)
-            if (ch2v.RowIsValid(le2.offset + j)) {
-                Span e;
-                memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
-                v2.push_back(e);
-            }
+        for (idx_t j = 0; j < le2.length; j++) {
+            if (!ch2v.RowIsValid(le2.offset + j))
+                throw InvalidInputException("null array element not allowed in this context");
+            Span e;
+            memcpy(&e, ch2d[le2.offset + j].GetData(), sizeof(Span));
+            v2.push_back(e);
+        }
         Span *p3 = BlobToSpan(in3[i]);
         int r = araster_tile_value_series(p0, (const Raquet **) v1.data(), (const Span *) v2.data(), (int) v2.size(), p3);
         free(p0);

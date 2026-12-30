@@ -1174,6 +1174,11 @@ SELECT getX(pointN(pcpatch([startValue(p), endValue(p)]), 2)) FROM cloud;
 ----
 2.0
 
+statement error
+SELECT pcpatch([startValue(p), NULL]) FROM cloud;
+----
+null array element not allowed in this context
+
 query I
 SELECT pcpointFromHexWKB(asHexWKB(startValue(p))) = startValue(p) AND pcpointFromBinary(asBinary(startValue(p))) = startValue(p) FROM cloud;
 ----

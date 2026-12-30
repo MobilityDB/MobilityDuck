@@ -84,3 +84,13 @@ statement error
 SELECT asText([tgeompoint 'Point(1 1)@2012-01-01 08:00:00', NULL]);
 ----
 null array element not allowed in this context
+
+statement error
+SELECT asText([cbuffer 'Cbuffer(Point(1 1), 0.5)', NULL]);
+----
+null array element not allowed in this context
+
+statement error
+SELECT asEWKT([NULL, pose 'Pose(Point(1 1), 0.5)'], 2);
+----
+null array element not allowed in this context
