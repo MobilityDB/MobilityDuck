@@ -1152,6 +1152,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, TboxType::tbox(), SpanTypes::floatspan(), "floatspan");  // tbox -> floatspan
     RegisterCatalogCast(loader, TboxType::tbox(), SpanTypes::intspan(), "intspan");  // tbox -> intspan
     RegisterCatalogCast(loader, TboxType::tbox(), SpanTypes::tstzspan(), "timeSpan");  // tbox -> tstzspan
+    RegisterCatalogCast(loader, CbufferTypes::tcbuffer(), MobilityDuckGeometryType(), "geometry");  // tcbuffer -> geometry
     RegisterCatalogCast(loader, CbufferTypes::tcbuffer(), StboxType::stbox(), "stbox");  // tcbuffer -> stbox
     RegisterCatalogCast(loader, CbufferTypes::tcbuffer(), TemporalTypes::tfloat(), "tfloat");  // tcbuffer -> tfloat
     RegisterCatalogCast(loader, CbufferTypes::tcbuffer(), TgeogpointType::tgeogpoint(), "tgeogpoint");  // tcbuffer -> tgeogpoint
@@ -1171,6 +1172,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, TGeographyTypes::tgeography(), TgeogpointType::tgeogpoint(), "tgeogpoint");  // tgeography -> tgeogpoint
     RegisterCatalogCast(loader, TGeographyTypes::tgeography(), TGeometryTypes::tgeometry(), "tgeometry");  // tgeography -> tgeometry
     RegisterCatalogCast(loader, TGeographyTypes::tgeography(), SpanTypes::tstzspan(), "timeSpan");  // tgeography -> tstzspan
+    RegisterCatalogCast(loader, TGeometryTypes::tgeometry(), MobilityDuckGeometryType(), "geometry");  // tgeometry -> geometry
     RegisterCatalogCast(loader, TGeometryTypes::tgeometry(), StboxType::stbox(), "stbox");  // tgeometry -> stbox
     RegisterCatalogCast(loader, TGeometryTypes::tgeometry(), CbufferTypes::tcbuffer(), "tcbuffer");  // tgeometry -> tcbuffer
     RegisterCatalogCast(loader, TGeometryTypes::tgeometry(), TGeographyTypes::tgeography(), "tgeography");  // tgeometry -> tgeography
@@ -1234,7 +1236,6 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TGeometryTypes::tgeometry(), "cellToBoundary");  // tquadbin -> tgeometry
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TgeompointType::tgeompoint(), "cellToPoint");  // tquadbin -> tgeompoint
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), SpanTypes::tstzspan(), "timeSpan");  // tquadbin -> tstzspan
-    RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), MobilityDuckGeometryType(), "geometry");  // trgeometry -> geometry
     RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), StboxType::stbox(), "stbox");  // trgeometry -> stbox
     RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), TgeogpointType::tgeogpoint(), "tgeogpoint");  // trgeometry -> tgeogpoint
     RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), TGeographyTypes::tgeography(), "tgeography");  // trgeometry -> tgeography

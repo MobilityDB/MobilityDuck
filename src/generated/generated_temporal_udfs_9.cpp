@@ -2070,6 +2070,20 @@ static void Gen_tpoint_tfloat_to_geomeas_d(DataChunk &args, ExpressionState &sta
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_tgeo_to_geomeas(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            GSERIALIZED * r = tgeo_to_geomeas(t);
+            free(t);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            string_t out = GSerializedToGeometry(r, state, result);
+            meos_free(r);
+            return out;
+        });
+}
+
 static void Gen_tpoint_to_geomeas(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, bool, string_t>(args.data[0], args.data[1], result, args.size(),
@@ -5092,6 +5106,10 @@ void RegisterGenerated_meos_geo_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("geoMeasure", {TgeompointType::tgeompoint(), TemporalTypes::tfloat()}, MobilityDuckGeometryType(), Gen_tpoint_tfloat_to_geomeas_d));
     RegisterMeosFunction(loader, ScalarFunction("geoMeasure", {TgeogpointType::tgeogpoint(), TemporalTypes::tfloat(), LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_tpoint_tfloat_to_geomeas));
     RegisterMeosFunction(loader, ScalarFunction("geoMeasure", {TgeogpointType::tgeogpoint(), TemporalTypes::tfloat()}, MobilityDuckGeometryType(), Gen_tpoint_tfloat_to_geomeas_d));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {TgeompointType::tgeompoint()}, MobilityDuckGeometryType(), Gen_tgeo_to_geomeas));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {TgeogpointType::tgeogpoint()}, MobilityDuckGeometryType(), Gen_tgeo_to_geomeas));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {TGeometryTypes::tgeometry()}, MobilityDuckGeometryType(), Gen_tgeo_to_geomeas));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {TGeographyTypes::tgeography()}, MobilityDuckGeometryType(), Gen_tgeo_to_geomeas));
     RegisterMeosFunction(loader, ScalarFunction("geometry", {TgeompointType::tgeompoint(), LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_tpoint_to_geomeas));
     RegisterMeosFunction(loader, ScalarFunction("geometry", {TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_tpoint_to_geomeas));
     RegisterMeosFunction(loader, ScalarFunction("geography", {TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_tpoint_to_geomeas));

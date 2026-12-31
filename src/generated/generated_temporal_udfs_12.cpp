@@ -1444,6 +1444,20 @@ static void Gen_tcbuffer_to_tfloat(DataChunk &args, ExpressionState &, Vector &r
         });
 }
 
+static void Gen_tcbuffer_to_geomeas(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            GSERIALIZED * r = tcbuffer_to_geomeas(t);
+            free(t);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            string_t out = GSerializedToGeometry(r, state, result);
+            meos_free(r);
+            return out;
+        });
+}
+
 static void Gen_tcbuffer_to_tgeompoint(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
@@ -7820,6 +7834,7 @@ void RegisterGenerated_meos_cbuffer_box(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_cbuffer_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tfloat", {CbufferTypes::tcbuffer()}, TemporalTypes::tfloat(), Gen_tcbuffer_to_tfloat));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {CbufferTypes::tcbuffer()}, MobilityDuckGeometryType(), Gen_tcbuffer_to_geomeas));
     RegisterMeosFunction(loader, ScalarFunction("tgeompoint", {CbufferTypes::tcbuffer()}, TgeompointType::tgeompoint(), Gen_tcbuffer_to_tgeompoint));
     RegisterMeosFunction(loader, ScalarFunction("tgeogpoint", {CbufferTypes::tcbuffer()}, TgeogpointType::tgeogpoint(), Gen_tcbuffer_to_tgeogpoint));
     RegisterMeosFunction(loader, ScalarFunction("tcbuffer", {TGeometryTypes::tgeometry()}, CbufferTypes::tcbuffer(), Gen_tgeometry_to_tcbuffer));

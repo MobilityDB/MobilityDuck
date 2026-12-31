@@ -118,6 +118,7 @@ geography(pcpatch)	not emitted: pcpatch_to_geog
 geography(pose)	not emitted: pose_to_geog
 geography(posechain)	not emitted: posechain_to_geog
 geography(tgeogpoint)	not emitted: tpoint_to_geomeas
+geography(tgeography)	not emitted: tgeo_to_geomeas
 geographyFromBinary	arg:uint8_t *: geog_from_ewkb
 geographyFromGeoJSON	not emitted: geog_from_geojson
 geographyFromHexWKB	not emitted: geog_from_hexewkb
