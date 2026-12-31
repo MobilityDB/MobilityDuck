@@ -406,6 +406,12 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline double line_locate_point(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::line_locate_point(p0, p1, true);
+}
+inline GSERIALIZED * line_substring(const GSERIALIZED * p0, double p1, double p2) {
+    return ::line_substring(p0, p1, p2, true);
+}
 inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
     return ::geo_dwithin(p0, p1, p2, true);
 }
@@ -555,6 +561,12 @@ inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
 }
 inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
     return ::geo_perimeter(p0, p1);
+}
+inline double line_locate_point_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::line_locate_point(p0, p1, p2);
+}
+inline GSERIALIZED * line_substring_full(const GSERIALIZED * p0, double p1, double p2, bool p3) {
+    return ::line_substring(p0, p1, p2, p3);
 }
 inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
     return ::geo_dwithin(p0, p1, p2, p3);
@@ -970,8 +982,11 @@ inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, dou
 inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
     return ::geo_transform_pipeline(p0, p1, 0, true);
 }
-inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
-    return ::line_interpolate_point(p0, p1, false);
+inline GSERIALIZED * line_interpolate_point_repeat_spheroid(const GSERIALIZED * p0, double p1) {
+    return ::line_interpolate_point(p0, p1, false, true);
+}
+inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1, bool p2) {
+    return ::line_interpolate_point(p0, p1, false, p2);
 }
 inline char * spatialset_as_text_maxdd(const Set * p0) {
     return ::spatialset_as_text(p0, 15);
@@ -7936,6 +7951,17 @@ static void Gen_ts2cell_to_tgeompoint(DataChunk &args, ExpressionState &, Vector
         });
 }
 
+static void Gen_ts2cell_to_tgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            Temporal *r = ts2cell_to_tgeometry(t);
+            free(t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
 static void Gen_tgeogpoint_to_ts2cell(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, int32_t, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
@@ -8626,6 +8652,7 @@ void RegisterGenerated_meos_s2cell_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TemporalTypes::tbigint()}, S2cellTypes::ts2cell(), Gen_tbigint_to_ts2cell));
     RegisterMeosFunction(loader, ScalarFunction("tbigint", {S2cellTypes::ts2cell()}, TemporalTypes::tbigint(), Gen_ts2cell_to_tbigint));
     RegisterMeosFunction(loader, ScalarFunction("tgeompoint", {S2cellTypes::ts2cell()}, TgeompointType::tgeompoint(), Gen_ts2cell_to_tgeompoint));
+    RegisterMeosFunction(loader, ScalarFunction("tgeometry", {S2cellTypes::ts2cell()}, TGeometryTypes::tgeometry(), Gen_ts2cell_to_tgeometry));
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, S2cellTypes::ts2cell(), Gen_tgeogpoint_to_ts2cell));
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, S2cellTypes::ts2cell(), Gen_tgeogpoint_to_ts2cell_d));
     RegisterMeosFunction(loader, ScalarFunction("ts2cell", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, S2cellTypes::ts2cell(), Gen_tgeompoint_to_ts2cell));

@@ -1045,6 +1045,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, CbufferTypes::cbuffer(), SetTypes::cbufferset(), "set");  // cbuffer -> cbufferset
     RegisterCatalogCast(loader, CbufferTypes::cbuffer(), MobilityDuckGeometryType(), "geometry");  // cbuffer -> geometry
     RegisterCatalogCast(loader, CbufferTypes::cbuffer(), StboxType::stbox(), "stbox");  // cbuffer -> stbox
+    RegisterCatalogCast(loader, SetTypes::cbufferset(), MobilityDuckGeometryType(), "geometry");  // cbufferset -> geometry
     RegisterCatalogCast(loader, SetTypes::cbufferset(), StboxType::stbox(), "stbox");  // cbufferset -> stbox
     RegisterCatalogCast(loader, LogicalType::DATE, SetTypes::dateset(), "set");  // date -> dateset
     RegisterCatalogCast(loader, LogicalType::DATE, SpanTypes::datespan(), "span");  // date -> datespan
@@ -1083,6 +1084,7 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, SpatialSetType::geomset(), StboxType::stbox(), "stbox");  // geomset -> stbox
     RegisterCatalogCast(loader, H3indexTypes::h3index(), SetTypes::h3indexset(), "set");  // h3index -> h3indexset
     RegisterCatalogCast(loader, H3indexTypes::h3index(), StboxType::stbox(), "stbox");  // h3index -> stbox
+    RegisterCatalogCast(loader, SetTypes::h3indexset(), MobilityDuckGeometryType(), "geometry");  // h3indexset -> geometry
     RegisterCatalogCast(loader, LogicalType::INTEGER, SetTypes::intset(), "set");  // integer -> intset
     RegisterCatalogCast(loader, LogicalType::INTEGER, SpanTypes::intspan(), "span");  // integer -> intspan
     RegisterCatalogCast(loader, LogicalType::INTEGER, SpansetTypes::intspanset(), "spanset");  // integer -> intspanset
@@ -1103,14 +1105,17 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, NpointTypes::npoint(), SetTypes::npointset(), "set");  // npoint -> npointset
     RegisterCatalogCast(loader, NpointTypes::npoint(), NpointTypes::nsegment(), "nsegment");  // npoint -> nsegment
     RegisterCatalogCast(loader, NpointTypes::npoint(), StboxType::stbox(), "stbox");  // npoint -> stbox
+    RegisterCatalogCast(loader, SetTypes::npointset(), MobilityDuckGeometryType(), "geometry");  // npointset -> geometry
     RegisterCatalogCast(loader, SetTypes::npointset(), StboxType::stbox(), "stbox");  // npointset -> stbox
     RegisterCatalogCast(loader, NpointTypes::nsegment(), MobilityDuckGeometryType(), "geometry");  // nsegment -> geometry
     RegisterCatalogCast(loader, NpointTypes::nsegment(), StboxType::stbox(), "stbox");  // nsegment -> stbox
     RegisterCatalogCast(loader, TPcpatchTypes::pcpatch(), MobilityDuckGeometryType(), "geometry");  // pcpatch -> geometry
     RegisterCatalogCast(loader, TPcpatchTypes::pcpatch(), SetTypes::pcpatchset(), "set");  // pcpatch -> pcpatchset
     RegisterCatalogCast(loader, TPcpatchTypes::pcpatch(), TpcboxType::tpcbox(), "tpcbox");  // pcpatch -> tpcbox
+    RegisterCatalogCast(loader, SetTypes::pcpatchset(), MobilityDuckGeometryType(), "geometry");  // pcpatchset -> geometry
     RegisterCatalogCast(loader, TPcpointTypes::pcpoint(), SetTypes::pcpointset(), "set");  // pcpoint -> pcpointset
     RegisterCatalogCast(loader, TPcpointTypes::pcpoint(), TpcboxType::tpcbox(), "tpcbox");  // pcpoint -> tpcbox
+    RegisterCatalogCast(loader, SetTypes::pcpointset(), MobilityDuckGeometryType(), "geometry");  // pcpointset -> geometry
     RegisterCatalogCast(loader, PoseTypes::pose(), MobilityDuckGeometryType(), "geometry");  // pose -> geometry
     RegisterCatalogCast(loader, PoseTypes::pose(), PosechainTypes::posechain(), "posechain");  // pose -> posechain
     RegisterCatalogCast(loader, PoseTypes::pose(), SetTypes::poseset(), "set");  // pose -> poseset
@@ -1119,14 +1124,18 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, PosechainTypes::posechain(), PoseTypes::pose(), "pose");  // posechain -> pose
     RegisterCatalogCast(loader, PosechainTypes::posechain(), SetTypes::posechainset(), "set");  // posechain -> posechainset
     RegisterCatalogCast(loader, PosechainTypes::posechain(), StboxType::stbox(), "stbox");  // posechain -> stbox
+    RegisterCatalogCast(loader, SetTypes::posechainset(), MobilityDuckGeometryType(), "geometry");  // posechainset -> geometry
     RegisterCatalogCast(loader, SetTypes::posechainset(), StboxType::stbox(), "stbox");  // posechainset -> stbox
+    RegisterCatalogCast(loader, SetTypes::poseset(), MobilityDuckGeometryType(), "geometry");  // poseset -> geometry
     RegisterCatalogCast(loader, SetTypes::poseset(), StboxType::stbox(), "stbox");  // poseset -> stbox
     RegisterCatalogCast(loader, QuadbinTypes::quadbin(), SetTypes::quadbinset(), "set");  // quadbin -> quadbinset
     RegisterCatalogCast(loader, QuadbinTypes::quadbin(), StboxType::stbox(), "stbox");  // quadbin -> stbox
+    RegisterCatalogCast(loader, SetTypes::quadbinset(), MobilityDuckGeometryType(), "geometry");  // quadbinset -> geometry
     RegisterCatalogCast(loader, RaquetTypes::raquet(), StboxType::stbox(), "stbox");  // raquet -> stbox
     RegisterCatalogCast(loader, RasterTypes::raster(), StboxType::stbox(), "stbox");  // raster -> stbox
     RegisterCatalogCast(loader, S2cellTypes::s2cell(), SetTypes::s2cellset(), "set");  // s2cell -> s2cellset
     RegisterCatalogCast(loader, S2cellTypes::s2cell(), StboxType::stbox(), "stbox");  // s2cell -> stbox
+    RegisterCatalogCast(loader, SetTypes::s2cellset(), MobilityDuckGeometryType(), "geometry");  // s2cellset -> geometry
     RegisterCatalogCast(loader, StboxType::stbox(), MobilityDuckGeometryType(), "geometry");  // stbox -> geometry
     RegisterCatalogCast(loader, StboxType::stbox(), SpanTypes::tstzspan(), "timeSpan");  // stbox -> tstzspan
     RegisterCatalogCast(loader, TemporalTypes::tbigint(), SpanTypes::bigintspan(), "valueSpan");  // tbigint -> bigintspan
@@ -1177,6 +1186,8 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, H3indexTypes::th3index(), StboxType::stbox(), "stbox");  // th3index -> stbox
     RegisterCatalogCast(loader, H3indexTypes::th3index(), TemporalTypes::tbigint(), "tbigint");  // th3index -> tbigint
     RegisterCatalogCast(loader, H3indexTypes::th3index(), TgeogpointType::tgeogpoint(), "cellToPoint");  // th3index -> tgeogpoint
+    RegisterCatalogCast(loader, H3indexTypes::th3index(), TGeographyTypes::tgeography(), "cellToBoundary");  // th3index -> tgeography
+    RegisterCatalogCast(loader, H3indexTypes::th3index(), TGeometryTypes::tgeometry(), "tgeometry");  // th3index -> tgeometry
     RegisterCatalogCast(loader, H3indexTypes::th3index(), TgeompointType::tgeompoint(), "tgeompoint");  // th3index -> tgeompoint
     RegisterCatalogCast(loader, H3indexTypes::th3index(), SpanTypes::tstzspan(), "timeSpan");  // th3index -> tstzspan
     RegisterCatalogCast(loader, LogicalType::TIMESTAMP_TZ, StboxType::stbox(), "stbox");  // timestamptz -> stbox
@@ -1219,6 +1230,8 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), StboxType::stbox(), "stbox");  // tquadbin -> stbox
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TemporalTypes::tbigint(), "tbigint");  // tquadbin -> tbigint
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TgeogpointType::tgeogpoint(), "tgeogpoint");  // tquadbin -> tgeogpoint
+    RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TGeographyTypes::tgeography(), "tgeography");  // tquadbin -> tgeography
+    RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TGeometryTypes::tgeometry(), "cellToBoundary");  // tquadbin -> tgeometry
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), TgeompointType::tgeompoint(), "cellToPoint");  // tquadbin -> tgeompoint
     RegisterCatalogCast(loader, QuadbinTypes::tquadbin(), SpanTypes::tstzspan(), "timeSpan");  // tquadbin -> tstzspan
     RegisterCatalogCast(loader, TrgeometryTypes::trgeometry(), MobilityDuckGeometryType(), "geometry");  // trgeometry -> geometry
@@ -1232,6 +1245,8 @@ void RegisterGeneratedCasts(ExtensionLoader &loader) {
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), StboxType::stbox(), "stbox");  // ts2cell -> stbox
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TemporalTypes::tbigint(), "tbigint");  // ts2cell -> tbigint
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TgeogpointType::tgeogpoint(), "cellToPoint");  // ts2cell -> tgeogpoint
+    RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TGeographyTypes::tgeography(), "cellToBoundary");  // ts2cell -> tgeography
+    RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TGeometryTypes::tgeometry(), "tgeometry");  // ts2cell -> tgeometry
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), TgeompointType::tgeompoint(), "tgeompoint");  // ts2cell -> tgeompoint
     RegisterCatalogCast(loader, S2cellTypes::ts2cell(), SpanTypes::tstzspan(), "timeSpan");  // ts2cell -> tstzspan
     RegisterCatalogCast(loader, SetTypes::tstzset(), SetTypes::dateset(), "dateset");  // tstzset -> dateset
