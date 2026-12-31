@@ -406,6 +406,12 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline double line_locate_point(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::line_locate_point(p0, p1, true);
+}
+inline GSERIALIZED * line_substring(const GSERIALIZED * p0, double p1, double p2) {
+    return ::line_substring(p0, p1, p2, true);
+}
 inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
     return ::geo_dwithin(p0, p1, p2, true);
 }
@@ -555,6 +561,12 @@ inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
 }
 inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
     return ::geo_perimeter(p0, p1);
+}
+inline double line_locate_point_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::line_locate_point(p0, p1, p2);
+}
+inline GSERIALIZED * line_substring_full(const GSERIALIZED * p0, double p1, double p2, bool p3) {
+    return ::line_substring(p0, p1, p2, p3);
 }
 inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
     return ::geo_dwithin(p0, p1, p2, p3);
@@ -970,8 +982,11 @@ inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, dou
 inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
     return ::geo_transform_pipeline(p0, p1, 0, true);
 }
-inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
-    return ::line_interpolate_point(p0, p1, false);
+inline GSERIALIZED * line_interpolate_point_repeat_spheroid(const GSERIALIZED * p0, double p1) {
+    return ::line_interpolate_point(p0, p1, false, true);
+}
+inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1, bool p2) {
+    return ::line_interpolate_point(p0, p1, false, p2);
 }
 inline char * spatialset_as_text_maxdd(const Set * p0) {
     return ::spatialset_as_text(p0, 15);
@@ -2113,7 +2128,7 @@ static void Gen_geom_union2d(DataChunk &args, ExpressionState &state, Vector &re
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_line_interpolate_point_repeat(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_line_interpolate_point_repeat_spheroid(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -2129,7 +2144,58 @@ static void Gen_line_interpolate_point_repeat(DataChunk &args, ExpressionState &
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
         GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
-        GSERIALIZED *r = line_interpolate_point_repeat(x0, in1[i]);
+        GSERIALIZED *r = line_interpolate_point_repeat_spheroid(x0, in1[i]);
+        meos_free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_line_interpolate_point_repeat(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 3; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = line_interpolate_point_repeat(x0, in1[i], in2[i]);
+        meos_free(x0);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = GSerializedToGeometry(r, state, result);
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_line_interpolate_point_repeat_d(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    const int32_t crs_any = crs0 ? crs0 : 0;
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        bool valid = true;
+        for (idx_t c = 0; c < 2; c++)
+            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
+        if (!valid) { outv.SetInvalid(i); continue; }
+        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);
+        GSERIALIZED *r = line_interpolate_point_repeat(x0, in1[i], true);
         meos_free(x0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(r, state, result);
@@ -6907,7 +6973,9 @@ void RegisterGenerated_meos_geo_base_spatial(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("symDifference", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geom_symdifference2d));
     RegisterMeosFunction(loader, ScalarFunction("unaryUnion", {MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geom_unary_union));
     RegisterMeosFunction(loader, ScalarFunction("geoUnion", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, MobilityDuckGeometryType(), Gen_geom_union2d));
-    RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat));
+    RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat_spheroid));
+    RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::BOOLEAN}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat));
+    RegisterMeosFunction(loader, ScalarFunction("lineInterpolatePoint", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_interpolate_point_repeat_d));
     RegisterMeosFunction(loader, ScalarFunction("lineLocatePoint", {MobilityDuckGeometryType(), MobilityDuckGeometryType()}, LogicalType::DOUBLE, Gen_line_locate_point));
     RegisterMeosFunction(loader, ScalarFunction("lineSubstring", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_line_substring));
     RegisterMeosFunction(loader, ScalarFunction("buffer", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, MobilityDuckGeometryType(), Gen_geom_buffer_s0));

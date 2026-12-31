@@ -406,6 +406,12 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline double line_locate_point(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::line_locate_point(p0, p1, true);
+}
+inline GSERIALIZED * line_substring(const GSERIALIZED * p0, double p1, double p2) {
+    return ::line_substring(p0, p1, p2, true);
+}
 inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
     return ::geo_dwithin(p0, p1, p2, true);
 }
@@ -555,6 +561,12 @@ inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
 }
 inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
     return ::geo_perimeter(p0, p1);
+}
+inline double line_locate_point_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::line_locate_point(p0, p1, p2);
+}
+inline GSERIALIZED * line_substring_full(const GSERIALIZED * p0, double p1, double p2, bool p3) {
+    return ::line_substring(p0, p1, p2, p3);
 }
 inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
     return ::geo_dwithin(p0, p1, p2, p3);
@@ -970,8 +982,11 @@ inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, dou
 inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
     return ::geo_transform_pipeline(p0, p1, 0, true);
 }
-inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
-    return ::line_interpolate_point(p0, p1, false);
+inline GSERIALIZED * line_interpolate_point_repeat_spheroid(const GSERIALIZED * p0, double p1) {
+    return ::line_interpolate_point(p0, p1, false, true);
+}
+inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1, bool p2) {
+    return ::line_interpolate_point(p0, p1, false, p2);
 }
 inline char * spatialset_as_text_maxdd(const Set * p0) {
     return ::spatialset_as_text(p0, 15);
@@ -6061,6 +6076,17 @@ static void Gen_tquadbin_to_tgeogpoint(DataChunk &args, ExpressionState &, Vecto
         });
 }
 
+static void Gen_tquadbin_to_tgeography(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            Temporal *r = tquadbin_to_tgeography(t);
+            free(t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
 static void Gen_tgeogpoint_to_tquadbin(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, int32_t, bool, string_t>(args.data[0], args.data[1], args.data[2], result, args.size(),
@@ -11072,6 +11098,7 @@ void RegisterGenerated_meos_geo_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("trajectory", {TgeompointType::tgeompoint()}, MobilityDuckGeometryType(), Gen_tpoint_trajectory_d));
     RegisterMeosFunction(loader, ScalarFunction("trajectory", {TgeogpointType::tgeogpoint()}, MobilityDuckGeometryType(), Gen_tpoint_trajectory_d));
     RegisterMeosFunction(loader, ScalarFunction("twCentroid", {TgeompointType::tgeompoint()}, MobilityDuckGeometryType(), Gen_tpoint_twcentroid));
+    RegisterMeosFunction(loader, ScalarFunction("twCentroid", {TgeogpointType::tgeogpoint()}, MobilityDuckGeometryType(), Gen_tpoint_twcentroid));
     RegisterMeosFunction(loader, ScalarFunction("centroid", {TGeographyTypes::tgeography(), LogicalType::BOOLEAN}, TgeogpointType::tgeogpoint(), Gen_tgeo_centroid_full));
     RegisterMeosFunction(loader, ScalarFunction("spaceTimeVolume", {TGeographyTypes::tgeography(), LogicalType::BOOLEAN}, LogicalType::DOUBLE, Gen_tgeo_space_time_volume_full));
     RegisterMeosFunction(loader, ScalarFunction("cumulativeLength", {TgeogpointType::tgeogpoint(), LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_tpoint_cumulative_length_full));
@@ -11378,6 +11405,7 @@ void RegisterGenerated_meos_quadbin_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TemporalTypes::tbigint()}, QuadbinTypes::tquadbin(), Gen_tbigint_to_tquadbin));
     RegisterMeosFunction(loader, ScalarFunction("tbigint", {QuadbinTypes::tquadbin()}, TemporalTypes::tbigint(), Gen_tquadbin_to_tbigint));
     RegisterMeosFunction(loader, ScalarFunction("tgeogpoint", {QuadbinTypes::tquadbin()}, TgeogpointType::tgeogpoint(), Gen_tquadbin_to_tgeogpoint));
+    RegisterMeosFunction(loader, ScalarFunction("tgeography", {QuadbinTypes::tquadbin()}, TGeographyTypes::tgeography(), Gen_tquadbin_to_tgeography));
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, QuadbinTypes::tquadbin(), Gen_tgeogpoint_to_tquadbin));
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, QuadbinTypes::tquadbin(), Gen_tgeogpoint_to_tquadbin_d));
     RegisterMeosFunction(loader, ScalarFunction("tquadbin", {TgeompointType::tgeompoint(), LogicalType::INTEGER, LogicalType::BOOLEAN}, QuadbinTypes::tquadbin(), Gen_tgeompoint_to_tquadbin));

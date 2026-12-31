@@ -406,6 +406,12 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline double line_locate_point(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::line_locate_point(p0, p1, true);
+}
+inline GSERIALIZED * line_substring(const GSERIALIZED * p0, double p1, double p2) {
+    return ::line_substring(p0, p1, p2, true);
+}
 inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
     return ::geo_dwithin(p0, p1, p2, true);
 }
@@ -555,6 +561,12 @@ inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
 }
 inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
     return ::geo_perimeter(p0, p1);
+}
+inline double line_locate_point_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::line_locate_point(p0, p1, p2);
+}
+inline GSERIALIZED * line_substring_full(const GSERIALIZED * p0, double p1, double p2, bool p3) {
+    return ::line_substring(p0, p1, p2, p3);
 }
 inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
     return ::geo_dwithin(p0, p1, p2, p3);
@@ -970,8 +982,11 @@ inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, dou
 inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
     return ::geo_transform_pipeline(p0, p1, 0, true);
 }
-inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
-    return ::line_interpolate_point(p0, p1, false);
+inline GSERIALIZED * line_interpolate_point_repeat_spheroid(const GSERIALIZED * p0, double p1) {
+    return ::line_interpolate_point(p0, p1, false, true);
+}
+inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1, bool p2) {
+    return ::line_interpolate_point(p0, p1, false, p2);
 }
 inline char * spatialset_as_text_maxdd(const Set * p0) {
     return ::spatialset_as_text(p0, 15);
@@ -2855,6 +2870,17 @@ static void Gen_th3index_to_tgeompoint(DataChunk &args, ExpressionState &, Vecto
         [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
             Temporal *t = BlobToTemporal(in);
             Temporal *r = th3index_to_tgeompoint(t);
+            free(t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_th3index_to_tgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            Temporal *r = th3index_to_tgeometry(t);
             free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
@@ -7136,6 +7162,7 @@ void RegisterGenerated_meos_h3_latlng(ExtensionLoader &loader) {
     loader.RegisterFunction(Split_tgeompoint_h3index_split_21Table(TableFunction("h3Split", {TgeompointType::tgeompoint(), LogicalType::INTEGER}, nullptr), TgeompointType::tgeompoint(), {"cell", "tpoint"}));
     RegisterMeosFunction(loader, ScalarFunction("cellToPoint", {H3indexTypes::th3index()}, TgeogpointType::tgeogpoint(), Gen_th3index_to_tgeogpoint));
     RegisterMeosFunction(loader, ScalarFunction("tgeompoint", {H3indexTypes::th3index()}, TgeompointType::tgeompoint(), Gen_th3index_to_tgeompoint));
+    RegisterMeosFunction(loader, ScalarFunction("tgeometry", {H3indexTypes::th3index()}, TGeometryTypes::tgeometry(), Gen_th3index_to_tgeometry));
 }
 
 void RegisterGenerated_meos_pointcloud_bbox_pos(ExtensionLoader &loader) {

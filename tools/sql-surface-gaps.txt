@@ -127,6 +127,12 @@ intersects(geography, geography)	no DuckDB type: geography: geo_intersects
 isEmpty(geography)	no DuckDB type: geography: geo_is_empty
 length(geography)	no DuckDB type: geography: geo_length
 length(geography, boolean)	no DuckDB type: geography: geo_length
+lineInterpolatePoint(geography, float)	no DuckDB type: geography: line_interpolate_point
+lineInterpolatePoint(geography, float, boolean)	no DuckDB type: geography: line_interpolate_point
+lineLocatePoint(geography, geography)	no DuckDB type: geography: line_locate_point
+lineLocatePoint(geography, geography, boolean)	no DuckDB type: geography: line_locate_point
+lineSubstring(geography, float, float)	no DuckDB type: geography: line_substring
+lineSubstring(geography, float, float, boolean)	no DuckDB type: geography: line_substring
 memSize(geography)	no DuckDB type: geography: geo_mem_size
 mergeEachNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_each_n_stboxes
 mergeNStboxes(geography, integer)	no DuckDB type: geography: geo_merge_n_stboxes

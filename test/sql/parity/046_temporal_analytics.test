@@ -61,18 +61,18 @@ SELECT asEWKT(douglasPeuckerSimplify(tgeompoint '[POINT(0 0)@2000-01-01, POINT(1
 ----
 [POINT(0 0)@2000-01-01 00:00:00+01, POINT(2 0)@2000-01-03 00:00:00+01]
 
-# minTimeDeltaSimplify reads only the timestamps, so over a circular buffer and a pose it keeps the
-# instants it keeps over tfloat above
+# minTimeDeltaSimplify compares the timestamps of the instants of the value itself, so a circular
+# buffer and a pose keep the three instants, which are 12 hours apart
 
 query I
 SELECT numInstants(minTimeDeltaSimplify(tcbuffer '[Cbuffer(Point(1 1),0.5)@2000-01-01, Cbuffer(Point(2 2),1.0)@2000-01-01 12:00:00, Cbuffer(Point(3 3),1.0)@2000-01-02]', INTERVAL '6 hours'));
 ----
-2
+3
 
 query I
 SELECT numInstants(minTimeDeltaSimplify(tpose '[Pose(Point(1 1),0.1)@2000-01-01, Pose(Point(2 2),0.2)@2000-01-01 12:00:00, Pose(Point(3 3),0.3)@2000-01-02]', INTERVAL '6 hours'));
 ----
-2
+3
 
 # extendedKalmanFilter(tfloat, gate, q, variance) — the outlier past the gate is dropped, as with
 # to_drop TRUE, the default MobilityDB declares; to_drop FALSE keeps its predicted value

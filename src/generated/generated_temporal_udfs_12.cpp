@@ -406,6 +406,12 @@ inline double geo_length(const GSERIALIZED * p0) {
 inline double geo_perimeter(const GSERIALIZED * p0) {
     return ::geo_perimeter(p0, true);
 }
+inline double line_locate_point(const GSERIALIZED * p0, const GSERIALIZED * p1) {
+    return ::line_locate_point(p0, p1, true);
+}
+inline GSERIALIZED * line_substring(const GSERIALIZED * p0, double p1, double p2) {
+    return ::line_substring(p0, p1, p2, true);
+}
 inline bool geo_dwithin(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2) {
     return ::geo_dwithin(p0, p1, p2, true);
 }
@@ -555,6 +561,12 @@ inline double geo_length_full(const GSERIALIZED * p0, bool p1) {
 }
 inline double geo_perimeter_full(const GSERIALIZED * p0, bool p1) {
     return ::geo_perimeter(p0, p1);
+}
+inline double line_locate_point_full(const GSERIALIZED * p0, const GSERIALIZED * p1, bool p2) {
+    return ::line_locate_point(p0, p1, p2);
+}
+inline GSERIALIZED * line_substring_full(const GSERIALIZED * p0, double p1, double p2, bool p3) {
+    return ::line_substring(p0, p1, p2, p3);
 }
 inline bool geo_dwithin_full(const GSERIALIZED * p0, const GSERIALIZED * p1, double p2, bool p3) {
     return ::geo_dwithin(p0, p1, p2, p3);
@@ -970,8 +982,11 @@ inline GSERIALIZED * geo_translate_deltaz(const GSERIALIZED * p0, double p1, dou
 inline GSERIALIZED * geo_transform_pipeline_is_forward_srid(const GSERIALIZED * p0, const char * p1) {
     return ::geo_transform_pipeline(p0, p1, 0, true);
 }
-inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1) {
-    return ::line_interpolate_point(p0, p1, false);
+inline GSERIALIZED * line_interpolate_point_repeat_spheroid(const GSERIALIZED * p0, double p1) {
+    return ::line_interpolate_point(p0, p1, false, true);
+}
+inline GSERIALIZED * line_interpolate_point_repeat(const GSERIALIZED * p0, double p1, bool p2) {
+    return ::line_interpolate_point(p0, p1, false, p2);
 }
 inline char * spatialset_as_text_maxdd(const Set * p0) {
     return ::spatialset_as_text(p0, 15);
@@ -2287,6 +2302,34 @@ static void Gen_geoset_to_geo(DataChunk &args, ExpressionState &state, Vector &r
         [&](string_t a0, ValidityMask &mask, idx_t idx) -> string_t {
             Set *p0 = BlobToSet(a0);
             GSERIALIZED * r = geoset_to_geo(p0);
+            free(p0); 
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            string_t out = GSerializedToGeometry(r, state, result);
+            meos_free(r);
+            return out;
+        });
+}
+
+static void Gen_spatialset_to_geom(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t a0, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            GSERIALIZED * r = spatialset_to_geom(p0);
+            free(p0); 
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            string_t out = GSerializedToGeometry(r, state, result);
+            meos_free(r);
+            return out;
+        });
+}
+
+static void Gen_spatialset_to_geog(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t a0, ValidityMask &mask, idx_t idx) -> string_t {
+            Set *p0 = BlobToSet(a0);
+            GSERIALIZED * r = spatialset_to_geog(p0);
             free(p0); 
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
@@ -7875,6 +7918,24 @@ void RegisterGenerated_meos_geo_set_conversion(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("set", {MobilityDuckGeometryType()}, SpatialSetType::geomset(), Gen_geo_to_set));
     RegisterMeosFunction(loader, ScalarFunction("geometry", {SpatialSetType::geomset()}, MobilityDuckGeometryType(), Gen_geoset_to_geo));
     RegisterMeosFunction(loader, ScalarFunction("geography", {SpatialSetType::geogset()}, MobilityDuckGeometryType(), Gen_geoset_to_geo));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::cbufferset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::h3indexset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::npointset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::pcpointset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::pcpatchset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::poseset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::posechainset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::quadbinset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geometry", {SetTypes::s2cellset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geom));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::cbufferset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::h3indexset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::npointset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::pcpointset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::pcpatchset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::poseset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::posechainset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::quadbinset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
+    RegisterMeosFunction(loader, ScalarFunction("geography", {SetTypes::s2cellset()}, MobilityDuckGeometryType(), Gen_spatialset_to_geog));
     RegisterMeosFunction(loader, ScalarFunction("geogset", {SpatialSetType::geomset()}, SpatialSetType::geogset(), Gen_geomset_to_geogset));
     RegisterMeosFunction(loader, ScalarFunction("geomset", {SpatialSetType::geogset()}, SpatialSetType::geomset(), Gen_geogset_to_geomset));
 }
