@@ -5088,6 +5088,20 @@ static void Gen_trgeometry_end_value(DataChunk &args, ExpressionState &state, Ve
         });
 }
 
+static void Gen_trgeometry_geom(DataChunk &args, ExpressionState &state, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
+        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
+            Temporal *t = BlobToTemporal(in);
+            GSERIALIZED * r = trgeometry_geom(t);
+            free(t);
+            if (!r) { mask.SetInvalid(idx); return string_t(); }
+            string_t out = GSerializedToGeometry(r, state, result);
+            meos_free(r);
+            return out;
+        });
+}
+
 static void Gen_trgeometry_yaw(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
@@ -7228,6 +7242,7 @@ void RegisterGenerated_meos_raster_base_inout(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_rgeo_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("endValue", {TrgeometryTypes::trgeometry()}, MobilityDuckGeometryType(), Gen_trgeometry_end_value));
+    RegisterMeosFunction(loader, ScalarFunction("referenceGeometry", {TrgeometryTypes::trgeometry()}, MobilityDuckGeometryType(), Gen_trgeometry_geom));
     RegisterMeosFunction(loader, ScalarFunction("yaw", {TrgeometryTypes::trgeometry()}, TemporalTypes::tfloat(), Gen_trgeometry_yaw));
     RegisterMeosFunction(loader, ScalarFunction("pitch", {TrgeometryTypes::trgeometry()}, TemporalTypes::tfloat(), Gen_trgeometry_pitch));
     RegisterMeosFunction(loader, ScalarFunction("roll", {TrgeometryTypes::trgeometry()}, TemporalTypes::tfloat(), Gen_trgeometry_roll));
