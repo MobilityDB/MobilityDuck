@@ -4471,8 +4471,11 @@ def split_body_key(f, s, bound, bins):
 def emit_split(f, S, s, ins, bound, bins):
     """The info, bind, local state and in-out function of the forms of a signature of #shape_split:
     each reads the arguments its call passes and the SQL default of the others, and the info holds
-    the temporal type and the column names."""
+    the temporal type and the column names. A function stating in `rowsFunction` the one that finds
+    its rows gives DuckDB their number when its arguments are constant: the bind reads them as the
+    in-out function reads a row. A call MEOS refuses has no number, its error is of the execution."""
     name = f["name"]
+    rows = f.get("rowsFunction")
     args = s["args"]
     defs = s.get("argDefaults") or [None] * len(ins)
     byname = {p["name"]: i for i, p in enumerate(ins)}
@@ -4482,6 +4485,32 @@ def emit_split(f, S, s, ins, bound, bins):
     geo = any(m[0] == "MobilityDuckGeometryType()" for _c, m in bins)
     n = len(ins)
     types = ", ".join([m[0] for _c, m in bins] + ["info.ttype"])
+    # the arguments of the call, read from the formats `u` at the positions `r`
+    reads = ["Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
+    call, frees = ["t"], []
+    for p in [q for q in f["params"] if q["name"] != lf and q["name"] not in outs][1:]:
+        nm = p["name"]
+        if nm in bound:
+            call.append(str(bound[nm]))
+            continue
+        i = byname[nm]
+        _dt, cpp, expr, freed = _row_arg(p, args[i])
+        e = expr.replace("a2", f"UnifiedVectorFormat::GetData<{cpp}>(u[{i}])[r[{i}]]")
+        if defs[i] is not None:
+            if freed and args[i] in ("geometry", "geography"):
+                d = '%s("%s", -1)' % ("geog_in" if args[i] == "geography" else "geom_in",
+                                      str(defs[i]).strip().strip("'"))
+            else:
+                d = forward_literal(p, defs[i])
+                if d is None or freed or base(p["canonical"]) == "Interval":
+                    raise ValueError(f"{name}: no literal for {nm}")
+            e = f"(k > {i} ? {e} : {d})"
+        if freed:
+            reads.append(f"auto *g{i} = {e};")
+            frees.append(f"{release_of(expr)}(g{i})")
+            call.append(f"g{i}")
+        else:
+            call.append(e)
     L = [f"struct {S}Info : public TableFunctionInfo {{",
          f"    {S}Info(LogicalType t, vector<string> n) : ttype(std::move(t)), names(std::move(n)) {{}}",
          "    LogicalType ttype;",
@@ -4502,14 +4531,52 @@ def emit_split(f, S, s, ins, bound, bins):
           + " count = 0; idx = 0;",
           "    }",
           f"    ~{S}State() {{ Release(); }}",
-          "};",
-          f"static unique_ptr<FunctionData> {S}BindFn(ClientContext &, TableFunctionBindInput &input,",
+          "};"]
+    if rows:
+        L += [f"struct {S}Data : public TableFunctionData {{",
+              "    bool counted = false; idx_t rows = 0;",
+              "};",
+              f"static unique_ptr<NodeStatistics> {S}RowsFn(ClientContext &, const FunctionData *bind_data) {{",
+              f"    auto &data = bind_data->Cast<{S}Data>();",
+              "    return data.counted ? make_uniq<NodeStatistics>(data.rows, data.rows) : make_uniq<NodeStatistics>();",
+              "}"]
+    L += [f"static unique_ptr<FunctionData> {S}BindFn(ClientContext &{'context' if rows else ''}, "
+          "TableFunctionBindInput &input,",
           "                                          vector<LogicalType> &types, vector<string> &names) {",
           f"    auto &info = input.info->Cast<{S}Info>();",
           f"    types = {{{types}}};",
-          "    names = info.names;",
-          "    return make_uniq<TableFunctionData>();",
-          "}",
+          "    names = info.names;"]
+    if rows:
+        L += [f"    auto data = make_uniq<{S}Data>();",
+              "    const idx_t k = input.inputs.size();",
+              "    if (k == 0) return std::move(data);",
+              "    EnsureMeosThreadInitialized(context);",
+              "    vector<Vector> args;",
+              f"    UnifiedVectorFormat u[{n}];",
+              f"    idx_t r[{n}];",
+              "    bool valid = true;",
+              "    for (idx_t c = 0; c < k; c++) args.emplace_back(input.inputs[c]);",
+              "    for (idx_t c = 0; c < k; c++) {",
+              "        args[c].ToUnifiedFormat(1, u[c]);",
+              "        r[c] = u[c].sel->get_index(0);",
+              "        valid = valid && u[c].validity.RowIsValid(r[c]);",
+              "    }",
+              "    if (valid) {",
+              "        try {"]
+        L += [f"            {x}" for x in reads]
+        L += [f"            Set *s = {rows}({', '.join(call)});",
+              "            free(t);" + _frees(frees),
+              "            data->rows = s ? set_num_values(s) : 0;",
+              f"            {RELEASE}(s);",
+              "        } catch (const InvalidInputException &) {",
+              "            return std::move(data);",
+              "        }",
+              "    }",
+              "    data->counted = true;",
+              "    return std::move(data);"]
+    else:
+        L.append("    return make_uniq<TableFunctionData>();")
+    L += ["}",
           f"static unique_ptr<LocalTableFunctionState> {S}InitFn(ExecutionContext &context, TableFunctionInitInput &,",
           "                                          GlobalTableFunctionState *) {",
           "    EnsureMeosThreadInitialized(context.client);",
@@ -4540,32 +4607,8 @@ def emit_split(f, S, s, ins, bound, bins):
           "                r[c] = u[c].sel->get_index(st.row);",
           "                valid = valid && u[c].validity.RowIsValid(r[c]);",
           "            }",
-          "            if (valid) {",
-          "                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
-    call, frees = ["t"], []
-    for p in [q for q in f["params"] if q["name"] != lf and q["name"] not in outs][1:]:
-        nm = p["name"]
-        if nm in bound:
-            call.append(str(bound[nm]))
-            continue
-        i = byname[nm]
-        _dt, cpp, expr, freed = _row_arg(p, args[i])
-        e = expr.replace("a2", f"UnifiedVectorFormat::GetData<{cpp}>(u[{i}])[r[{i}]]")
-        if defs[i] is not None:
-            if freed and args[i] in ("geometry", "geography"):
-                d = '%s("%s", -1)' % ("geog_in" if args[i] == "geography" else "geom_in",
-                                      str(defs[i]).strip().strip("'"))
-            else:
-                d = forward_literal(p, defs[i])
-                if d is None or freed or base(p["canonical"]) == "Interval":
-                    raise ValueError(f"{name}: no literal for {nm}")
-            e = f"(k > {i} ? {e} : {d})"
-        if freed:
-            L.append(f"                auto *g{i} = {e};")
-            frees.append(f"{release_of(expr)}(g{i})")
-            call.append(f"g{i}")
-        else:
-            call.append(e)
+          "            if (valid) {"]
+    L += [f"                {x}" for x in reads]
     call += [f"&st.b{slot[o]}" for o in outs] + ["&st.count"]
     L += [f"                st.parts = {name}({', '.join(call)});",
           "                free(t);" + _frees(frees),
@@ -4601,6 +4644,7 @@ def emit_split(f, S, s, ins, bound, bins):
           f"    fn.bind = {S}BindFn;",
           f"    fn.init_local = {S}InitFn;",
           f"    fn.in_out_function = {S}InOutFn;",
+          *([f"    fn.cardinality = {S}RowsFn;"] if rows else []),
           f"    fn.function_info = make_shared_ptr<{S}Info>(t, std::move(names));",
           "    return fn;",
           "}",

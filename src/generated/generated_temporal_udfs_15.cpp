@@ -7460,12 +7460,47 @@ struct Split_temporal_occurrences_0State : public LocalTableFunctionState {
     }
     ~Split_temporal_occurrences_0State() { Release(); }
 };
-static unique_ptr<FunctionData> Split_temporal_occurrences_0BindFn(ClientContext &, TableFunctionBindInput &input,
+struct Split_temporal_occurrences_0Data : public TableFunctionData {
+    bool counted = false; idx_t rows = 0;
+};
+static unique_ptr<NodeStatistics> Split_temporal_occurrences_0RowsFn(ClientContext &, const FunctionData *bind_data) {
+    auto &data = bind_data->Cast<Split_temporal_occurrences_0Data>();
+    return data.counted ? make_uniq<NodeStatistics>(data.rows, data.rows) : make_uniq<NodeStatistics>();
+}
+static unique_ptr<FunctionData> Split_temporal_occurrences_0BindFn(ClientContext &context, TableFunctionBindInput &input,
                                           vector<LogicalType> &types, vector<string> &names) {
     auto &info = input.info->Cast<Split_temporal_occurrences_0Info>();
     types = {LogicalType::TIMESTAMP_TZ, info.ttype};
     names = info.names;
-    return make_uniq<TableFunctionData>();
+    auto data = make_uniq<Split_temporal_occurrences_0Data>();
+    const idx_t k = input.inputs.size();
+    if (k == 0) return std::move(data);
+    EnsureMeosThreadInitialized(context);
+    vector<Vector> args;
+    UnifiedVectorFormat u[4];
+    idx_t r[4];
+    bool valid = true;
+    for (idx_t c = 0; c < k; c++) args.emplace_back(input.inputs[c]);
+    for (idx_t c = 0; c < k; c++) {
+        args[c].ToUnifiedFormat(1, u[c]);
+        r[c] = u[c].sel->get_index(0);
+        valid = valid && u[c].validity.RowIsValid(r[c]);
+    }
+    if (valid) {
+        try {
+            Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);
+            auto *g2 = BlobToSet(UnifiedVectorFormat::GetData<string_t>(u[2])[r[2]]);
+            auto *g3 = BlobToSpan(UnifiedVectorFormat::GetData<string_t>(u[3])[r[3]]);
+            Set *s = temporal_occurrence_origins(t, DuckDBToMeosTimestamp(UnifiedVectorFormat::GetData<timestamp_tz_t>(u[1])[r[1]]).value, g2, g3);
+            free(t); free(g2); free(g3);
+            data->rows = s ? set_num_values(s) : 0;
+            meos_free(s);
+        } catch (const InvalidInputException &) {
+            return std::move(data);
+        }
+    }
+    data->counted = true;
+    return std::move(data);
 }
 static unique_ptr<LocalTableFunctionState> Split_temporal_occurrences_0InitFn(ExecutionContext &context, TableFunctionInitInput &,
                                           GlobalTableFunctionState *) {
@@ -7531,6 +7566,7 @@ static TableFunction Split_temporal_occurrences_0Table(TableFunction fn, const L
     fn.bind = Split_temporal_occurrences_0BindFn;
     fn.init_local = Split_temporal_occurrences_0InitFn;
     fn.in_out_function = Split_temporal_occurrences_0InOutFn;
+    fn.cardinality = Split_temporal_occurrences_0RowsFn;
     fn.function_info = make_shared_ptr<Split_temporal_occurrences_0Info>(t, std::move(names));
     return fn;
 }

@@ -111,3 +111,81 @@ SELECT occurrence(tint '1@2026-01-14 23:30:00+00', TIMESTAMPTZ '-infinity',
   TIMESTAMPTZ '2026-01-15 23:00:00+00');
 ----
 The timestamp must be finite
+
+# DuckDB plans a call on constants with the number of rows it answers, 2 of 4 origins here
+
+query II
+EXPLAIN SELECT * FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+  TIMESTAMPTZ '2026-01-14 23:00:00+00',
+  tstzset '{2026-01-14 23:00:00+00, 2026-01-15 23:00:00+00, 2026-01-16 23:00:00+00, 2026-01-17 23:00:00+00}',
+  tstzspan '[2026-01-15 00:00:00+00, 2026-01-16 00:00:00+00]');
+----
+physical_plan	<REGEX>:.*OCCURRENCES.*~2 rows.*
+
+# and with the 3 origins a wider period meets
+
+query II
+EXPLAIN SELECT * FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+  TIMESTAMPTZ '2026-01-14 23:00:00+00',
+  tstzset '{2026-01-14 23:00:00+00, 2026-01-15 23:00:00+00, 2026-01-16 23:00:00+00, 2026-01-17 23:00:00+00}',
+  tstzspan '[2026-01-15 00:00:00+00, 2026-01-17 00:00:00+00]');
+----
+physical_plan	<REGEX>:.*OCCURRENCES.*~3 rows.*
+
+# No occurrence meets the period, or an argument is NULL: no row
+
+query II
+EXPLAIN SELECT * FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+  TIMESTAMPTZ '2026-01-14 23:00:00+00', tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2025-01-01 00:00:00+00, 2025-01-02 00:00:00+00]');
+----
+physical_plan	<REGEX>:.*OCCURRENCES.*~0 rows.*
+
+query II
+EXPLAIN SELECT * FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+  NULL::TIMESTAMPTZ, tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]');
+----
+physical_plan	<REGEX>:.*OCCURRENCES.*~0 rows.*
+
+query I
+SELECT count(*) FROM occurrences(
+  tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+  NULL::TIMESTAMPTZ, tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]');
+----
+0
+
+# A call MEOS refuses is planned, and refused when it is executed
+
+statement ok
+EXPLAIN SELECT * FROM occurrences(tint '1@2026-01-14 23:30:00+00',
+  TIMESTAMPTZ '-infinity', tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]');
+
+statement error
+SELECT * FROM occurrences(tint '1@2026-01-14 23:30:00+00',
+  TIMESTAMPTZ '-infinity', tstzset '{2026-01-14 23:00:00+00}',
+  tstzspan '[2026-01-01 00:00:00+00, 2026-02-01 00:00:00+00]');
+----
+The timestamp must be finite
+
+# The arguments of each row of a table
+
+query II
+SELECT id, count(*) FROM (VALUES
+    (1, tstzspan '[2026-01-15 00:00:00+00, 2026-01-16 00:00:00+00]'),
+    (2, tstzspan '[2026-01-15 00:00:00+00, 2026-01-17 00:00:00+00]'),
+    (3, tstzspan '[2025-01-01 00:00:00+00, 2025-01-02 00:00:00+00]')) q(id, period),
+  LATERAL occurrences(
+    tint '[1@2026-01-14 23:30:00+00, 2@2026-01-15 00:30:00+00]',
+    TIMESTAMPTZ '2026-01-14 23:00:00+00',
+    tstzset '{2026-01-14 23:00:00+00, 2026-01-15 23:00:00+00, 2026-01-16 23:00:00+00}', q.period)
+GROUP BY id ORDER BY id;
+----
+1	2
+2	3
