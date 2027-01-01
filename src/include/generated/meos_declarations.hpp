@@ -5607,6 +5607,8 @@ extern bool (wkb_header_states_type)(MeosType);
 extern uint8 (wkb_variant_from_endian)(const char *);
 }
 
+#include "mobilityduck/meos_owned.hpp"
+
 // A string of MEOS with the size its writer states, terminator included, or 0 from a writer
 // stating none.
 struct SizedString {
@@ -5626,3 +5628,18 @@ struct UnreadSize {
 // The MEOS time types, named apart from DuckDB's Interval and Timestamp
 using MeosInterval = ::Interval;
 using MeosTimestamp = ::Timestamp;
+
+namespace duckdb {
+
+/* The release of a value MEOS returns */
+struct MeosRelease {
+    static void Call(void *p) { ::meos_free(p); }
+};
+
+/* A value MEOS returns, and a copy the binding makes of a stored value */
+template <class T> using MeosOwned = meos_cpp::Owned<T, MeosRelease>;
+template <class T> using CopyOwned = meos_cpp::Owned<T>;
+template <class T> using MeosOwnedArray = meos_cpp::OwnedArray<T, MeosRelease>;
+template <class T> using CopyOwnedArray = meos_cpp::OwnedArray<T>;
+
+} // namespace duckdb

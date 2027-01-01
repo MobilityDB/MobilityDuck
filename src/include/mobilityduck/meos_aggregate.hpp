@@ -50,14 +50,13 @@ namespace duckdb {
  * final answers the result. Nothing else is stated per aggregate, so this one template runs
  * every one of them from an operations struct the generator writes per catalog entry:
  *
- *   Row                    the decoded arguments of one row
+ *   Row                    the decoded arguments of one row, which it owns
  *   ARITY                  the number of SQL arguments
  *   GATHERS                true when the aggregate states no combine
  *   HAS_FINAL, KEEPS       whether it states a final, and whether that final keeps its state,
  *                          the catalog stating it neither frees nor replaces it
  *   Read(fmt, i, row)      decode row i into row; false when its first argument is NULL
  *   Transition(state, row) the state with the row folded in
- *   Free(row)              release what Read decoded
  *   Combine(a, b)          the two partial states joined
  *   Copy(state)            a copy of a partial state
  *   Final(state)           the result over the state
@@ -89,13 +88,6 @@ template <class OPS>
 struct MeosAggregate {
 	using Row = typename OPS::Row;
 
-	struct FreeRow {
-		void operator()(Row *row) const {
-			OPS::Free(*row);
-			delete row;
-		}
-	};
-
 	// The gathered rows, which a partial state and those it is joined into share
 	using Rows = std::vector<std::shared_ptr<Row>>;
 
@@ -110,17 +102,6 @@ struct MeosAggregate {
 
 	static void Initialize(const AggregateFunction &, data_ptr_t data) {
 		new (data) State {nullptr, nullptr};
-	}
-
-	// The state with the row folded in; the row is released either way
-	static void Fold(State &s, Row &row) {
-		try {
-			s.state = OPS::Transition(s.state, row);
-		} catch (...) {
-			OPS::Free(row);
-			throw;
-		}
-		OPS::Free(row);
 	}
 
 	static void Release(void *state) {
@@ -170,9 +151,9 @@ struct MeosAggregate {
 				if (!s.rows) {
 					s.rows = new Rows();
 				}
-				s.rows->push_back(std::shared_ptr<Row>(new Row(std::move(row)), FreeRow()));
+				s.rows->push_back(std::make_shared<Row>(std::move(row)));
 			} else {
-				Fold(s, row);
+				s.state = OPS::Transition(s.state, row);
 			}
 		}
 	}

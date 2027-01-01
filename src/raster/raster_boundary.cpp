@@ -91,22 +91,10 @@ LogicalType RasterBoundary::SummaryStats() {
 
 namespace {
 
-/* A value MEOS returns, released with meos_free */
-struct MeosFree {
-	void operator()(void *p) const {
-		meos_free(p);
-	}
-};
-/* A copy of stored bytes the binding allocates, released with free */
-struct CopyFree {
-	void operator()(void *p) const {
-		free(p);
-	}
-};
-using RasterPtr = std::unique_ptr<Raster, MeosFree>;
-using RasterCopyPtr = std::unique_ptr<Raster, CopyFree>;
-using BytesPtr = std::unique_ptr<uint8_t, MeosFree>;
-using CharsPtr = std::unique_ptr<char, MeosFree>;
+using RasterPtr = MeosOwned<Raster>;
+using RasterCopyPtr = CopyOwned<Raster>;
+using BytesPtr = MeosOwned<uint8_t>;
+using CharsPtr = MeosOwned<char>;
 
 /* A raster is stored as its memory image (raster_copy / raster_mem_size), as
  * the catalog's sqlTypes state it and as the generated preamble carries it. */

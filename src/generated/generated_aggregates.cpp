@@ -272,7 +272,7 @@ namespace duckdb {
 namespace {
 // Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions
 // (minDistance(tgeo[],tgeo[]) etc.). Reads a DuckDB LIST row's child BLOBs into a fresh
-// Temporal** (each element malloc'd by BlobToTemporal); the caller frees via FreeTemporalArr.
+// array of Temporal * that owns each element.
 // A list holding a NULL element is refused as MobilityDB refuses the array, before anything
 // is allocated: a function over two lists tests the second before it reads the first.
 inline void RefuseNullElement(Vector &child, list_entry_t le) {
@@ -281,60 +281,46 @@ inline void RefuseNullElement(Vector &child, list_entry_t le) {
         if (!valid.RowIsValid(le.offset + i))
             throw InvalidInputException("null array element not allowed in this context");
 }
-inline const Temporal **ListToTemporalArr(Vector &child, list_entry_t le, int *count) {
+inline CopyOwnedArray<const Temporal> ListToTemporalArr(Vector &child, list_entry_t le) {
     RefuseNullElement(child, le);
     auto data = FlatVector::GetData<string_t>(child);
-    int n = (int) le.length;
-    const Temporal **arr = (const Temporal **) malloc(sizeof(Temporal *) * (n > 0 ? n : 1));
-    for (idx_t i = 0; i < le.length; i++) arr[i] = BlobToTemporal(data[le.offset + i]);
-    *count = n;
+    CopyOwnedArray<const Temporal> arr;
+    arr.reserve(le.length + 1);
+    for (idx_t i = 0; i < le.length; i++) arr.push_back(BlobToTemporal(data[le.offset + i]));
     return arr;
 }
-inline void FreeTemporalArr(const Temporal **arr, int n) {
-    for (int i = 0; i < n; i++) free((void *) arr[i]);
-    free((void *) arr);
-}
-// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text; caller frees. A
-// VARCHAR holding a NUL byte is refused, as PostgreSQL refuses one in a text.
-inline text *MakeText(string_t s) {
+// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text. A VARCHAR holding a
+// NUL byte is refused, as PostgreSQL refuses one in a text.
+inline MeosOwned<text> MakeText(string_t s) {
     const std::string str(s.GetData(), s.GetSize());
     if (str.find('\0') != std::string::npos)
         throw InvalidInputException("invalid byte sequence for encoding \"UTF8\": 0x00");
-    return cstring_to_text(str.c_str());
+    return MeosOwned<text>(cstring_to_text(str.c_str()));
 }
 // A geography from a DuckDB GEOMETRY, read as geodetic in the default SRID as MobilityDB
-// reads a geography literal; caller frees.
-inline GSERIALIZED *GeogFromGeometry(string_t blob) {
-    GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
-    GSERIALIZED *geog = geom_to_geog(gs);
-    meos_free(gs);
-    return geog;
+// reads a geography literal.
+inline MeosOwned<GSERIALIZED> GeogFromGeometry(string_t blob) {
+    auto gs = GeometryToGSerialized(blob, 0);
+    return MeosOwned<GSERIALIZED>(geom_to_geog(gs));
 }
-// text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
-// element is a NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.
-inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
+// An array of text * from a DuckDB LIST(VARCHAR), owning each element. A NULL element is a
+// NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.
+inline MeosOwnedArray<text> ListToTextArr(Vector &child, list_entry_t le) {
     auto data = FlatVector::GetData<string_t>(child);
     auto &valid = FlatVector::Validity(child);
-    int n = (int) le.length;
-    text **arr = (text **) malloc(sizeof(text *) * (n > 0 ? n : 1));
+    MeosOwnedArray<text> arr;
+    arr.reserve(le.length + 1);
     for (idx_t i = 0; i < le.length; i++)
-        arr[i] = valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i]) : nullptr;
-    *count = n;
+        arr.push_back(valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i])
+                                                      : MeosOwned<text>());
     return arr;
-}
-inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) meos_free(arr[i]);
-    free(arr);
 }
 // A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,
 // passed as the `const text *` a MEOS function reads, released at the end of the call's
 // full expression, as MeosIntervalLiteral passes an interval one.
 struct MeosTextLiteral {
-    text *p;
+    MeosOwned<text> p;
     explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}
-    ~MeosTextLiteral() { meos_free(p); }
-    MeosTextLiteral(const MeosTextLiteral &) = delete;
-    MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
 };
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
@@ -366,7 +352,7 @@ inline string_t TakeCString(Vector &result, SizedString s) {
 // A type support writer of MEOS called at the arity the shapes call it, the size it
 // states read into the SizedString (#SIZED_CALL of the generator).
 template <typename... P, typename... A>
-inline SizedString SizedCall(char *(*f)(P...), A... a) {
+inline SizedString SizedCall(char *(*f)(P...), const A &... a) {
     size_t size = 0;
     char *s = f(a..., &size);
     return SizedString(s, size);
@@ -1238,7 +1224,7 @@ inline TSequenceSet * trgeometry_as_tsequenceset_interp(const Temporal * p0) {
 
 struct AggOps_0 {
     struct Row {
-        Cbuffer *a0;
+        CopyOwned<Cbuffer> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1253,10 +1239,6 @@ struct AggOps_0 {
     }
     static void *Transition(void *s, Row &row) {
         return cbuffer_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -1277,7 +1259,7 @@ struct AggOps_0 {
 
 struct AggOps_1 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1292,10 +1274,6 @@ struct AggOps_1 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -1316,7 +1294,7 @@ struct AggOps_1 {
 
 struct AggOps_2 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1331,10 +1309,6 @@ struct AggOps_2 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -1355,7 +1329,7 @@ struct AggOps_2 {
 
 struct AggOps_3 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1370,10 +1344,6 @@ struct AggOps_3 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -1398,7 +1368,7 @@ struct AggOps_3 {
 
 struct AggOps_4 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -1419,10 +1389,6 @@ struct AggOps_4 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -1447,7 +1413,7 @@ struct AggOps_4 {
 
 struct AggOps_5 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1462,10 +1428,6 @@ struct AggOps_5 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -1490,7 +1452,7 @@ struct AggOps_5 {
 
 struct AggOps_6 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -1504,11 +1466,7 @@ struct AggOps_6 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -1529,7 +1487,7 @@ struct AggOps_6 {
 
 struct AggOps_7 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -1548,11 +1506,7 @@ struct AggOps_7 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -1573,7 +1527,7 @@ struct AggOps_7 {
 
 struct AggOps_8 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -1602,11 +1556,7 @@ struct AggOps_8 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -1627,7 +1577,7 @@ struct AggOps_8 {
 
 struct AggOps_9 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -1641,11 +1591,7 @@ struct AggOps_9 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -1666,7 +1612,7 @@ struct AggOps_9 {
 
 struct AggOps_10 {
     struct Row {
-        GSERIALIZED *a0;
+        MeosOwned<GSERIALIZED> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1681,10 +1627,6 @@ struct AggOps_10 {
     }
     static void *Transition(void *s, Row &row) {
         return geo_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        meos_free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -1705,7 +1647,7 @@ struct AggOps_10 {
 
 struct AggOps_11 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1720,10 +1662,6 @@ struct AggOps_11 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -1744,7 +1682,7 @@ struct AggOps_11 {
 
 struct AggOps_12 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1759,10 +1697,6 @@ struct AggOps_12 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -1783,7 +1717,7 @@ struct AggOps_12 {
 
 struct AggOps_13 {
     struct Row {
-        STBox *a0;
+        CopyOwned<STBox> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1798,10 +1732,6 @@ struct AggOps_13 {
     }
     static void *Transition(void *s, Row &row) {
         return stbox_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -1822,7 +1752,7 @@ struct AggOps_13 {
 
 struct AggOps_14 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1837,10 +1767,6 @@ struct AggOps_14 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -1861,7 +1787,7 @@ struct AggOps_14 {
 
 struct AggOps_15 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1876,10 +1802,6 @@ struct AggOps_15 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -1900,7 +1822,7 @@ struct AggOps_15 {
 
 struct AggOps_16 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1915,10 +1837,6 @@ struct AggOps_16 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -1943,7 +1861,7 @@ struct AggOps_16 {
 
 struct AggOps_17 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -1958,10 +1876,6 @@ struct AggOps_17 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -1986,7 +1900,7 @@ struct AggOps_17 {
 
 struct AggOps_18 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -2007,10 +1921,6 @@ struct AggOps_18 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2035,7 +1945,7 @@ struct AggOps_18 {
 
 struct AggOps_19 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -2056,10 +1966,6 @@ struct AggOps_19 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2084,7 +1990,7 @@ struct AggOps_19 {
 
 struct AggOps_20 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2099,10 +2005,6 @@ struct AggOps_20 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2127,7 +2029,7 @@ struct AggOps_20 {
 
 struct AggOps_21 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2142,10 +2044,6 @@ struct AggOps_21 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2170,7 +2068,7 @@ struct AggOps_21 {
 
 struct AggOps_22 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -2184,11 +2082,7 @@ struct AggOps_22 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2209,7 +2103,7 @@ struct AggOps_22 {
 
 struct AggOps_23 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -2228,11 +2122,7 @@ struct AggOps_23 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2253,7 +2143,7 @@ struct AggOps_23 {
 
 struct AggOps_24 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -2282,11 +2172,7 @@ struct AggOps_24 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2307,7 +2193,7 @@ struct AggOps_24 {
 
 struct AggOps_25 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -2321,11 +2207,7 @@ struct AggOps_25 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2346,7 +2228,7 @@ struct AggOps_25 {
 
 struct AggOps_26 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -2365,11 +2247,7 @@ struct AggOps_26 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2390,7 +2268,7 @@ struct AggOps_26 {
 
 struct AggOps_27 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -2419,11 +2297,7 @@ struct AggOps_27 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2444,7 +2318,7 @@ struct AggOps_27 {
 
 struct AggOps_28 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -2458,11 +2332,7 @@ struct AggOps_28 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2483,7 +2353,7 @@ struct AggOps_28 {
 
 struct AggOps_29 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -2497,11 +2367,7 @@ struct AggOps_29 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2522,7 +2388,7 @@ struct AggOps_29 {
 
 struct AggOps_30 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2537,10 +2403,6 @@ struct AggOps_30 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -2561,7 +2423,7 @@ struct AggOps_30 {
 
 struct AggOps_31 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2576,10 +2438,6 @@ struct AggOps_31 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -2600,7 +2458,7 @@ struct AggOps_31 {
 
 struct AggOps_32 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2615,10 +2473,6 @@ struct AggOps_32 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2643,7 +2497,7 @@ struct AggOps_32 {
 
 struct AggOps_33 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2658,10 +2512,6 @@ struct AggOps_33 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2686,7 +2536,7 @@ struct AggOps_33 {
 
 struct AggOps_34 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -2707,10 +2557,6 @@ struct AggOps_34 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2735,7 +2581,7 @@ struct AggOps_34 {
 
 struct AggOps_35 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -2756,10 +2602,6 @@ struct AggOps_35 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2784,7 +2626,7 @@ struct AggOps_35 {
 
 struct AggOps_36 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2799,10 +2641,6 @@ struct AggOps_36 {
     }
     static void *Transition(void *s, Row &row) {
         return tpoint_tcentroid_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2827,7 +2665,7 @@ struct AggOps_36 {
 
 struct AggOps_37 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2842,10 +2680,6 @@ struct AggOps_37 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2870,7 +2704,7 @@ struct AggOps_37 {
 
 struct AggOps_38 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -2885,10 +2719,6 @@ struct AggOps_38 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -2913,7 +2743,7 @@ struct AggOps_38 {
 
 struct AggOps_39 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -2927,11 +2757,7 @@ struct AggOps_39 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2952,7 +2778,7 @@ struct AggOps_39 {
 
 struct AggOps_40 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -2971,11 +2797,7 @@ struct AggOps_40 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2996,7 +2818,7 @@ struct AggOps_40 {
 
 struct AggOps_41 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -3025,11 +2847,7 @@ struct AggOps_41 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3050,7 +2868,7 @@ struct AggOps_41 {
 
 struct AggOps_42 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -3064,11 +2882,7 @@ struct AggOps_42 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3089,7 +2903,7 @@ struct AggOps_42 {
 
 struct AggOps_43 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -3108,11 +2922,7 @@ struct AggOps_43 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3133,7 +2943,7 @@ struct AggOps_43 {
 
 struct AggOps_44 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -3162,11 +2972,7 @@ struct AggOps_44 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3187,7 +2993,7 @@ struct AggOps_44 {
 
 struct AggOps_45 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -3201,11 +3007,7 @@ struct AggOps_45 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3226,7 +3028,7 @@ struct AggOps_45 {
 
 struct AggOps_46 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -3240,11 +3042,7 @@ struct AggOps_46 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3265,7 +3063,7 @@ struct AggOps_46 {
 
 struct AggOps_47 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         double a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -3284,11 +3082,7 @@ struct AggOps_47 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0, row.a1);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0.get(), row.a1);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3309,7 +3103,7 @@ struct AggOps_47 {
 
 struct AggOps_48 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         double a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -3328,11 +3122,7 @@ struct AggOps_48 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0, row.a1);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0.get(), row.a1);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3369,9 +3159,6 @@ struct AggOps_49 {
     static void *Transition(void *s, Row &row) {
         return h3index_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -3391,7 +3178,7 @@ struct AggOps_49 {
 
 struct AggOps_50 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3406,10 +3193,6 @@ struct AggOps_50 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -3430,7 +3213,7 @@ struct AggOps_50 {
 
 struct AggOps_51 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3445,10 +3228,6 @@ struct AggOps_51 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -3469,7 +3248,7 @@ struct AggOps_51 {
 
 struct AggOps_52 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3484,10 +3263,6 @@ struct AggOps_52 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -3512,7 +3287,7 @@ struct AggOps_52 {
 
 struct AggOps_53 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -3533,10 +3308,6 @@ struct AggOps_53 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -3561,7 +3332,7 @@ struct AggOps_53 {
 
 struct AggOps_54 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3576,10 +3347,6 @@ struct AggOps_54 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -3604,7 +3371,7 @@ struct AggOps_54 {
 
 struct AggOps_55 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -3618,11 +3385,7 @@ struct AggOps_55 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3643,7 +3406,7 @@ struct AggOps_55 {
 
 struct AggOps_56 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -3662,11 +3425,7 @@ struct AggOps_56 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3687,7 +3446,7 @@ struct AggOps_56 {
 
 struct AggOps_57 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -3711,11 +3470,7 @@ struct AggOps_57 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3736,7 +3491,7 @@ struct AggOps_57 {
 
 struct AggOps_58 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -3750,11 +3505,7 @@ struct AggOps_58 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -3775,7 +3526,7 @@ struct AggOps_58 {
 
 struct AggOps_59 {
     struct Row {
-        Jsonb *a0;
+        CopyOwned<Jsonb> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3790,10 +3541,6 @@ struct AggOps_59 {
     }
     static void *Transition(void *s, Row &row) {
         return jsonb_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -3814,7 +3561,7 @@ struct AggOps_59 {
 
 struct AggOps_60 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3829,10 +3576,6 @@ struct AggOps_60 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -3853,7 +3596,7 @@ struct AggOps_60 {
 
 struct AggOps_61 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3868,10 +3611,6 @@ struct AggOps_61 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -3892,7 +3631,7 @@ struct AggOps_61 {
 
 struct AggOps_62 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3907,10 +3646,6 @@ struct AggOps_62 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -3935,7 +3670,7 @@ struct AggOps_62 {
 
 struct AggOps_63 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -3956,10 +3691,6 @@ struct AggOps_63 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -3984,7 +3715,7 @@ struct AggOps_63 {
 
 struct AggOps_64 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -3999,10 +3730,6 @@ struct AggOps_64 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4027,7 +3754,7 @@ struct AggOps_64 {
 
 struct AggOps_65 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -4041,11 +3768,7 @@ struct AggOps_65 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4066,7 +3789,7 @@ struct AggOps_65 {
 
 struct AggOps_66 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -4085,11 +3808,7 @@ struct AggOps_66 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4110,7 +3829,7 @@ struct AggOps_66 {
 
 struct AggOps_67 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -4134,11 +3853,7 @@ struct AggOps_67 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4159,7 +3874,7 @@ struct AggOps_67 {
 
 struct AggOps_68 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -4173,11 +3888,7 @@ struct AggOps_68 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4198,7 +3909,7 @@ struct AggOps_68 {
 
 struct AggOps_69 {
     struct Row {
-        Npoint *a0;
+        CopyOwned<Npoint> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4213,10 +3924,6 @@ struct AggOps_69 {
     }
     static void *Transition(void *s, Row &row) {
         return npoint_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4237,7 +3944,7 @@ struct AggOps_69 {
 
 struct AggOps_70 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4252,10 +3959,6 @@ struct AggOps_70 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4276,7 +3979,7 @@ struct AggOps_70 {
 
 struct AggOps_71 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4291,10 +3994,6 @@ struct AggOps_71 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -4315,7 +4014,7 @@ struct AggOps_71 {
 
 struct AggOps_72 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4330,10 +4029,6 @@ struct AggOps_72 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4358,7 +4053,7 @@ struct AggOps_72 {
 
 struct AggOps_73 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -4379,10 +4074,6 @@ struct AggOps_73 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4407,7 +4098,7 @@ struct AggOps_73 {
 
 struct AggOps_74 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4422,10 +4113,6 @@ struct AggOps_74 {
     }
     static void *Transition(void *s, Row &row) {
         return tnpoint_tcentroid_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4450,7 +4137,7 @@ struct AggOps_74 {
 
 struct AggOps_75 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4465,10 +4152,6 @@ struct AggOps_75 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4493,7 +4176,7 @@ struct AggOps_75 {
 
 struct AggOps_76 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -4507,11 +4190,7 @@ struct AggOps_76 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4532,7 +4211,7 @@ struct AggOps_76 {
 
 struct AggOps_77 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -4551,11 +4230,7 @@ struct AggOps_77 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4576,7 +4251,7 @@ struct AggOps_77 {
 
 struct AggOps_78 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -4605,11 +4280,7 @@ struct AggOps_78 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4630,7 +4301,7 @@ struct AggOps_78 {
 
 struct AggOps_79 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -4644,11 +4315,7 @@ struct AggOps_79 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -4669,7 +4336,7 @@ struct AggOps_79 {
 
 struct AggOps_80 {
     struct Row {
-        Pcpoint *a0;
+        CopyOwned<Pcpoint> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4684,10 +4351,6 @@ struct AggOps_80 {
     }
     static void *Transition(void *s, Row &row) {
         return pcpoint_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4708,7 +4371,7 @@ struct AggOps_80 {
 
 struct AggOps_81 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4723,10 +4386,6 @@ struct AggOps_81 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4747,7 +4406,7 @@ struct AggOps_81 {
 
 struct AggOps_82 {
     struct Row {
-        Pcpatch *a0;
+        CopyOwned<Pcpatch> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4762,10 +4421,6 @@ struct AggOps_82 {
     }
     static void *Transition(void *s, Row &row) {
         return pcpatch_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4786,7 +4441,7 @@ struct AggOps_82 {
 
 struct AggOps_83 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4801,10 +4456,6 @@ struct AggOps_83 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -4825,7 +4476,7 @@ struct AggOps_83 {
 
 struct AggOps_84 {
     struct Row {
-        TPCBox *a0;
+        CopyOwned<TPCBox> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4840,10 +4491,6 @@ struct AggOps_84 {
     }
     static void *Transition(void *s, Row &row) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
@@ -4864,7 +4511,7 @@ struct AggOps_84 {
 
 struct AggOps_85 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4879,10 +4526,6 @@ struct AggOps_85 {
     }
     static void *Transition(void *s, Row &row) {
         return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
@@ -4903,7 +4546,7 @@ struct AggOps_85 {
 
 struct AggOps_86 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4918,10 +4561,6 @@ struct AggOps_86 {
     }
     static void *Transition(void *s, Row &row) {
         return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
@@ -4942,7 +4581,7 @@ struct AggOps_86 {
 
 struct AggOps_87 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4957,10 +4596,6 @@ struct AggOps_87 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -4985,7 +4620,7 @@ struct AggOps_87 {
 
 struct AggOps_88 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5000,10 +4635,6 @@ struct AggOps_88 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5028,7 +4659,7 @@ struct AggOps_88 {
 
 struct AggOps_89 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5043,10 +4674,6 @@ struct AggOps_89 {
     }
     static void *Transition(void *s, Row &row) {
         return tpcpatch_tnum_points_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5071,7 +4698,7 @@ struct AggOps_89 {
 
 struct AggOps_90 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5086,10 +4713,6 @@ struct AggOps_90 {
     }
     static void *Transition(void *s, Row &row) {
         return tpcpatch_tdensity_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5114,7 +4737,7 @@ struct AggOps_90 {
 
 struct AggOps_91 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -5135,10 +4758,6 @@ struct AggOps_91 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5163,7 +4782,7 @@ struct AggOps_91 {
 
 struct AggOps_92 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -5184,10 +4803,6 @@ struct AggOps_92 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5212,7 +4827,7 @@ struct AggOps_92 {
 
 struct AggOps_93 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5227,10 +4842,6 @@ struct AggOps_93 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5255,7 +4866,7 @@ struct AggOps_93 {
 
 struct AggOps_94 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5270,10 +4881,6 @@ struct AggOps_94 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5298,7 +4905,7 @@ struct AggOps_94 {
 
 struct AggOps_95 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -5312,11 +4919,7 @@ struct AggOps_95 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5337,7 +4940,7 @@ struct AggOps_95 {
 
 struct AggOps_96 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -5356,11 +4959,7 @@ struct AggOps_96 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5381,7 +4980,7 @@ struct AggOps_96 {
 
 struct AggOps_97 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -5405,11 +5004,7 @@ struct AggOps_97 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5430,7 +5025,7 @@ struct AggOps_97 {
 
 struct AggOps_98 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -5444,11 +5039,7 @@ struct AggOps_98 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5469,7 +5060,7 @@ struct AggOps_98 {
 
 struct AggOps_99 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -5488,11 +5079,7 @@ struct AggOps_99 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5513,7 +5100,7 @@ struct AggOps_99 {
 
 struct AggOps_100 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -5537,11 +5124,7 @@ struct AggOps_100 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5562,7 +5145,7 @@ struct AggOps_100 {
 
 struct AggOps_101 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -5576,11 +5159,7 @@ struct AggOps_101 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5601,7 +5180,7 @@ struct AggOps_101 {
 
 struct AggOps_102 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -5615,11 +5194,7 @@ struct AggOps_102 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5640,7 +5215,7 @@ struct AggOps_102 {
 
 struct AggOps_103 {
     struct Row {
-        Pose *a0;
+        CopyOwned<Pose> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5655,10 +5230,6 @@ struct AggOps_103 {
     }
     static void *Transition(void *s, Row &row) {
         return pose_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -5679,7 +5250,7 @@ struct AggOps_103 {
 
 struct AggOps_104 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5694,10 +5265,6 @@ struct AggOps_104 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -5718,7 +5285,7 @@ struct AggOps_104 {
 
 struct AggOps_105 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5733,10 +5300,6 @@ struct AggOps_105 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5761,7 +5324,7 @@ struct AggOps_105 {
 
 struct AggOps_106 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5776,10 +5339,6 @@ struct AggOps_106 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -5800,7 +5359,7 @@ struct AggOps_106 {
 
 struct AggOps_107 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -5821,10 +5380,6 @@ struct AggOps_107 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5849,7 +5404,7 @@ struct AggOps_107 {
 
 struct AggOps_108 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -5864,10 +5419,6 @@ struct AggOps_108 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -5892,7 +5443,7 @@ struct AggOps_108 {
 
 struct AggOps_109 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -5906,11 +5457,7 @@ struct AggOps_109 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5931,7 +5478,7 @@ struct AggOps_109 {
 
 struct AggOps_110 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -5950,11 +5497,7 @@ struct AggOps_110 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -5975,7 +5518,7 @@ struct AggOps_110 {
 
 struct AggOps_111 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -6004,11 +5547,7 @@ struct AggOps_111 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6029,7 +5568,7 @@ struct AggOps_111 {
 
 struct AggOps_112 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -6043,11 +5582,7 @@ struct AggOps_112 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6068,7 +5603,7 @@ struct AggOps_112 {
 
 struct AggOps_113 {
     struct Row {
-        PoseChain *a0;
+        CopyOwned<PoseChain> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6083,10 +5618,6 @@ struct AggOps_113 {
     }
     static void *Transition(void *s, Row &row) {
         return posechain_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -6107,7 +5638,7 @@ struct AggOps_113 {
 
 struct AggOps_114 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6122,10 +5653,6 @@ struct AggOps_114 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -6146,7 +5673,7 @@ struct AggOps_114 {
 
 struct AggOps_115 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6161,10 +5688,6 @@ struct AggOps_115 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6189,7 +5712,7 @@ struct AggOps_115 {
 
 struct AggOps_116 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6204,10 +5727,6 @@ struct AggOps_116 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -6228,7 +5747,7 @@ struct AggOps_116 {
 
 struct AggOps_117 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -6249,10 +5768,6 @@ struct AggOps_117 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6277,7 +5792,7 @@ struct AggOps_117 {
 
 struct AggOps_118 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6292,10 +5807,6 @@ struct AggOps_118 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6320,7 +5831,7 @@ struct AggOps_118 {
 
 struct AggOps_119 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -6334,11 +5845,7 @@ struct AggOps_119 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6359,7 +5866,7 @@ struct AggOps_119 {
 
 struct AggOps_120 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -6378,11 +5885,7 @@ struct AggOps_120 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6403,7 +5906,7 @@ struct AggOps_120 {
 
 struct AggOps_121 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -6427,11 +5930,7 @@ struct AggOps_121 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6452,7 +5951,7 @@ struct AggOps_121 {
 
 struct AggOps_122 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -6481,11 +5980,7 @@ struct AggOps_122 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6506,7 +6001,7 @@ struct AggOps_122 {
 
 struct AggOps_123 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -6520,11 +6015,7 @@ struct AggOps_123 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6561,9 +6052,6 @@ struct AggOps_124 {
     static void *Transition(void *s, Row &row) {
         return quadbin_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -6583,7 +6071,7 @@ struct AggOps_124 {
 
 struct AggOps_125 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6598,10 +6086,6 @@ struct AggOps_125 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -6622,7 +6106,7 @@ struct AggOps_125 {
 
 struct AggOps_126 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6637,10 +6121,6 @@ struct AggOps_126 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -6661,7 +6141,7 @@ struct AggOps_126 {
 
 struct AggOps_127 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6676,10 +6156,6 @@ struct AggOps_127 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6704,7 +6180,7 @@ struct AggOps_127 {
 
 struct AggOps_128 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -6725,10 +6201,6 @@ struct AggOps_128 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6753,7 +6225,7 @@ struct AggOps_128 {
 
 struct AggOps_129 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6768,10 +6240,6 @@ struct AggOps_129 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -6796,7 +6264,7 @@ struct AggOps_129 {
 
 struct AggOps_130 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -6810,11 +6278,7 @@ struct AggOps_130 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6835,7 +6299,7 @@ struct AggOps_130 {
 
 struct AggOps_131 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -6854,11 +6318,7 @@ struct AggOps_131 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6879,7 +6339,7 @@ struct AggOps_131 {
 
 struct AggOps_132 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -6903,11 +6363,7 @@ struct AggOps_132 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6928,7 +6384,7 @@ struct AggOps_132 {
 
 struct AggOps_133 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -6942,11 +6398,7 @@ struct AggOps_133 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -6967,7 +6419,7 @@ struct AggOps_133 {
 
 struct AggOps_134 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6982,10 +6434,6 @@ struct AggOps_134 {
     }
     static void *Transition(void *s, Row &row) {
         return raster_same_alignment_transfn(static_cast<RasterAlignState *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_same_alignment_combinefn(static_cast<RasterAlignState *>(a), static_cast<RasterAlignState *>(b));
@@ -7006,7 +6454,7 @@ struct AggOps_134 {
 
 struct AggOps_135 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7021,10 +6469,6 @@ struct AggOps_135 {
     }
     static void *Transition(void *s, Row &row) {
         return raster_union_transfn(static_cast<RasterUnionState *>(s), row.a0, 0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
@@ -7045,7 +6489,7 @@ struct AggOps_135 {
 
 struct AggOps_136 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
         int32_t a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -7066,10 +6510,6 @@ struct AggOps_136 {
     static void *Transition(void *s, Row &row) {
         return raster_union_transfn(static_cast<RasterUnionState *>(s), row.a0, row.a1, nullptr);
     }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
     }
@@ -7089,8 +6529,8 @@ struct AggOps_136 {
 
 struct AggOps_137 {
     struct Row {
-        Raster *a0;
-        char *a1;
+        CopyOwned<Raster> a0;
+        CopyOwned<char> a1;
     };
     static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = false;
@@ -7103,16 +6543,11 @@ struct AggOps_137 {
         idx_t j1 = fmt[1].sel->get_index(i);
         bool n1 = !fmt[1].validity.RowIsValid(j1);
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToRaster(v); }
-        if (n1) { row.a1 = nullptr; } else { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = strdup(v.GetString().c_str()); }
+        if (n1) { row.a1 = nullptr; } else { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1.reset(strdup(v.GetString().c_str())); }
         return true;
     }
     static void *Transition(void *s, Row &row) {
         return raster_union_transfn(static_cast<RasterUnionState *>(s), row.a0, 0, row.a1);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        free(row.a1);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
@@ -7133,9 +6568,9 @@ struct AggOps_137 {
 
 struct AggOps_138 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
         int32_t a1;
-        char *a2;
+        CopyOwned<char> a2;
     };
     static constexpr idx_t ARITY = 3;
     static constexpr bool GATHERS = false;
@@ -7152,16 +6587,11 @@ struct AggOps_138 {
         bool n2 = !fmt[2].validity.RowIsValid(j2);
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToRaster(v); }
         { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
-        if (n2) { row.a2 = nullptr; } else { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[2])[j2]; row.a2 = strdup(v.GetString().c_str()); }
+        if (n2) { row.a2 = nullptr; } else { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[2])[j2]; row.a2.reset(strdup(v.GetString().c_str())); }
         return true;
     }
     static void *Transition(void *s, Row &row) {
         return raster_union_transfn(static_cast<RasterUnionState *>(s), row.a0, row.a1, row.a2);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        free(row.a2);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_union_combinefn(static_cast<RasterUnionState *>(a), static_cast<RasterUnionState *>(b));
@@ -7182,7 +6612,7 @@ struct AggOps_138 {
 
 struct AggOps_139 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
         int32_t a1;
         bool a2;
     };
@@ -7207,10 +6637,6 @@ struct AggOps_139 {
     }
     static void *Transition(void *s, Row &row) {
         return raster_summary_stats_transfn(static_cast<RasterStatsState *>(s), row.a0, row.a1, row.a2);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_summary_stats_combinefn(static_cast<RasterStatsState *>(a), static_cast<RasterStatsState *>(b));
@@ -7250,7 +6676,7 @@ struct AggOps_139 {
 
 struct AggOps_140 {
     struct Row {
-        Raster *a0;
+        CopyOwned<Raster> a0;
         bool a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -7270,10 +6696,6 @@ struct AggOps_140 {
     }
     static void *Transition(void *s, Row &row) {
         return raster_summary_stats_transfn(static_cast<RasterStatsState *>(s), row.a0, 1, row.a1);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return raster_summary_stats_combinefn(static_cast<RasterStatsState *>(a), static_cast<RasterStatsState *>(b));
@@ -7313,7 +6735,7 @@ struct AggOps_140 {
 
 struct AggOps_141 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7328,10 +6750,6 @@ struct AggOps_141 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7356,7 +6774,7 @@ struct AggOps_141 {
 
 struct AggOps_142 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -7377,10 +6795,6 @@ struct AggOps_142 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7405,7 +6819,7 @@ struct AggOps_142 {
 
 struct AggOps_143 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7420,10 +6834,6 @@ struct AggOps_143 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7448,7 +6858,7 @@ struct AggOps_143 {
 
 struct AggOps_144 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -7462,11 +6872,7 @@ struct AggOps_144 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7487,7 +6893,7 @@ struct AggOps_144 {
 
 struct AggOps_145 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -7506,11 +6912,7 @@ struct AggOps_145 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7531,7 +6933,7 @@ struct AggOps_145 {
 
 struct AggOps_146 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -7560,11 +6962,7 @@ struct AggOps_146 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7585,7 +6983,7 @@ struct AggOps_146 {
 
 struct AggOps_147 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -7599,11 +6997,7 @@ struct AggOps_147 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7624,7 +7018,7 @@ struct AggOps_147 {
 
 struct AggOps_148 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7639,10 +7033,6 @@ struct AggOps_148 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -7679,9 +7069,6 @@ struct AggOps_149 {
     static void *Transition(void *s, Row &row) {
         return s2cell_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -7701,7 +7088,7 @@ struct AggOps_149 {
 
 struct AggOps_150 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7716,10 +7103,6 @@ struct AggOps_150 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -7740,7 +7123,7 @@ struct AggOps_150 {
 
 struct AggOps_151 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7755,10 +7138,6 @@ struct AggOps_151 {
     }
     static void *Transition(void *s, Row &row) {
         return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
@@ -7779,7 +7158,7 @@ struct AggOps_151 {
 
 struct AggOps_152 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7794,10 +7173,6 @@ struct AggOps_152 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7822,7 +7197,7 @@ struct AggOps_152 {
 
 struct AggOps_153 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -7843,10 +7218,6 @@ struct AggOps_153 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7871,7 +7242,7 @@ struct AggOps_153 {
 
 struct AggOps_154 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -7886,10 +7257,6 @@ struct AggOps_154 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -7914,7 +7281,7 @@ struct AggOps_154 {
 
 struct AggOps_155 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -7928,11 +7295,7 @@ struct AggOps_155 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7953,7 +7316,7 @@ struct AggOps_155 {
 
 struct AggOps_156 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -7972,11 +7335,7 @@ struct AggOps_156 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -7997,7 +7356,7 @@ struct AggOps_156 {
 
 struct AggOps_157 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -8021,11 +7380,7 @@ struct AggOps_157 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -8046,7 +7401,7 @@ struct AggOps_157 {
 
 struct AggOps_158 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -8060,11 +7415,7 @@ struct AggOps_158 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -8101,9 +7452,6 @@ struct AggOps_159 {
     static void *Transition(void *s, Row &row) {
         return int_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -8138,9 +7486,6 @@ struct AggOps_160 {
     }
     static void *Transition(void *s, Row &row) {
         return bigint_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8177,9 +7522,6 @@ struct AggOps_161 {
     static void *Transition(void *s, Row &row) {
         return float_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -8199,7 +7541,7 @@ struct AggOps_161 {
 
 struct AggOps_162 {
     struct Row {
-        text *a0;
+        MeosOwned<text> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8214,10 +7556,6 @@ struct AggOps_162 {
     }
     static void *Transition(void *s, Row &row) {
         return text_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        meos_free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8254,9 +7592,6 @@ struct AggOps_163 {
     static void *Transition(void *s, Row &row) {
         return date_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -8292,9 +7627,6 @@ struct AggOps_164 {
     static void *Transition(void *s, Row &row) {
         return timestamptz_union_transfn(static_cast<Set *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
     }
@@ -8314,7 +7646,7 @@ struct AggOps_164 {
 
 struct AggOps_165 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8329,10 +7661,6 @@ struct AggOps_165 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8353,7 +7681,7 @@ struct AggOps_165 {
 
 struct AggOps_166 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8368,10 +7696,6 @@ struct AggOps_166 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8392,7 +7716,7 @@ struct AggOps_166 {
 
 struct AggOps_167 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8407,10 +7731,6 @@ struct AggOps_167 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8431,7 +7751,7 @@ struct AggOps_167 {
 
 struct AggOps_168 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8446,10 +7766,6 @@ struct AggOps_168 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8470,7 +7786,7 @@ struct AggOps_168 {
 
 struct AggOps_169 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8485,10 +7801,6 @@ struct AggOps_169 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8509,7 +7821,7 @@ struct AggOps_169 {
 
 struct AggOps_170 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8524,10 +7836,6 @@ struct AggOps_170 {
     }
     static void *Transition(void *s, Row &row) {
         return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
@@ -8548,7 +7856,7 @@ struct AggOps_170 {
 
 struct AggOps_171 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8563,10 +7871,6 @@ struct AggOps_171 {
     }
     static void *Transition(void *s, Row &row) {
         return span_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8587,7 +7891,7 @@ struct AggOps_171 {
 
 struct AggOps_172 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8602,10 +7906,6 @@ struct AggOps_172 {
     }
     static void *Transition(void *s, Row &row) {
         return span_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8626,7 +7926,7 @@ struct AggOps_172 {
 
 struct AggOps_173 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8641,10 +7941,6 @@ struct AggOps_173 {
     }
     static void *Transition(void *s, Row &row) {
         return span_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8665,7 +7961,7 @@ struct AggOps_173 {
 
 struct AggOps_174 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8680,10 +7976,6 @@ struct AggOps_174 {
     }
     static void *Transition(void *s, Row &row) {
         return span_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8704,7 +7996,7 @@ struct AggOps_174 {
 
 struct AggOps_175 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8719,10 +8011,6 @@ struct AggOps_175 {
     }
     static void *Transition(void *s, Row &row) {
         return span_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8759,9 +8047,6 @@ struct AggOps_176 {
     static void *Transition(void *s, Row &row) {
         return int_extent_transfn(static_cast<Span *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
@@ -8796,9 +8081,6 @@ struct AggOps_177 {
     }
     static void *Transition(void *s, Row &row) {
         return bigint_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8835,9 +8117,6 @@ struct AggOps_178 {
     static void *Transition(void *s, Row &row) {
         return float_extent_transfn(static_cast<Span *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
@@ -8872,9 +8151,6 @@ struct AggOps_179 {
     }
     static void *Transition(void *s, Row &row) {
         return date_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8911,9 +8187,6 @@ struct AggOps_180 {
     static void *Transition(void *s, Row &row) {
         return timestamptz_extent_transfn(static_cast<Span *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
     }
@@ -8933,7 +8206,7 @@ struct AggOps_180 {
 
 struct AggOps_181 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8948,10 +8221,6 @@ struct AggOps_181 {
     }
     static void *Transition(void *s, Row &row) {
         return set_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -8972,7 +8241,7 @@ struct AggOps_181 {
 
 struct AggOps_182 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -8987,10 +8256,6 @@ struct AggOps_182 {
     }
     static void *Transition(void *s, Row &row) {
         return set_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9011,7 +8276,7 @@ struct AggOps_182 {
 
 struct AggOps_183 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9026,10 +8291,6 @@ struct AggOps_183 {
     }
     static void *Transition(void *s, Row &row) {
         return set_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9050,7 +8311,7 @@ struct AggOps_183 {
 
 struct AggOps_184 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9065,10 +8326,6 @@ struct AggOps_184 {
     }
     static void *Transition(void *s, Row &row) {
         return set_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9089,7 +8346,7 @@ struct AggOps_184 {
 
 struct AggOps_185 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9104,10 +8361,6 @@ struct AggOps_185 {
     }
     static void *Transition(void *s, Row &row) {
         return set_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9128,7 +8381,7 @@ struct AggOps_185 {
 
 struct AggOps_186 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9143,10 +8396,6 @@ struct AggOps_186 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9167,7 +8416,7 @@ struct AggOps_186 {
 
 struct AggOps_187 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9182,10 +8431,6 @@ struct AggOps_187 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9206,7 +8451,7 @@ struct AggOps_187 {
 
 struct AggOps_188 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9221,10 +8466,6 @@ struct AggOps_188 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9245,7 +8486,7 @@ struct AggOps_188 {
 
 struct AggOps_189 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9260,10 +8501,6 @@ struct AggOps_189 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9284,7 +8521,7 @@ struct AggOps_189 {
 
 struct AggOps_190 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9299,10 +8536,6 @@ struct AggOps_190 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9323,7 +8556,7 @@ struct AggOps_190 {
 
 struct AggOps_191 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9338,10 +8571,6 @@ struct AggOps_191 {
     }
     static void *Transition(void *s, Row &row) {
         return span_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9362,7 +8591,7 @@ struct AggOps_191 {
 
 struct AggOps_192 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9377,10 +8606,6 @@ struct AggOps_192 {
     }
     static void *Transition(void *s, Row &row) {
         return span_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9401,7 +8626,7 @@ struct AggOps_192 {
 
 struct AggOps_193 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9416,10 +8641,6 @@ struct AggOps_193 {
     }
     static void *Transition(void *s, Row &row) {
         return span_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9440,7 +8661,7 @@ struct AggOps_193 {
 
 struct AggOps_194 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9455,10 +8676,6 @@ struct AggOps_194 {
     }
     static void *Transition(void *s, Row &row) {
         return span_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9479,7 +8696,7 @@ struct AggOps_194 {
 
 struct AggOps_195 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9494,10 +8711,6 @@ struct AggOps_195 {
     }
     static void *Transition(void *s, Row &row) {
         return span_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9518,7 +8731,7 @@ struct AggOps_195 {
 
 struct AggOps_196 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9533,10 +8746,6 @@ struct AggOps_196 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9557,7 +8766,7 @@ struct AggOps_196 {
 
 struct AggOps_197 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9572,10 +8781,6 @@ struct AggOps_197 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9596,7 +8801,7 @@ struct AggOps_197 {
 
 struct AggOps_198 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9611,10 +8816,6 @@ struct AggOps_198 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9635,7 +8836,7 @@ struct AggOps_198 {
 
 struct AggOps_199 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9650,10 +8851,6 @@ struct AggOps_199 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9674,7 +8871,7 @@ struct AggOps_199 {
 
 struct AggOps_200 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9689,10 +8886,6 @@ struct AggOps_200 {
     }
     static void *Transition(void *s, Row &row) {
         return spanset_union_transfn(static_cast<SpanSet *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return spanset_union_combinefn(static_cast<SpanSet *>(a), static_cast<SpanSet *>(b));
@@ -9713,7 +8906,7 @@ struct AggOps_200 {
 
 struct AggOps_201 {
     struct Row {
-        TBox *a0;
+        CopyOwned<TBox> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9728,10 +8921,6 @@ struct AggOps_201 {
     }
     static void *Transition(void *s, Row &row) {
         return tbox_extent_transfn(static_cast<TBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
@@ -9752,7 +8941,7 @@ struct AggOps_201 {
 
 struct AggOps_202 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9767,10 +8956,6 @@ struct AggOps_202 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9791,7 +8976,7 @@ struct AggOps_202 {
 
 struct AggOps_203 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9806,10 +8991,6 @@ struct AggOps_203 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_extent_transfn(static_cast<Span *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return span_extent_transfn(static_cast<Span *>(a), static_cast<Span *>(b));
@@ -9830,7 +9011,7 @@ struct AggOps_203 {
 
 struct AggOps_204 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9845,10 +9026,6 @@ struct AggOps_204 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_extent_transfn(static_cast<TBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
@@ -9869,7 +9046,7 @@ struct AggOps_204 {
 
 struct AggOps_205 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9884,10 +9061,6 @@ struct AggOps_205 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_extent_transfn(static_cast<TBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
@@ -9908,7 +9081,7 @@ struct AggOps_205 {
 
 struct AggOps_206 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -9923,10 +9096,6 @@ struct AggOps_206 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_extent_transfn(static_cast<TBox *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbox_extent_transfn(static_cast<TBox *>(a), static_cast<TBox *>(b));
@@ -9963,9 +9132,6 @@ struct AggOps_207 {
     static void *Transition(void *s, Row &row) {
         return timestamptz_tcount_transfn(static_cast<SkipList *>(s), row.a0);
     }
-    static void Free(Row &row) {
-        (void) row;
-    }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
@@ -9989,7 +9155,7 @@ struct AggOps_207 {
 
 struct AggOps_208 {
     struct Row {
-        Set *a0;
+        CopyOwned<Set> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10004,10 +9170,6 @@ struct AggOps_208 {
     }
     static void *Transition(void *s, Row &row) {
         return tstzset_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10032,7 +9194,7 @@ struct AggOps_208 {
 
 struct AggOps_209 {
     struct Row {
-        Span *a0;
+        CopyOwned<Span> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10047,10 +9209,6 @@ struct AggOps_209 {
     }
     static void *Transition(void *s, Row &row) {
         return tstzspan_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10075,7 +9233,7 @@ struct AggOps_209 {
 
 struct AggOps_210 {
     struct Row {
-        SpanSet *a0;
+        CopyOwned<SpanSet> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10090,10 +9248,6 @@ struct AggOps_210 {
     }
     static void *Transition(void *s, Row &row) {
         return tstzspanset_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10118,7 +9272,7 @@ struct AggOps_210 {
 
 struct AggOps_211 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10133,10 +9287,6 @@ struct AggOps_211 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10161,7 +9311,7 @@ struct AggOps_211 {
 
 struct AggOps_212 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10176,10 +9326,6 @@ struct AggOps_212 {
     }
     static void *Transition(void *s, Row &row) {
         return tbool_tand_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbool_tand_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10204,7 +9350,7 @@ struct AggOps_212 {
 
 struct AggOps_213 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10219,10 +9365,6 @@ struct AggOps_213 {
     }
     static void *Transition(void *s, Row &row) {
         return tbool_tor_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tbool_tor_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10247,7 +9389,7 @@ struct AggOps_213 {
 
 struct AggOps_214 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10262,10 +9404,6 @@ struct AggOps_214 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10290,7 +9428,7 @@ struct AggOps_214 {
 
 struct AggOps_215 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10305,10 +9443,6 @@ struct AggOps_215 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10333,7 +9467,7 @@ struct AggOps_215 {
 
 struct AggOps_216 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10348,10 +9482,6 @@ struct AggOps_216 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_tmin_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10376,7 +9506,7 @@ struct AggOps_216 {
 
 struct AggOps_217 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10391,10 +9521,6 @@ struct AggOps_217 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_tmax_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10419,7 +9545,7 @@ struct AggOps_217 {
 
 struct AggOps_218 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10434,10 +9560,6 @@ struct AggOps_218 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_tsum_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10462,7 +9584,7 @@ struct AggOps_218 {
 
 struct AggOps_219 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10477,10 +9599,6 @@ struct AggOps_219 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_tavg_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10505,7 +9623,7 @@ struct AggOps_219 {
 
 struct AggOps_220 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10520,10 +9638,6 @@ struct AggOps_220 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_tmin_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10548,7 +9662,7 @@ struct AggOps_220 {
 
 struct AggOps_221 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10563,10 +9677,6 @@ struct AggOps_221 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_tmax_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10591,7 +9701,7 @@ struct AggOps_221 {
 
 struct AggOps_222 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10606,10 +9716,6 @@ struct AggOps_222 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_tsum_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10634,7 +9740,7 @@ struct AggOps_222 {
 
 struct AggOps_223 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10649,10 +9755,6 @@ struct AggOps_223 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_tavg_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10677,7 +9779,7 @@ struct AggOps_223 {
 
 struct AggOps_224 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10692,10 +9794,6 @@ struct AggOps_224 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10720,7 +9818,7 @@ struct AggOps_224 {
 
 struct AggOps_225 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10735,10 +9833,6 @@ struct AggOps_225 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_tmin_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10763,7 +9857,7 @@ struct AggOps_225 {
 
 struct AggOps_226 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10778,10 +9872,6 @@ struct AggOps_226 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_tmax_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10806,7 +9896,7 @@ struct AggOps_226 {
 
 struct AggOps_227 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10821,10 +9911,6 @@ struct AggOps_227 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_tsum_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10849,7 +9935,7 @@ struct AggOps_227 {
 
 struct AggOps_228 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10864,10 +9950,6 @@ struct AggOps_228 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_tavg_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10892,7 +9974,7 @@ struct AggOps_228 {
 
 struct AggOps_229 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10907,10 +9989,6 @@ struct AggOps_229 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10935,7 +10013,7 @@ struct AggOps_229 {
 
 struct AggOps_230 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10950,10 +10028,6 @@ struct AggOps_230 {
     }
     static void *Transition(void *s, Row &row) {
         return ttext_tmin_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -10978,7 +10052,7 @@ struct AggOps_230 {
 
 struct AggOps_231 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -10993,10 +10067,6 @@ struct AggOps_231 {
     }
     static void *Transition(void *s, Row &row) {
         return ttext_tmax_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11021,7 +10091,7 @@ struct AggOps_231 {
 
 struct AggOps_232 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -11036,10 +10106,6 @@ struct AggOps_232 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11064,7 +10130,7 @@ struct AggOps_232 {
 
 struct AggOps_233 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -11079,10 +10145,6 @@ struct AggOps_233 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11107,7 +10169,7 @@ struct AggOps_233 {
 
 struct AggOps_234 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -11122,10 +10184,6 @@ struct AggOps_234 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11150,7 +10208,7 @@ struct AggOps_234 {
 
 struct AggOps_235 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -11165,10 +10223,6 @@ struct AggOps_235 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11193,7 +10247,7 @@ struct AggOps_235 {
 
 struct AggOps_236 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -11208,10 +10262,6 @@ struct AggOps_236 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -11236,7 +10286,7 @@ struct AggOps_236 {
 
 struct AggOps_237 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11250,11 +10300,7 @@ struct AggOps_237 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11275,7 +10321,7 @@ struct AggOps_237 {
 
 struct AggOps_238 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -11294,11 +10340,7 @@ struct AggOps_238 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11319,7 +10361,7 @@ struct AggOps_238 {
 
 struct AggOps_239 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -11343,11 +10385,7 @@ struct AggOps_239 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11368,7 +10406,7 @@ struct AggOps_239 {
 
 struct AggOps_240 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11382,11 +10420,7 @@ struct AggOps_240 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11407,7 +10441,7 @@ struct AggOps_240 {
 
 struct AggOps_241 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -11426,11 +10460,7 @@ struct AggOps_241 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11451,7 +10481,7 @@ struct AggOps_241 {
 
 struct AggOps_242 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -11480,11 +10510,7 @@ struct AggOps_242 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11505,7 +10531,7 @@ struct AggOps_242 {
 
 struct AggOps_243 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11519,11 +10545,7 @@ struct AggOps_243 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11544,7 +10566,7 @@ struct AggOps_243 {
 
 struct AggOps_244 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -11563,11 +10585,7 @@ struct AggOps_244 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11588,7 +10606,7 @@ struct AggOps_244 {
 
 struct AggOps_245 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -11617,11 +10635,7 @@ struct AggOps_245 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11642,7 +10656,7 @@ struct AggOps_245 {
 
 struct AggOps_246 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11656,11 +10670,7 @@ struct AggOps_246 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, LINEAR, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11681,7 +10691,7 @@ struct AggOps_246 {
 
 struct AggOps_247 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -11700,11 +10710,7 @@ struct AggOps_247 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11725,7 +10731,7 @@ struct AggOps_247 {
 
 struct AggOps_248 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         double a2;
         MeosInterval a3;
@@ -11754,11 +10760,7 @@ struct AggOps_248 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11779,7 +10781,7 @@ struct AggOps_248 {
 
 struct AggOps_249 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11793,11 +10795,7 @@ struct AggOps_249 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, STEP, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11818,7 +10816,7 @@ struct AggOps_249 {
 
 struct AggOps_250 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -11837,11 +10835,7 @@ struct AggOps_250 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, nullptr);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11862,7 +10856,7 @@ struct AggOps_250 {
 
 struct AggOps_251 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         interpType a1;
         MeosInterval a2;
         bool a2_set;
@@ -11886,11 +10880,7 @@ struct AggOps_251 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0, row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11911,7 +10901,7 @@ struct AggOps_251 {
 
 struct AggOps_252 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11925,11 +10915,7 @@ struct AggOps_252 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11950,7 +10936,7 @@ struct AggOps_252 {
 
 struct AggOps_253 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -11964,11 +10950,7 @@ struct AggOps_253 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -11989,7 +10971,7 @@ struct AggOps_253 {
 
 struct AggOps_254 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -12003,11 +10985,7 @@ struct AggOps_254 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -12028,7 +11006,7 @@ struct AggOps_254 {
 
 struct AggOps_255 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -12042,11 +11020,7 @@ struct AggOps_255 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -12067,7 +11041,7 @@ struct AggOps_255 {
 
 struct AggOps_256 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
@@ -12081,11 +11055,7 @@ struct AggOps_256 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -12106,7 +11076,7 @@ struct AggOps_256 {
 
 struct AggOps_257 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12127,10 +11097,6 @@ struct AggOps_257 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_wmin_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12155,7 +11121,7 @@ struct AggOps_257 {
 
 struct AggOps_258 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12176,10 +11142,6 @@ struct AggOps_258 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_wmax_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12204,7 +11166,7 @@ struct AggOps_258 {
 
 struct AggOps_259 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12225,10 +11187,6 @@ struct AggOps_259 {
     }
     static void *Transition(void *s, Row &row) {
         return tint_wsum_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12253,7 +11211,7 @@ struct AggOps_259 {
 
 struct AggOps_260 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12274,10 +11232,6 @@ struct AggOps_260 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12302,7 +11256,7 @@ struct AggOps_260 {
 
 struct AggOps_261 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12323,10 +11277,6 @@ struct AggOps_261 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_wavg_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12351,7 +11301,7 @@ struct AggOps_261 {
 
 struct AggOps_262 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12372,10 +11322,6 @@ struct AggOps_262 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_wmin_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12400,7 +11346,7 @@ struct AggOps_262 {
 
 struct AggOps_263 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12421,10 +11367,6 @@ struct AggOps_263 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_wmax_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12449,7 +11391,7 @@ struct AggOps_263 {
 
 struct AggOps_264 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12470,10 +11412,6 @@ struct AggOps_264 {
     }
     static void *Transition(void *s, Row &row) {
         return tbigint_wsum_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12498,7 +11436,7 @@ struct AggOps_264 {
 
 struct AggOps_265 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12519,10 +11457,6 @@ struct AggOps_265 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12547,7 +11481,7 @@ struct AggOps_265 {
 
 struct AggOps_266 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12568,10 +11502,6 @@ struct AggOps_266 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_wavg_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12596,7 +11526,7 @@ struct AggOps_266 {
 
 struct AggOps_267 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12617,10 +11547,6 @@ struct AggOps_267 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_wmin_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmin_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12645,7 +11571,7 @@ struct AggOps_267 {
 
 struct AggOps_268 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12666,10 +11592,6 @@ struct AggOps_268 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_wmax_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return temporal_tmax_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12694,7 +11616,7 @@ struct AggOps_268 {
 
 struct AggOps_269 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12715,10 +11637,6 @@ struct AggOps_269 {
     }
     static void *Transition(void *s, Row &row) {
         return tfloat_wsum_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12743,7 +11661,7 @@ struct AggOps_269 {
 
 struct AggOps_270 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12764,10 +11682,6 @@ struct AggOps_270 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12792,7 +11706,7 @@ struct AggOps_270 {
 
 struct AggOps_271 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         MeosInterval a1;
         bool a1_set;
     };
@@ -12813,10 +11727,6 @@ struct AggOps_271 {
     }
     static void *Transition(void *s, Row &row) {
         return tnumber_wavg_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
     }
     static void *Combine(void *a, void *b) {
         return tnumber_tavg_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
@@ -12841,7 +11751,7 @@ struct AggOps_271 {
 
 struct AggOps_272 {
     struct Row {
-        Temporal *a0;
+        CopyOwned<Temporal> a0;
         double a1;
     };
     static constexpr idx_t ARITY = 2;
@@ -12860,11 +11770,7 @@ struct AggOps_272 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0, row.a1);
-    }
-    static void Free(Row &row) {
-        free(row.a0);
-        (void) row;
+        return temporal_reachability_filter_transfn(static_cast<ReachabilityState *>(s), (const TInstant *) row.a0.get(), row.a1);
     }
     static void *Combine(void *, void *) {
         return nullptr;

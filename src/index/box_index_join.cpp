@@ -158,13 +158,12 @@ OperatorResultType PhysicalBoxIndexJoin::Execute(ExecutionContext &context, Data
 			 * read them as a box. */
 			if (probe_is_temporal) {
 				auto temp = reinterpret_cast<const Temporal *>(blob.GetData());
-				STBox *box = tspatial_to_stbox(temp);
+				MeosOwned<STBox> box(tspatial_to_stbox(temp));
 				if (! box) {
 					state.probe_row++;
 					continue;
 				}
 				state.matches = index.Search(box, INDEX_OVERLAPS);
-				meos_free(box);
 			} else {
 				state.matches = index.Search(blob.GetData(), INDEX_OVERLAPS);
 			}

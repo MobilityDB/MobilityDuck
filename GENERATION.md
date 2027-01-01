@@ -55,6 +55,13 @@ writes it, and how MobilityDuck meets each part of it.
    object layer: a SQL engine's surface is its functions, types and casts, all generated from the
    catalog.
 
+6. **A call owns its arguments.** The error handler raises an error of MEOS as a DuckDB exception,
+   which leaves the call at once. A value the call reads is held by a `CopyOwned` (a copy of stored
+   bytes) or a `MeosOwned` (a value MEOS returns), released at the end of its scope whether the
+   call answers or raises, so an emitter writes no release of an argument; releasing an owned
+   value by hand does not compile. `mobilityduck/meos_owned.hpp` states the owners and names
+   nothing of DuckDB, for any binding written in C++ to use.
+
 ## What is written by hand
 
 The engine integration the catalog cannot state: the R-tree and SP-tree index modules, the raster
