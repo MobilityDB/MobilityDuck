@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -2667,6 +2679,29 @@ static void Gen_geometry_tpose_to_trgeometry(DataChunk &args, ExpressionState &,
             Temporal *r = (Temporal *) geometry_tpose_to_trgeometry(gs, t);
             return TemporalToBlobN(result, r, mask, idx);
         });
+}
+
+static void Gen_trgeometryinst_make(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    const int32_t crs0 = GeometryCrsSrid(args.data[0].GetType());
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p1 = BlobToPose(in1[i]);
+        auto p0 = GeometryToGSerialized(in0[i], crs0 ? crs0 : pose_srid(p1));
+        Temporal *r = (Temporal *) trgeometryinst_make(p0, p1, DuckDBToMeosTimestamp(in2[i]).value);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -7441,6 +7476,7 @@ void RegisterGenerated_meos_quadbin_comp_ever(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_rgeo_constructor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("trgeometry", {MobilityDuckGeometryType(), PoseTypes::tpose()}, TrgeometryTypes::trgeometry(), Gen_geometry_tpose_to_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("trgeometry", {MobilityDuckGeometryType(), PoseTypes::pose(), LogicalType::TIMESTAMP_TZ}, TrgeometryTypes::trgeometry(), Gen_trgeometryinst_make));
 }
 
 void RegisterGenerated_meos_setspan_bbox_split(ExtensionLoader &loader) {

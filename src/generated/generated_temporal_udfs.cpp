@@ -1276,8 +1276,8 @@ void RegisterGeneratedTypes(ExtensionLoader &loader) {
     loader.RegisterType("jsonpath", TJsonbTypes::jsonpath());
     loader.RegisterType("npoint", NpointTypes::npoint(), BindSpatialCrsType);
     loader.RegisterType("nsegment", NpointTypes::nsegment(), BindSpatialCrsType);
-    loader.RegisterType("pcpatch", TPcpatchTypes::pcpatch());
-    loader.RegisterType("pcpoint", TPcpointTypes::pcpoint());
+    loader.RegisterType("pcpatch", TPcpatchTypes::pcpatch(), BindSpatialCrsType);
+    loader.RegisterType("pcpoint", TPcpointTypes::pcpoint(), BindSpatialCrsType);
     loader.RegisterType("pose", PoseTypes::pose(), BindSpatialCrsType);
     loader.RegisterType("posechain", PosechainTypes::posechain(), BindSpatialCrsType);
     loader.RegisterType("quadbin", QuadbinTypes::quadbin());

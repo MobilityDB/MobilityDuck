@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -4110,6 +4122,88 @@ static void Gen_tpose_minus_elevation(DataChunk &args, ExpressionState &, Vector
 
 
 // ===== @ingroup meos_rgeo_rel_temp =====
+static void Gen_tcontains_geo_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tcontains_geo_trgeometry(gs, t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tcontains_trgeometry_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tcontains_trgeometry_geo(t, gs);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tcontains_trgeometry_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
+            Temporal *r = (Temporal *) tcontains_trgeometry_trgeometry(t1, t2);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tcovers_geo_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tcovers_geo_trgeometry(gs, t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tcovers_trgeometry_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tcovers_trgeometry_geo(t, gs);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tcovers_trgeometry_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
+            Temporal *r = (Temporal *) tcovers_trgeometry_trgeometry(t1, t2);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
 static void Gen_tdisjoint_geo_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
@@ -4188,6 +4282,47 @@ static void Gen_tintersects_trgeometry_trgeometry(DataChunk &args, ExpressionSta
             auto t1 = BlobToTemporal(in1);
             auto t2 = BlobToTemporal(in2);
             Temporal *r = (Temporal *) tintersects_trgeometry_trgeometry(t1, t2);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_ttouches_geo_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) ttouches_geo_trgeometry(gs, t);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_ttouches_trgeometry_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) ttouches_trgeometry_geo(t, gs);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_ttouches_trgeometry_trgeometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
+            Temporal *r = (Temporal *) ttouches_trgeometry_trgeometry(t1, t2);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -5841,12 +5976,21 @@ void RegisterGenerated_meos_pose_restrict(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_rgeo_rel_temp(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("tContains", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tcontains_geo_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("tContains", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType()}, TemporalTypes::tbool(), Gen_tcontains_trgeometry_geo));
+    RegisterMeosFunction(loader, ScalarFunction("tContains", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tcontains_trgeometry_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("tCovers", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tcovers_geo_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("tCovers", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType()}, TemporalTypes::tbool(), Gen_tcovers_trgeometry_geo));
+    RegisterMeosFunction(loader, ScalarFunction("tCovers", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tcovers_trgeometry_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tDisjoint", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tdisjoint_geo_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tDisjoint", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType()}, TemporalTypes::tbool(), Gen_tdisjoint_trgeometry_geo));
     RegisterMeosFunction(loader, ScalarFunction("tDisjoint", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tdisjoint_trgeometry_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tIntersects", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tintersects_geo_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tIntersects", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType()}, TemporalTypes::tbool(), Gen_tintersects_trgeometry_geo));
     RegisterMeosFunction(loader, ScalarFunction("tIntersects", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_tintersects_trgeometry_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("tTouches", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_ttouches_geo_trgeometry));
+    RegisterMeosFunction(loader, ScalarFunction("tTouches", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType()}, TemporalTypes::tbool(), Gen_ttouches_trgeometry_geo));
+    RegisterMeosFunction(loader, ScalarFunction("tTouches", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry()}, TemporalTypes::tbool(), Gen_ttouches_trgeometry_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tDwithin", {MobilityDuckGeometryType(), TrgeometryTypes::trgeometry(), LogicalType::DOUBLE}, TemporalTypes::tbool(), Gen_tdwithin_geo_trgeometry));
     RegisterMeosFunction(loader, ScalarFunction("tDwithin", {TrgeometryTypes::trgeometry(), MobilityDuckGeometryType(), LogicalType::DOUBLE}, TemporalTypes::tbool(), Gen_tdwithin_trgeometry_geo));
     RegisterMeosFunction(loader, ScalarFunction("tDwithin", {TrgeometryTypes::trgeometry(), TrgeometryTypes::trgeometry(), LogicalType::DOUBLE}, TemporalTypes::tbool(), Gen_tdwithin_trgeometry_trgeometry));

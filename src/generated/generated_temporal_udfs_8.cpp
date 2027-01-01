@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -4113,6 +4125,44 @@ static void Gen_tposechain_value_n(DataChunk &args, ExpressionState &, Vector &r
 
 
 // ===== @ingroup meos_posechain_set_dist =====
+static void Gen_distance_set_posechain(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToSet(in0[i]);
+        auto p1 = BlobToPosechain(in1[i]);
+        double r = distance_set_posechain(p0, p1);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_set_posechain_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToPosechain(in0[i]);
+        auto p1 = BlobToSet(in1[i]);
+        double r = distance_set_posechain(p1, p0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_posechainset_posechainset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -6865,6 +6915,10 @@ void RegisterGenerated_meos_posechain_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_posechain_set_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::posechainset(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_set_posechain));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::posechainset(), PosechainTypes::posechain()}, LogicalType::DOUBLE, Gen_distance_set_posechain));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {PosechainTypes::posechain(), SetTypes::posechainset()}, LogicalType::DOUBLE, Gen_distance_set_posechain_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {PosechainTypes::posechain(), SetTypes::posechainset()}, LogicalType::DOUBLE, Gen_distance_set_posechain_v1));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::posechainset(), SetTypes::posechainset()}, LogicalType::DOUBLE, Gen_distance_posechainset_posechainset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::posechainset(), SetTypes::posechainset()}, LogicalType::DOUBLE, Gen_distance_posechainset_posechainset));
 }

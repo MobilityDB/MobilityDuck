@@ -41,7 +41,7 @@
 # libmeos recompile per build) and makes two runs of the same commit build different
 # sources. A recorded SHA keeps builds reproducible and the cache warm between
 # advances.
-set(_MEOS_REF "77b76df30ffde98dc1518836ec9a95f76f10bd09")
+set(_MEOS_REF "467571cc44ead9bf2d5c8bdf9f5890d80d49cd0c")
 message(STATUS "MEOS port: building MobilityDB at recorded ${_MEOS_REF}")
 
 # FETCH_REF names the branch (always advertised) so the fetch works even when the
