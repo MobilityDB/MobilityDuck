@@ -1624,6 +1624,168 @@ struct AggOps_9 {
 
 struct AggOps_10 {
     struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_11 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_12 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_13 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_14 {
+    struct Row {
         MeosOwned<GSERIALIZED> a0;
     };
     static constexpr idx_t ARITY = 1;
@@ -1657,7 +1819,7 @@ struct AggOps_10 {
     }
 };
 
-struct AggOps_11 {
+struct AggOps_15 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -1692,7 +1854,7 @@ struct AggOps_11 {
     }
 };
 
-struct AggOps_12 {
+struct AggOps_16 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -1727,7 +1889,7 @@ struct AggOps_12 {
     }
 };
 
-struct AggOps_13 {
+struct AggOps_17 {
     struct Row {
         CopyOwned<STBox> a0;
     };
@@ -1762,193 +1924,35 @@ struct AggOps_13 {
     }
 };
 
-struct AggOps_14 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_15 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_16 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_17 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
 struct AggOps_18 {
     struct Row {
         CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
     };
-    static constexpr idx_t ARITY = 2;
+    static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
+    static constexpr bool HAS_FINAL = false;
     static constexpr bool KEEPS = false;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
     }
     static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
     static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+        return s;
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -1958,42 +1962,32 @@ struct AggOps_18 {
 struct AggOps_19 {
     struct Row {
         CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
     };
-    static constexpr idx_t ARITY = 2;
+    static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
+    static constexpr bool HAS_FINAL = false;
     static constexpr bool KEEPS = false;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
     }
     static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
     }
     static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
     }
     static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+        return s;
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -2016,10 +2010,10 @@ struct AggOps_20 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
     }
     static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
     static void *Copy(void *s) {
         size_t size;
@@ -2055,6 +2049,135 @@ struct AggOps_21 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_22 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_23 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_24 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
         return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
     }
     static void *Combine(void *a, void *b) {
@@ -2078,139 +2201,14 @@ struct AggOps_21 {
     }
 };
 
-struct AggOps_22 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_23 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_24 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        double a2;
-        MeosInterval a3;
-        bool a3_set;
-    };
-    static constexpr idx_t ARITY = 4;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        if (n2) return false;
-        idx_t j3 = fmt[3].sel->get_index(i);
-        bool n3 = !fmt[3].validity.RowIsValid(j3);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
-        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
 struct AggOps_25 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
+    static constexpr bool GATHERS = false;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
+    static constexpr bool KEEPS = false;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2219,16 +2217,20 @@ struct AggOps_25 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
     }
-    static void *Combine(void *, void *) {
-        return nullptr;
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
-    static void *Copy(void *) {
-        return nullptr;
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
@@ -2241,9 +2243,8 @@ struct AggOps_25 {
 struct AggOps_26 {
     struct Row {
         CopyOwned<Temporal> a0;
-        interpType a1;
     };
-    static constexpr idx_t ARITY = 2;
+    static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
     static constexpr bool KEEPS = true;
@@ -2251,15 +2252,11 @@ struct AggOps_26 {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2282,6 +2279,46 @@ struct AggOps_27 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_28 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
         double a2;
         MeosInterval a3;
         bool a3_set;
@@ -2310,41 +2347,6 @@ struct AggOps_27 {
     }
     static void *Transition(void *s, Row &row) {
         return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_28 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2379,7 +2381,7 @@ struct AggOps_29 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
     }
     static void *Combine(void *, void *) {
         return nullptr;
@@ -2401,32 +2403,37 @@ struct AggOps_29 {
 struct AggOps_30 {
     struct Row {
         CopyOwned<Temporal> a0;
+        interpType a1;
     };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
     }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    static void *Combine(void *, void *) {
+        return nullptr;
     }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    static void *Copy(void *) {
+        return nullptr;
     }
     static void *Final(void *s) {
-        return s;
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -2436,32 +2443,47 @@ struct AggOps_30 {
 struct AggOps_31 {
     struct Row {
         CopyOwned<Temporal> a0;
+        interpType a1;
+        double a2;
+        MeosInterval a3;
+        bool a3_set;
     };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
+    static constexpr idx_t ARITY = 4;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        if (n2) return false;
+        idx_t j3 = fmt[3].sel->get_index(i);
+        bool n3 = !fmt[3].validity.RowIsValid(j3);
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
+        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
     }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    static void *Combine(void *, void *) {
+        return nullptr;
     }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    static void *Copy(void *) {
+        return nullptr;
     }
     static void *Final(void *s) {
-        return s;
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -2473,9 +2495,9 @@ struct AggOps_32 {
         CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
+    static constexpr bool GATHERS = true;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
+    static constexpr bool KEEPS = true;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
@@ -2484,20 +2506,16 @@ struct AggOps_32 {
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
     }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    static void *Combine(void *, void *) {
+        return nullptr;
     }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
+    static void *Copy(void *) {
+        return nullptr;
     }
     static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
@@ -2512,6 +2530,516 @@ struct AggOps_33 {
         CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_34 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_35 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_36 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_37 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_38 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_39 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_40 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_41 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_42 {
+    struct Row {
+        MeosOwned<GSERIALIZED> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = GeometryToGSerialized(v, 0); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return geo_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return geo_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), geo_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(geo_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        geo_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_43 {
+    struct Row {
+        MeosOwned<GSERIALIZED> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = GeometryToGSerialized(v, 0); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return geo_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return geo_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), geo_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(geo_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        geo_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_44 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_45 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_46 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
     static constexpr bool HAS_FINAL = true;
     static constexpr bool KEEPS = false;
@@ -2546,7 +3074,46 @@ struct AggOps_33 {
     }
 };
 
-struct AggOps_34 {
+struct AggOps_47 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_48 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -2591,7 +3158,7 @@ struct AggOps_34 {
     }
 };
 
-struct AggOps_35 {
+struct AggOps_49 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -2636,7 +3203,7 @@ struct AggOps_35 {
     }
 };
 
-struct AggOps_36 {
+struct AggOps_50 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -2675,7 +3242,7 @@ struct AggOps_36 {
     }
 };
 
-struct AggOps_37 {
+struct AggOps_51 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -2714,7 +3281,7 @@ struct AggOps_37 {
     }
 };
 
-struct AggOps_38 {
+struct AggOps_52 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -2753,7 +3320,7 @@ struct AggOps_38 {
     }
 };
 
-struct AggOps_39 {
+struct AggOps_53 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -2788,7 +3355,7 @@ struct AggOps_39 {
     }
 };
 
-struct AggOps_40 {
+struct AggOps_54 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -2828,7 +3395,7 @@ struct AggOps_40 {
     }
 };
 
-struct AggOps_41 {
+struct AggOps_55 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -2878,7 +3445,7 @@ struct AggOps_41 {
     }
 };
 
-struct AggOps_42 {
+struct AggOps_56 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -2913,7 +3480,7 @@ struct AggOps_42 {
     }
 };
 
-struct AggOps_43 {
+struct AggOps_57 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -2953,7 +3520,7 @@ struct AggOps_43 {
     }
 };
 
-struct AggOps_44 {
+struct AggOps_58 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -3003,7 +3570,7 @@ struct AggOps_44 {
     }
 };
 
-struct AggOps_45 {
+struct AggOps_59 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3038,7 +3605,7 @@ struct AggOps_45 {
     }
 };
 
-struct AggOps_46 {
+struct AggOps_60 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3073,7 +3640,331 @@ struct AggOps_46 {
     }
 };
 
-struct AggOps_47 {
+struct AggOps_61 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_62 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_63 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_64 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_65 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_66 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_67 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_68 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_69 {
     struct Row {
         CopyOwned<Temporal> a0;
         double a1;
@@ -3113,7 +4004,7 @@ struct AggOps_47 {
     }
 };
 
-struct AggOps_48 {
+struct AggOps_70 {
     struct Row {
         CopyOwned<Temporal> a0;
         double a1;
@@ -3153,7 +4044,7 @@ struct AggOps_48 {
     }
 };
 
-struct AggOps_49 {
+struct AggOps_71 {
     struct Row {
         uint64_t a0;
     };
@@ -3188,7 +4079,7 @@ struct AggOps_49 {
     }
 };
 
-struct AggOps_50 {
+struct AggOps_72 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -3223,7 +4114,7 @@ struct AggOps_50 {
     }
 };
 
-struct AggOps_51 {
+struct AggOps_73 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3258,7 +4149,7 @@ struct AggOps_51 {
     }
 };
 
-struct AggOps_52 {
+struct AggOps_74 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3297,7 +4188,7 @@ struct AggOps_52 {
     }
 };
 
-struct AggOps_53 {
+struct AggOps_75 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -3342,7 +4233,7 @@ struct AggOps_53 {
     }
 };
 
-struct AggOps_54 {
+struct AggOps_76 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3381,7 +4272,7 @@ struct AggOps_54 {
     }
 };
 
-struct AggOps_55 {
+struct AggOps_77 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3416,7 +4307,7 @@ struct AggOps_55 {
     }
 };
 
-struct AggOps_56 {
+struct AggOps_78 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -3456,7 +4347,7 @@ struct AggOps_56 {
     }
 };
 
-struct AggOps_57 {
+struct AggOps_79 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -3501,7 +4392,7 @@ struct AggOps_57 {
     }
 };
 
-struct AggOps_58 {
+struct AggOps_80 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3536,7 +4427,169 @@ struct AggOps_58 {
     }
 };
 
-struct AggOps_59 {
+struct AggOps_81 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_82 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_83 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_84 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_85 {
     struct Row {
         CopyOwned<Jsonb> a0;
     };
@@ -3571,7 +4624,7 @@ struct AggOps_59 {
     }
 };
 
-struct AggOps_60 {
+struct AggOps_86 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -3606,7 +4659,7 @@ struct AggOps_60 {
     }
 };
 
-struct AggOps_61 {
+struct AggOps_87 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -3635,995 +4688,6 @@ struct AggOps_61 {
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = SpanToBlob(result, static_cast<Span *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_62 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_63 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_64 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_65 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_66 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_67 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        MeosInterval a2;
-        bool a2_set;
-    };
-    static constexpr idx_t ARITY = 3;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_68 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_69 {
-    struct Row {
-        CopyOwned<Npoint> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToNpoint(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return npoint_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_70 {
-    struct Row {
-        CopyOwned<Set> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_71 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_72 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_73 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_74 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tnpoint_tcentroid_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return tpoint_tcentroid_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_75 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_76 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_77 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_78 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        double a2;
-        MeosInterval a3;
-        bool a3_set;
-    };
-    static constexpr idx_t ARITY = 4;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        if (n2) return false;
-        idx_t j3 = fmt[3].sel->get_index(i);
-        bool n3 = !fmt[3].validity.RowIsValid(j3);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
-        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_79 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_80 {
-    struct Row {
-        CopyOwned<Pcpoint> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPcpoint(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return pcpoint_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_81 {
-    struct Row {
-        CopyOwned<Set> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_82 {
-    struct Row {
-        CopyOwned<Pcpatch> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPcpatch(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return pcpatch_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_83 {
-    struct Row {
-        CopyOwned<Set> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_84 {
-    struct Row {
-        CopyOwned<TPCBox> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTpcbox(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tpcbox_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_85 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_86 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_87 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -4672,6 +4736,1238 @@ struct AggOps_88 {
 struct AggOps_89 {
     struct Row {
         CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_90 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_91 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_92 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_93 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        MeosInterval a2;
+        bool a2_set;
+    };
+    static constexpr idx_t ARITY = 3;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_94 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_95 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_96 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_97 {
+    struct Row {
+        CopyOwned<Npoint> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToNpoint(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return npoint_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_98 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_99 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_100 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_101 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_102 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tnpoint_tcentroid_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return tpoint_tcentroid_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return tpoint_tcentroid_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_103 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_104 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_105 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_106 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        double a2;
+        MeosInterval a3;
+        bool a3_set;
+    };
+    static constexpr idx_t ARITY = 4;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        if (n2) return false;
+        idx_t j3 = fmt[3].sel->get_index(i);
+        bool n3 = !fmt[3].validity.RowIsValid(j3);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
+        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_107 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_108 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_109 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_110 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_111 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_112 {
+    struct Row {
+        CopyOwned<Pcpoint> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPcpoint(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return pcpoint_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_113 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_114 {
+    struct Row {
+        CopyOwned<Pcpatch> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPcpatch(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return pcpatch_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_115 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_116 {
+    struct Row {
+        CopyOwned<TPCBox> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTpcbox(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tpcbox_extent_transfn(static_cast<TPCBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_117 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_118 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tpc_extent_transfn(static_cast<TPCBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return tpcbox_extent_transfn(static_cast<TPCBox *>(a), static_cast<TPCBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return tpcbox_extent_transfn(nullptr, static_cast<TPCBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TpcboxToBlob(result, static_cast<TPCBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_119 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_120 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_121 {
+    struct Row {
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -4708,7 +6004,7 @@ struct AggOps_89 {
     }
 };
 
-struct AggOps_90 {
+struct AggOps_122 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -4747,1296 +6043,42 @@ struct AggOps_90 {
     }
 };
 
-struct AggOps_91 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_92 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_93 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_94 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_95 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_96 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_97 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        MeosInterval a2;
-        bool a2_set;
-    };
-    static constexpr idx_t ARITY = 3;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_98 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_99 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_100 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        MeosInterval a2;
-        bool a2_set;
-    };
-    static constexpr idx_t ARITY = 3;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_101 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_102 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_103 {
-    struct Row {
-        CopyOwned<Pose> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPose(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return pose_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_104 {
-    struct Row {
-        CopyOwned<Set> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_105 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_106 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_107 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_108 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_109 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_110 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_111 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        double a2;
-        MeosInterval a3;
-        bool a3_set;
-    };
-    static constexpr idx_t ARITY = 4;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        if (n2) return false;
-        idx_t j3 = fmt[3].sel->get_index(i);
-        bool n3 = !fmt[3].validity.RowIsValid(j3);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
-        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_112 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_113 {
-    struct Row {
-        CopyOwned<PoseChain> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPosechain(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return posechain_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_114 {
-    struct Row {
-        CopyOwned<Set> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
-    }
-    static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
-    }
-    static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_115 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_116 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_117 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_118 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_119 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_120 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_121 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        MeosInterval a2;
-        bool a2_set;
-    };
-    static constexpr idx_t ARITY = 3;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_122 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        interpType a1;
-        double a2;
-        MeosInterval a3;
-        bool a3_set;
-    };
-    static constexpr idx_t ARITY = 4;
-    static constexpr bool GATHERS = true;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        idx_t j2 = fmt[2].sel->get_index(i);
-        bool n2 = !fmt[2].validity.RowIsValid(j2);
-        if (n2) return false;
-        idx_t j3 = fmt[3].sel->get_index(i);
-        bool n3 = !fmt[3].validity.RowIsValid(j3);
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
-        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
-        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
-    }
-    static void *Combine(void *, void *) {
-        return nullptr;
-    }
-    static void *Copy(void *) {
-        return nullptr;
-    }
-    static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
 struct AggOps_123 {
     struct Row {
         CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
     };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = true;
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
     static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = true;
+    static constexpr bool KEEPS = false;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
         { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
     }
-    static void *Combine(void *, void *) {
-        return nullptr;
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
-    static void *Copy(void *) {
-        return nullptr;
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
-        return temporal_append_finalfn(static_cast<Temporal *>(s));
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
@@ -6048,9 +6090,11 @@ struct AggOps_123 {
 
 struct AggOps_124 {
     struct Row {
-        uint64_t a0;
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
     };
-    static constexpr idx_t ARITY = 1;
+    static constexpr idx_t ARITY = 2;
     static constexpr bool GATHERS = false;
     static constexpr bool HAS_FINAL = true;
     static constexpr bool KEEPS = false;
@@ -6058,23 +6102,31 @@ struct AggOps_124 {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<uint64_t>(fmt[0])[j0]; row.a0 = (uint64_t) v; }
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return quadbin_union_transfn(static_cast<Set *>(s), row.a0);
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
     }
     static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
     static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -6083,7 +6135,7 @@ struct AggOps_124 {
 
 struct AggOps_125 {
     struct Row {
-        CopyOwned<Set> a0;
+        CopyOwned<Temporal> a0;
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
@@ -6093,23 +6145,27 @@ struct AggOps_125 {
         idx_t j0 = fmt[0].sel->get_index(i);
         bool n0 = !fmt[0].validity.RowIsValid(j0);
         if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
         return true;
     }
     static void *Transition(void *s, Row &row) {
-        return set_union_transfn(static_cast<Set *>(s), row.a0);
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
     }
     static void *Combine(void *a, void *b) {
-        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
     }
     static void *Copy(void *s) {
-        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
     }
     static void *Final(void *s) {
-        return set_union_finalfn(static_cast<Set *>(s));
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
     }
     static void Drop(void *r) {
         meos_free(r);
@@ -6122,125 +6178,6 @@ struct AggOps_126 {
     };
     static constexpr idx_t ARITY = 1;
     static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = false;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
-    }
-    static void *Copy(void *s) {
-        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
-    }
-    static void *Final(void *s) {
-        return s;
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_127 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
-    }
-    static void *Combine(void *a, void *b) {
-        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_128 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-        MeosInterval a1;
-        bool a1_set;
-    };
-    static constexpr idx_t ARITY = 2;
-    static constexpr bool GATHERS = false;
-    static constexpr bool HAS_FINAL = true;
-    static constexpr bool KEEPS = false;
-    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
-        idx_t j0 = fmt[0].sel->get_index(i);
-        bool n0 = !fmt[0].validity.RowIsValid(j0);
-        if (n0) return false;
-        idx_t j1 = fmt[1].sel->get_index(i);
-        bool n1 = !fmt[1].validity.RowIsValid(j1);
-        if (n1) return false;
-        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
-        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
-        return true;
-    }
-    static void *Transition(void *s, Row &row) {
-        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
-    }
-    static void *Combine(void *a, void *b) {
-        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
-    }
-    static void *Copy(void *s) {
-        size_t size;
-        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
-        void *copy = taggstate_deserialize(bytes, size);
-        meos_free(bytes);
-        return copy;
-    }
-    static void *Final(void *s) {
-        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
-    }
-    static void Write(Vector &result, idx_t i, void *r) {
-        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
-    }
-    static void Drop(void *r) {
-        meos_free(r);
-    }
-};
-
-struct AggOps_129 {
-    struct Row {
-        CopyOwned<Temporal> a0;
-    };
-    static constexpr idx_t ARITY = 1;
-    static constexpr bool GATHERS = false;
     static constexpr bool HAS_FINAL = true;
     static constexpr bool KEEPS = false;
     static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
@@ -6265,6 +6202,126 @@ struct AggOps_129 {
     }
     static void *Final(void *s) {
         return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_127 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_128 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_129 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        MeosInterval a2;
+        bool a2_set;
+    };
+    static constexpr idx_t ARITY = 3;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
     }
     static void Write(Vector &result, idx_t i, void *r) {
         FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
@@ -6431,6 +6488,2055 @@ struct AggOps_133 {
 
 struct AggOps_134 {
     struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_135 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_136 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_137 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_138 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_139 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_140 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_141 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_142 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_143 {
+    struct Row {
+        CopyOwned<Pose> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPose(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return pose_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_144 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_145 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_146 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_147 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_148 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_149 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_150 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_151 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        double a2;
+        MeosInterval a3;
+        bool a3_set;
+    };
+    static constexpr idx_t ARITY = 4;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        if (n2) return false;
+        idx_t j3 = fmt[3].sel->get_index(i);
+        bool n3 = !fmt[3].validity.RowIsValid(j3);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
+        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_152 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_153 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_154 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_155 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_156 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_157 {
+    struct Row {
+        CopyOwned<PoseChain> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToPosechain(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return posechain_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_158 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_159 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_160 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_161 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_162 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_163 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), LINEAR, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_164 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_165 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        MeosInterval a2;
+        bool a2_set;
+    };
+    static constexpr idx_t ARITY = 3;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_166 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        double a2;
+        MeosInterval a3;
+        bool a3_set;
+    };
+    static constexpr idx_t ARITY = 4;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        if (n2) return false;
+        idx_t j3 = fmt[3].sel->get_index(i);
+        bool n3 = !fmt[3].validity.RowIsValid(j3);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        { auto &v = UnifiedVectorFormat::GetData<double>(fmt[2])[j2]; row.a2 = v; }
+        if (n3) { row.a3_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[3])[j3]; row.a3 = IntervaltToInterval(v); row.a3_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, row.a2, (row.a3_set ? &row.a3 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_167 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_168 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_169 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_170 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_171 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_172 {
+    struct Row {
+        uint64_t a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<uint64_t>(fmt[0])[j0]; row.a0 = (uint64_t) v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return quadbin_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_173 {
+    struct Row {
+        CopyOwned<Set> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSet(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return set_union_transfn(static_cast<Set *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return set_union_combinefn(static_cast<Set *>(a), static_cast<Set *>(b));
+    }
+    static void *Copy(void *s) {
+        return set_union_combinefn(nullptr, static_cast<Set *>(s));
+    }
+    static void *Final(void *s) {
+        return set_union_finalfn(static_cast<Set *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = SetToBlob(result, static_cast<Set *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_174 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = false;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_extent_transfn(static_cast<STBox *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return stbox_extent_transfn(static_cast<STBox *>(a), static_cast<STBox *>(b));
+    }
+    static void *Copy(void *s) {
+        return stbox_extent_transfn(nullptr, static_cast<STBox *>(s));
+    }
+    static void *Final(void *s) {
+        return s;
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = StboxToBlob(result, static_cast<STBox *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_175 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_tcount_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_tcount_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_176 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        MeosInterval a1;
+        bool a1_set;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[1])[j1]; row.a1 = IntervaltToInterval(v); row.a1_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_wcount_transfn(static_cast<SkipList *>(s), row.a0, (row.a1_set ? &row.a1 : nullptr));
+    }
+    static void *Combine(void *a, void *b) {
+        return tnumber_tsum_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_177 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = false;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_merge_transfn(static_cast<SkipList *>(s), row.a0);
+    }
+    static void *Combine(void *a, void *b) {
+        return temporal_merge_combinefn(static_cast<SkipList *>(a), static_cast<SkipList *>(b));
+    }
+    static void *Copy(void *s) {
+        size_t size;
+        auto *bytes = taggstate_serialize(static_cast<SkipList *>(s), &size);
+        void *copy = taggstate_deserialize(bytes, size);
+        meos_free(bytes);
+        return copy;
+    }
+    static void *Final(void *s) {
+        return temporal_tagg_finalfn(static_cast<SkipList *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_178 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), STEP, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_179 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, nullptr);
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_180 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        interpType a1;
+        MeosInterval a2;
+        bool a2_set;
+    };
+    static constexpr idx_t ARITY = 3;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        idx_t j2 = fmt[2].sel->get_index(i);
+        bool n2 = !fmt[2].validity.RowIsValid(j2);
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[1])[j1]; row.a1 = interptype_from_string(v.GetString().c_str()); }
+        if (n2) { row.a2_set = false; } else { auto &v = UnifiedVectorFormat::GetData<interval_t>(fmt[2])[j2]; row.a2 = IntervaltToInterval(v); row.a2_set = true; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tinst_transfn(static_cast<Temporal *>(s), (const TInstant *) row.a0.get(), row.a1, -1.0, (row.a2_set ? &row.a2 : nullptr));
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_181 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = true;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_app_tseq_transfn(static_cast<Temporal *>(s), (const TSequence *) row.a0.get());
+    }
+    static void *Combine(void *, void *) {
+        return nullptr;
+    }
+    static void *Copy(void *) {
+        return nullptr;
+    }
+    static void *Final(void *s) {
+        return temporal_append_finalfn(static_cast<Temporal *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        FlatVector::GetData<string_t>(result)[i] = TemporalToBlob(result, static_cast<Temporal *>(r));
+    }
+    static void Drop(void *r) {
+        meos_free(r);
+    }
+};
+
+struct AggOps_182 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_183 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_184 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_185 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_186 {
+    struct Row {
         CopyOwned<Raster> a0;
     };
     static constexpr idx_t ARITY = 1;
@@ -6464,7 +8570,7 @@ struct AggOps_134 {
     }
 };
 
-struct AggOps_135 {
+struct AggOps_187 {
     struct Row {
         CopyOwned<Raster> a0;
     };
@@ -6499,7 +8605,7 @@ struct AggOps_135 {
     }
 };
 
-struct AggOps_136 {
+struct AggOps_188 {
     struct Row {
         CopyOwned<Raster> a0;
         int32_t a1;
@@ -6539,7 +8645,7 @@ struct AggOps_136 {
     }
 };
 
-struct AggOps_137 {
+struct AggOps_189 {
     struct Row {
         CopyOwned<Raster> a0;
         CopyOwned<char> a1;
@@ -6578,7 +8684,7 @@ struct AggOps_137 {
     }
 };
 
-struct AggOps_138 {
+struct AggOps_190 {
     struct Row {
         CopyOwned<Raster> a0;
         int32_t a1;
@@ -6622,7 +8728,7 @@ struct AggOps_138 {
     }
 };
 
-struct AggOps_139 {
+struct AggOps_191 {
     struct Row {
         CopyOwned<Raster> a0;
         int32_t a1;
@@ -6686,7 +8792,7 @@ struct AggOps_139 {
     }
 };
 
-struct AggOps_140 {
+struct AggOps_192 {
     struct Row {
         CopyOwned<Raster> a0;
         bool a1;
@@ -6745,7 +8851,7 @@ struct AggOps_140 {
     }
 };
 
-struct AggOps_141 {
+struct AggOps_193 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -6784,7 +8890,7 @@ struct AggOps_141 {
     }
 };
 
-struct AggOps_142 {
+struct AggOps_194 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -6829,7 +8935,7 @@ struct AggOps_142 {
     }
 };
 
-struct AggOps_143 {
+struct AggOps_195 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -6868,7 +8974,7 @@ struct AggOps_143 {
     }
 };
 
-struct AggOps_144 {
+struct AggOps_196 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -6903,7 +9009,7 @@ struct AggOps_144 {
     }
 };
 
-struct AggOps_145 {
+struct AggOps_197 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -6943,7 +9049,7 @@ struct AggOps_145 {
     }
 };
 
-struct AggOps_146 {
+struct AggOps_198 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -6993,7 +9099,7 @@ struct AggOps_146 {
     }
 };
 
-struct AggOps_147 {
+struct AggOps_199 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7028,7 +9134,7 @@ struct AggOps_147 {
     }
 };
 
-struct AggOps_148 {
+struct AggOps_200 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7063,7 +9169,169 @@ struct AggOps_148 {
     }
 };
 
-struct AggOps_149 {
+struct AggOps_201 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_202 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_203 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_204 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_205 {
     struct Row {
         uint64_t a0;
     };
@@ -7098,7 +9366,7 @@ struct AggOps_149 {
     }
 };
 
-struct AggOps_150 {
+struct AggOps_206 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7133,7 +9401,7 @@ struct AggOps_150 {
     }
 };
 
-struct AggOps_151 {
+struct AggOps_207 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7168,7 +9436,7 @@ struct AggOps_151 {
     }
 };
 
-struct AggOps_152 {
+struct AggOps_208 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7207,7 +9475,7 @@ struct AggOps_152 {
     }
 };
 
-struct AggOps_153 {
+struct AggOps_209 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -7252,7 +9520,7 @@ struct AggOps_153 {
     }
 };
 
-struct AggOps_154 {
+struct AggOps_210 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7291,7 +9559,7 @@ struct AggOps_154 {
     }
 };
 
-struct AggOps_155 {
+struct AggOps_211 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7326,7 +9594,7 @@ struct AggOps_155 {
     }
 };
 
-struct AggOps_156 {
+struct AggOps_212 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -7366,7 +9634,7 @@ struct AggOps_156 {
     }
 };
 
-struct AggOps_157 {
+struct AggOps_213 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -7411,7 +9679,7 @@ struct AggOps_157 {
     }
 };
 
-struct AggOps_158 {
+struct AggOps_214 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -7446,7 +9714,169 @@ struct AggOps_158 {
     }
 };
 
-struct AggOps_159 {
+struct AggOps_215 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_216 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_217 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_218 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return tspatial_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return tspatial_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<NDStats> held(static_cast<NDStats *>(r), tspatial_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(tspatial_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        tspatial_stats_free(static_cast<NDStats *>(r));
+    }
+};
+
+struct AggOps_219 {
     struct Row {
         int32_t a0;
     };
@@ -7481,7 +9911,7 @@ struct AggOps_159 {
     }
 };
 
-struct AggOps_160 {
+struct AggOps_220 {
     struct Row {
         int64_t a0;
     };
@@ -7516,7 +9946,7 @@ struct AggOps_160 {
     }
 };
 
-struct AggOps_161 {
+struct AggOps_221 {
     struct Row {
         double a0;
     };
@@ -7551,7 +9981,7 @@ struct AggOps_161 {
     }
 };
 
-struct AggOps_162 {
+struct AggOps_222 {
     struct Row {
         MeosOwned<text> a0;
     };
@@ -7586,7 +10016,7 @@ struct AggOps_162 {
     }
 };
 
-struct AggOps_163 {
+struct AggOps_223 {
     struct Row {
         DateADT a0;
     };
@@ -7621,7 +10051,7 @@ struct AggOps_163 {
     }
 };
 
-struct AggOps_164 {
+struct AggOps_224 {
     struct Row {
         TimestampTz a0;
     };
@@ -7656,7 +10086,7 @@ struct AggOps_164 {
     }
 };
 
-struct AggOps_165 {
+struct AggOps_225 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7691,7 +10121,7 @@ struct AggOps_165 {
     }
 };
 
-struct AggOps_166 {
+struct AggOps_226 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7726,7 +10156,7 @@ struct AggOps_166 {
     }
 };
 
-struct AggOps_167 {
+struct AggOps_227 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7761,7 +10191,7 @@ struct AggOps_167 {
     }
 };
 
-struct AggOps_168 {
+struct AggOps_228 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7796,7 +10226,7 @@ struct AggOps_168 {
     }
 };
 
-struct AggOps_169 {
+struct AggOps_229 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7831,7 +10261,7 @@ struct AggOps_169 {
     }
 };
 
-struct AggOps_170 {
+struct AggOps_230 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -7866,7 +10296,7 @@ struct AggOps_170 {
     }
 };
 
-struct AggOps_171 {
+struct AggOps_231 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -7901,7 +10331,7 @@ struct AggOps_171 {
     }
 };
 
-struct AggOps_172 {
+struct AggOps_232 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -7936,7 +10366,7 @@ struct AggOps_172 {
     }
 };
 
-struct AggOps_173 {
+struct AggOps_233 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -7971,7 +10401,7 @@ struct AggOps_173 {
     }
 };
 
-struct AggOps_174 {
+struct AggOps_234 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8006,7 +10436,7 @@ struct AggOps_174 {
     }
 };
 
-struct AggOps_175 {
+struct AggOps_235 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8041,7 +10471,7 @@ struct AggOps_175 {
     }
 };
 
-struct AggOps_176 {
+struct AggOps_236 {
     struct Row {
         int32_t a0;
     };
@@ -8076,7 +10506,7 @@ struct AggOps_176 {
     }
 };
 
-struct AggOps_177 {
+struct AggOps_237 {
     struct Row {
         int64_t a0;
     };
@@ -8111,7 +10541,7 @@ struct AggOps_177 {
     }
 };
 
-struct AggOps_178 {
+struct AggOps_238 {
     struct Row {
         double a0;
     };
@@ -8146,7 +10576,7 @@ struct AggOps_178 {
     }
 };
 
-struct AggOps_179 {
+struct AggOps_239 {
     struct Row {
         DateADT a0;
     };
@@ -8181,7 +10611,7 @@ struct AggOps_179 {
     }
 };
 
-struct AggOps_180 {
+struct AggOps_240 {
     struct Row {
         TimestampTz a0;
     };
@@ -8216,7 +10646,7 @@ struct AggOps_180 {
     }
 };
 
-struct AggOps_181 {
+struct AggOps_241 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -8251,7 +10681,7 @@ struct AggOps_181 {
     }
 };
 
-struct AggOps_182 {
+struct AggOps_242 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -8286,7 +10716,7 @@ struct AggOps_182 {
     }
 };
 
-struct AggOps_183 {
+struct AggOps_243 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -8321,7 +10751,7 @@ struct AggOps_183 {
     }
 };
 
-struct AggOps_184 {
+struct AggOps_244 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -8356,7 +10786,7 @@ struct AggOps_184 {
     }
 };
 
-struct AggOps_185 {
+struct AggOps_245 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -8391,7 +10821,7 @@ struct AggOps_185 {
     }
 };
 
-struct AggOps_186 {
+struct AggOps_246 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8426,7 +10856,7 @@ struct AggOps_186 {
     }
 };
 
-struct AggOps_187 {
+struct AggOps_247 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8461,7 +10891,7 @@ struct AggOps_187 {
     }
 };
 
-struct AggOps_188 {
+struct AggOps_248 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8496,7 +10926,7 @@ struct AggOps_188 {
     }
 };
 
-struct AggOps_189 {
+struct AggOps_249 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8531,7 +10961,7 @@ struct AggOps_189 {
     }
 };
 
-struct AggOps_190 {
+struct AggOps_250 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8566,7 +10996,7 @@ struct AggOps_190 {
     }
 };
 
-struct AggOps_191 {
+struct AggOps_251 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8601,7 +11031,7 @@ struct AggOps_191 {
     }
 };
 
-struct AggOps_192 {
+struct AggOps_252 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8636,7 +11066,7 @@ struct AggOps_192 {
     }
 };
 
-struct AggOps_193 {
+struct AggOps_253 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8671,7 +11101,7 @@ struct AggOps_193 {
     }
 };
 
-struct AggOps_194 {
+struct AggOps_254 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8706,7 +11136,7 @@ struct AggOps_194 {
     }
 };
 
-struct AggOps_195 {
+struct AggOps_255 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -8741,7 +11171,7 @@ struct AggOps_195 {
     }
 };
 
-struct AggOps_196 {
+struct AggOps_256 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8776,7 +11206,7 @@ struct AggOps_196 {
     }
 };
 
-struct AggOps_197 {
+struct AggOps_257 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8811,7 +11241,7 @@ struct AggOps_197 {
     }
 };
 
-struct AggOps_198 {
+struct AggOps_258 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8846,7 +11276,7 @@ struct AggOps_198 {
     }
 };
 
-struct AggOps_199 {
+struct AggOps_259 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8881,7 +11311,7 @@ struct AggOps_199 {
     }
 };
 
-struct AggOps_200 {
+struct AggOps_260 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -8916,7 +11346,412 @@ struct AggOps_200 {
     }
 };
 
-struct AggOps_201 {
+struct AggOps_261 {
+    struct Row {
+        CopyOwned<Span> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_262 {
+    struct Row {
+        CopyOwned<Span> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_263 {
+    struct Row {
+        CopyOwned<Span> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_264 {
+    struct Row {
+        CopyOwned<Span> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_265 {
+    struct Row {
+        CopyOwned<Span> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_266 {
+    struct Row {
+        CopyOwned<Span> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_267 {
+    struct Row {
+        CopyOwned<Span> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_268 {
+    struct Row {
+        CopyOwned<Span> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_269 {
+    struct Row {
+        CopyOwned<Span> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_270 {
+    struct Row {
+        CopyOwned<Span> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToSpan(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return span_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return span_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<SpanStats> held(static_cast<SpanStats *>(r), span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        span_stats_free(static_cast<SpanStats *>(r));
+    }
+};
+
+struct AggOps_271 {
     struct Row {
         CopyOwned<TBox> a0;
     };
@@ -8951,7 +11786,7 @@ struct AggOps_201 {
     }
 };
 
-struct AggOps_202 {
+struct AggOps_272 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -8986,7 +11821,7 @@ struct AggOps_202 {
     }
 };
 
-struct AggOps_203 {
+struct AggOps_273 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9021,7 +11856,7 @@ struct AggOps_203 {
     }
 };
 
-struct AggOps_204 {
+struct AggOps_274 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9056,7 +11891,7 @@ struct AggOps_204 {
     }
 };
 
-struct AggOps_205 {
+struct AggOps_275 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9091,7 +11926,7 @@ struct AggOps_205 {
     }
 };
 
-struct AggOps_206 {
+struct AggOps_276 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9126,7 +11961,7 @@ struct AggOps_206 {
     }
 };
 
-struct AggOps_207 {
+struct AggOps_277 {
     struct Row {
         TimestampTz a0;
     };
@@ -9165,7 +12000,7 @@ struct AggOps_207 {
     }
 };
 
-struct AggOps_208 {
+struct AggOps_278 {
     struct Row {
         CopyOwned<Set> a0;
     };
@@ -9204,7 +12039,7 @@ struct AggOps_208 {
     }
 };
 
-struct AggOps_209 {
+struct AggOps_279 {
     struct Row {
         CopyOwned<Span> a0;
     };
@@ -9243,7 +12078,7 @@ struct AggOps_209 {
     }
 };
 
-struct AggOps_210 {
+struct AggOps_280 {
     struct Row {
         CopyOwned<SpanSet> a0;
     };
@@ -9282,7 +12117,7 @@ struct AggOps_210 {
     }
 };
 
-struct AggOps_211 {
+struct AggOps_281 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9321,7 +12156,7 @@ struct AggOps_211 {
     }
 };
 
-struct AggOps_212 {
+struct AggOps_282 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9360,7 +12195,7 @@ struct AggOps_212 {
     }
 };
 
-struct AggOps_213 {
+struct AggOps_283 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9399,7 +12234,7 @@ struct AggOps_213 {
     }
 };
 
-struct AggOps_214 {
+struct AggOps_284 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9438,7 +12273,7 @@ struct AggOps_214 {
     }
 };
 
-struct AggOps_215 {
+struct AggOps_285 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9477,7 +12312,7 @@ struct AggOps_215 {
     }
 };
 
-struct AggOps_216 {
+struct AggOps_286 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9516,7 +12351,7 @@ struct AggOps_216 {
     }
 };
 
-struct AggOps_217 {
+struct AggOps_287 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9555,7 +12390,7 @@ struct AggOps_217 {
     }
 };
 
-struct AggOps_218 {
+struct AggOps_288 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9594,7 +12429,7 @@ struct AggOps_218 {
     }
 };
 
-struct AggOps_219 {
+struct AggOps_289 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9633,7 +12468,7 @@ struct AggOps_219 {
     }
 };
 
-struct AggOps_220 {
+struct AggOps_290 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9672,7 +12507,7 @@ struct AggOps_220 {
     }
 };
 
-struct AggOps_221 {
+struct AggOps_291 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9711,7 +12546,7 @@ struct AggOps_221 {
     }
 };
 
-struct AggOps_222 {
+struct AggOps_292 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9750,7 +12585,7 @@ struct AggOps_222 {
     }
 };
 
-struct AggOps_223 {
+struct AggOps_293 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9789,7 +12624,7 @@ struct AggOps_223 {
     }
 };
 
-struct AggOps_224 {
+struct AggOps_294 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9828,7 +12663,7 @@ struct AggOps_224 {
     }
 };
 
-struct AggOps_225 {
+struct AggOps_295 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9867,7 +12702,7 @@ struct AggOps_225 {
     }
 };
 
-struct AggOps_226 {
+struct AggOps_296 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9906,7 +12741,7 @@ struct AggOps_226 {
     }
 };
 
-struct AggOps_227 {
+struct AggOps_297 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9945,7 +12780,7 @@ struct AggOps_227 {
     }
 };
 
-struct AggOps_228 {
+struct AggOps_298 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -9984,7 +12819,7 @@ struct AggOps_228 {
     }
 };
 
-struct AggOps_229 {
+struct AggOps_299 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10023,7 +12858,7 @@ struct AggOps_229 {
     }
 };
 
-struct AggOps_230 {
+struct AggOps_300 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10062,7 +12897,7 @@ struct AggOps_230 {
     }
 };
 
-struct AggOps_231 {
+struct AggOps_301 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10101,7 +12936,7 @@ struct AggOps_231 {
     }
 };
 
-struct AggOps_232 {
+struct AggOps_302 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10140,7 +12975,7 @@ struct AggOps_232 {
     }
 };
 
-struct AggOps_233 {
+struct AggOps_303 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10179,7 +13014,7 @@ struct AggOps_233 {
     }
 };
 
-struct AggOps_234 {
+struct AggOps_304 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10218,7 +13053,7 @@ struct AggOps_234 {
     }
 };
 
-struct AggOps_235 {
+struct AggOps_305 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10257,7 +13092,7 @@ struct AggOps_235 {
     }
 };
 
-struct AggOps_236 {
+struct AggOps_306 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10296,7 +13131,7 @@ struct AggOps_236 {
     }
 };
 
-struct AggOps_237 {
+struct AggOps_307 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10331,7 +13166,7 @@ struct AggOps_237 {
     }
 };
 
-struct AggOps_238 {
+struct AggOps_308 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10371,7 +13206,7 @@ struct AggOps_238 {
     }
 };
 
-struct AggOps_239 {
+struct AggOps_309 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10416,7 +13251,7 @@ struct AggOps_239 {
     }
 };
 
-struct AggOps_240 {
+struct AggOps_310 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10451,7 +13286,7 @@ struct AggOps_240 {
     }
 };
 
-struct AggOps_241 {
+struct AggOps_311 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10491,7 +13326,7 @@ struct AggOps_241 {
     }
 };
 
-struct AggOps_242 {
+struct AggOps_312 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10541,7 +13376,7 @@ struct AggOps_242 {
     }
 };
 
-struct AggOps_243 {
+struct AggOps_313 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10576,7 +13411,7 @@ struct AggOps_243 {
     }
 };
 
-struct AggOps_244 {
+struct AggOps_314 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10616,7 +13451,7 @@ struct AggOps_244 {
     }
 };
 
-struct AggOps_245 {
+struct AggOps_315 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10666,7 +13501,7 @@ struct AggOps_245 {
     }
 };
 
-struct AggOps_246 {
+struct AggOps_316 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10701,7 +13536,7 @@ struct AggOps_246 {
     }
 };
 
-struct AggOps_247 {
+struct AggOps_317 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10741,7 +13576,7 @@ struct AggOps_247 {
     }
 };
 
-struct AggOps_248 {
+struct AggOps_318 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10791,7 +13626,7 @@ struct AggOps_248 {
     }
 };
 
-struct AggOps_249 {
+struct AggOps_319 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10826,7 +13661,7 @@ struct AggOps_249 {
     }
 };
 
-struct AggOps_250 {
+struct AggOps_320 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10866,7 +13701,7 @@ struct AggOps_250 {
     }
 };
 
-struct AggOps_251 {
+struct AggOps_321 {
     struct Row {
         CopyOwned<Temporal> a0;
         interpType a1;
@@ -10911,7 +13746,7 @@ struct AggOps_251 {
     }
 };
 
-struct AggOps_252 {
+struct AggOps_322 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10946,7 +13781,7 @@ struct AggOps_252 {
     }
 };
 
-struct AggOps_253 {
+struct AggOps_323 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -10981,7 +13816,7 @@ struct AggOps_253 {
     }
 };
 
-struct AggOps_254 {
+struct AggOps_324 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -11016,7 +13851,7 @@ struct AggOps_254 {
     }
 };
 
-struct AggOps_255 {
+struct AggOps_325 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -11051,7 +13886,7 @@ struct AggOps_255 {
     }
 };
 
-struct AggOps_256 {
+struct AggOps_326 {
     struct Row {
         CopyOwned<Temporal> a0;
     };
@@ -11086,7 +13921,412 @@ struct AggOps_256 {
     }
 };
 
-struct AggOps_257 {
+struct AggOps_327 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_328 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_329 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_330 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_331 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_332 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_333 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_334 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_335 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+    };
+    static constexpr idx_t ARITY = 1;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, 100);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_336 {
+    struct Row {
+        CopyOwned<Temporal> a0;
+        int32_t a1;
+    };
+    static constexpr idx_t ARITY = 2;
+    static constexpr bool GATHERS = false;
+    static constexpr bool HAS_FINAL = true;
+    static constexpr bool KEEPS = true;
+    static bool Read(UnifiedVectorFormat fmt[], idx_t i, Row &row) {
+        idx_t j0 = fmt[0].sel->get_index(i);
+        bool n0 = !fmt[0].validity.RowIsValid(j0);
+        if (n0) return false;
+        idx_t j1 = fmt[1].sel->get_index(i);
+        bool n1 = !fmt[1].validity.RowIsValid(j1);
+        if (n1) return false;
+        { auto &v = UnifiedVectorFormat::GetData<string_t>(fmt[0])[j0]; row.a0 = BlobToTemporal(v); }
+        { auto &v = UnifiedVectorFormat::GetData<int32_t>(fmt[1])[j1]; row.a1 = v; }
+        return true;
+    }
+    static void *Transition(void *s, Row &row) {
+        return temporal_stats_transfn(static_cast<StatsState *>(s), row.a0, row.a1);
+    }
+    static void *Combine(void *a, void *b) {
+        return stats_combinefn(static_cast<StatsState *>(a), static_cast<StatsState *>(b));
+    }
+    static void *Copy(void *s) {
+        return stats_combinefn(nullptr, static_cast<StatsState *>(s));
+    }
+    static void *Final(void *s) {
+        return temporal_stats_finalfn(static_cast<StatsState *>(s));
+    }
+    static void Write(Vector &result, idx_t i, void *r) {
+        std::shared_ptr<TemporalStats> held(static_cast<TemporalStats *>(r), temporal_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(temporal_stats_serialize(held.get(), &size));
+        FlatVector::GetData<string_t>(result)[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    static void Drop(void *r) {
+        temporal_stats_free(static_cast<TemporalStats *>(r));
+    }
+};
+
+struct AggOps_337 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11131,7 +14371,7 @@ struct AggOps_257 {
     }
 };
 
-struct AggOps_258 {
+struct AggOps_338 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11176,7 +14416,7 @@ struct AggOps_258 {
     }
 };
 
-struct AggOps_259 {
+struct AggOps_339 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11221,7 +14461,7 @@ struct AggOps_259 {
     }
 };
 
-struct AggOps_260 {
+struct AggOps_340 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11266,7 +14506,7 @@ struct AggOps_260 {
     }
 };
 
-struct AggOps_261 {
+struct AggOps_341 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11311,7 +14551,7 @@ struct AggOps_261 {
     }
 };
 
-struct AggOps_262 {
+struct AggOps_342 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11356,7 +14596,7 @@ struct AggOps_262 {
     }
 };
 
-struct AggOps_263 {
+struct AggOps_343 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11401,7 +14641,7 @@ struct AggOps_263 {
     }
 };
 
-struct AggOps_264 {
+struct AggOps_344 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11446,7 +14686,7 @@ struct AggOps_264 {
     }
 };
 
-struct AggOps_265 {
+struct AggOps_345 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11491,7 +14731,7 @@ struct AggOps_265 {
     }
 };
 
-struct AggOps_266 {
+struct AggOps_346 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11536,7 +14776,7 @@ struct AggOps_266 {
     }
 };
 
-struct AggOps_267 {
+struct AggOps_347 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11581,7 +14821,7 @@ struct AggOps_267 {
     }
 };
 
-struct AggOps_268 {
+struct AggOps_348 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11626,7 +14866,7 @@ struct AggOps_268 {
     }
 };
 
-struct AggOps_269 {
+struct AggOps_349 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11671,7 +14911,7 @@ struct AggOps_269 {
     }
 };
 
-struct AggOps_270 {
+struct AggOps_350 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11716,7 +14956,7 @@ struct AggOps_270 {
     }
 };
 
-struct AggOps_271 {
+struct AggOps_351 {
     struct Row {
         CopyOwned<Temporal> a0;
         MeosInterval a1;
@@ -11761,7 +15001,7 @@ struct AggOps_271 {
     }
 };
 
-struct AggOps_272 {
+struct AggOps_352 {
     struct Row {
         CopyOwned<Temporal> a0;
         double a1;
@@ -11809,376 +15049,472 @@ void RegisterGeneratedAggregates(ExtensionLoader &loader) {
         set.AddFunction(MeosAggregate<AggOps_6>::Function({CbufferTypes::tcbuffer()}, CbufferTypes::tcbuffer()));
         set.AddFunction(MeosAggregate<AggOps_7>::Function({CbufferTypes::tcbuffer(), LogicalType::VARCHAR}, CbufferTypes::tcbuffer()));
         set.AddFunction(MeosAggregate<AggOps_8>::Function({CbufferTypes::tcbuffer(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, CbufferTypes::tcbuffer()));
-        set.AddFunction(MeosAggregate<AggOps_22>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_23>::Function({TGeometryTypes::tgeometry(), LogicalType::VARCHAR}, TGeometryTypes::tgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_24>::Function({TGeometryTypes::tgeometry(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TGeometryTypes::tgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_25>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
-        set.AddFunction(MeosAggregate<AggOps_26>::Function({TGeographyTypes::tgeography(), LogicalType::VARCHAR}, TGeographyTypes::tgeography()));
-        set.AddFunction(MeosAggregate<AggOps_27>::Function({TGeographyTypes::tgeography(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TGeographyTypes::tgeography()));
-        set.AddFunction(MeosAggregate<AggOps_39>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_40>::Function({TgeompointType::tgeompoint(), LogicalType::VARCHAR}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_41>::Function({TgeompointType::tgeompoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_42>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_43>::Function({TgeogpointType::tgeogpoint(), LogicalType::VARCHAR}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_44>::Function({TgeogpointType::tgeogpoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_55>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
-        set.AddFunction(MeosAggregate<AggOps_56>::Function({H3indexTypes::th3index(), LogicalType::VARCHAR}, H3indexTypes::th3index()));
-        set.AddFunction(MeosAggregate<AggOps_57>::Function({H3indexTypes::th3index(), LogicalType::VARCHAR, LogicalType::INTERVAL}, H3indexTypes::th3index()));
-        set.AddFunction(MeosAggregate<AggOps_65>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
-        set.AddFunction(MeosAggregate<AggOps_66>::Function({TJsonbTypes::tjsonb(), LogicalType::VARCHAR}, TJsonbTypes::tjsonb()));
-        set.AddFunction(MeosAggregate<AggOps_67>::Function({TJsonbTypes::tjsonb(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TJsonbTypes::tjsonb()));
-        set.AddFunction(MeosAggregate<AggOps_76>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
-        set.AddFunction(MeosAggregate<AggOps_77>::Function({NpointTypes::tnpoint(), LogicalType::VARCHAR}, NpointTypes::tnpoint()));
-        set.AddFunction(MeosAggregate<AggOps_78>::Function({NpointTypes::tnpoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, NpointTypes::tnpoint()));
-        set.AddFunction(MeosAggregate<AggOps_95>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
-        set.AddFunction(MeosAggregate<AggOps_96>::Function({TPcpointTypes::tpcpoint(), LogicalType::VARCHAR}, TPcpointTypes::tpcpoint()));
-        set.AddFunction(MeosAggregate<AggOps_97>::Function({TPcpointTypes::tpcpoint(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TPcpointTypes::tpcpoint()));
-        set.AddFunction(MeosAggregate<AggOps_98>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
-        set.AddFunction(MeosAggregate<AggOps_99>::Function({TPcpatchTypes::tpcpatch(), LogicalType::VARCHAR}, TPcpatchTypes::tpcpatch()));
-        set.AddFunction(MeosAggregate<AggOps_100>::Function({TPcpatchTypes::tpcpatch(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TPcpatchTypes::tpcpatch()));
-        set.AddFunction(MeosAggregate<AggOps_109>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
-        set.AddFunction(MeosAggregate<AggOps_110>::Function({PoseTypes::tpose(), LogicalType::VARCHAR}, PoseTypes::tpose()));
-        set.AddFunction(MeosAggregate<AggOps_111>::Function({PoseTypes::tpose(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, PoseTypes::tpose()));
-        set.AddFunction(MeosAggregate<AggOps_119>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_120>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_121>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR, LogicalType::INTERVAL}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_122>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_130>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
-        set.AddFunction(MeosAggregate<AggOps_131>::Function({QuadbinTypes::tquadbin(), LogicalType::VARCHAR}, QuadbinTypes::tquadbin()));
-        set.AddFunction(MeosAggregate<AggOps_132>::Function({QuadbinTypes::tquadbin(), LogicalType::VARCHAR, LogicalType::INTERVAL}, QuadbinTypes::tquadbin()));
-        set.AddFunction(MeosAggregate<AggOps_144>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_145>::Function({TrgeometryTypes::trgeometry(), LogicalType::VARCHAR}, TrgeometryTypes::trgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_146>::Function({TrgeometryTypes::trgeometry(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TrgeometryTypes::trgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_155>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
-        set.AddFunction(MeosAggregate<AggOps_156>::Function({S2cellTypes::ts2cell(), LogicalType::VARCHAR}, S2cellTypes::ts2cell()));
-        set.AddFunction(MeosAggregate<AggOps_157>::Function({S2cellTypes::ts2cell(), LogicalType::VARCHAR, LogicalType::INTERVAL}, S2cellTypes::ts2cell()));
-        set.AddFunction(MeosAggregate<AggOps_237>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
-        set.AddFunction(MeosAggregate<AggOps_238>::Function({TemporalTypes::tbool(), LogicalType::VARCHAR}, TemporalTypes::tbool()));
-        set.AddFunction(MeosAggregate<AggOps_239>::Function({TemporalTypes::tbool(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TemporalTypes::tbool()));
-        set.AddFunction(MeosAggregate<AggOps_240>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_241>::Function({TemporalTypes::tint(), LogicalType::VARCHAR}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_242>::Function({TemporalTypes::tint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_243>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_244>::Function({TemporalTypes::tbigint(), LogicalType::VARCHAR}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_245>::Function({TemporalTypes::tbigint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_246>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_247>::Function({TemporalTypes::tfloat(), LogicalType::VARCHAR}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_248>::Function({TemporalTypes::tfloat(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_249>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
-        set.AddFunction(MeosAggregate<AggOps_250>::Function({TemporalTypes::ttext(), LogicalType::VARCHAR}, TemporalTypes::ttext()));
-        set.AddFunction(MeosAggregate<AggOps_251>::Function({TemporalTypes::ttext(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_26>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_27>::Function({TGeometryTypes::tgeometry(), LogicalType::VARCHAR}, TGeometryTypes::tgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_28>::Function({TGeometryTypes::tgeometry(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TGeometryTypes::tgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_29>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
+        set.AddFunction(MeosAggregate<AggOps_30>::Function({TGeographyTypes::tgeography(), LogicalType::VARCHAR}, TGeographyTypes::tgeography()));
+        set.AddFunction(MeosAggregate<AggOps_31>::Function({TGeographyTypes::tgeography(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TGeographyTypes::tgeography()));
+        set.AddFunction(MeosAggregate<AggOps_53>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_54>::Function({TgeompointType::tgeompoint(), LogicalType::VARCHAR}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_55>::Function({TgeompointType::tgeompoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_56>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_57>::Function({TgeogpointType::tgeogpoint(), LogicalType::VARCHAR}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_58>::Function({TgeogpointType::tgeogpoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_77>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
+        set.AddFunction(MeosAggregate<AggOps_78>::Function({H3indexTypes::th3index(), LogicalType::VARCHAR}, H3indexTypes::th3index()));
+        set.AddFunction(MeosAggregate<AggOps_79>::Function({H3indexTypes::th3index(), LogicalType::VARCHAR, LogicalType::INTERVAL}, H3indexTypes::th3index()));
+        set.AddFunction(MeosAggregate<AggOps_91>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
+        set.AddFunction(MeosAggregate<AggOps_92>::Function({TJsonbTypes::tjsonb(), LogicalType::VARCHAR}, TJsonbTypes::tjsonb()));
+        set.AddFunction(MeosAggregate<AggOps_93>::Function({TJsonbTypes::tjsonb(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TJsonbTypes::tjsonb()));
+        set.AddFunction(MeosAggregate<AggOps_104>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
+        set.AddFunction(MeosAggregate<AggOps_105>::Function({NpointTypes::tnpoint(), LogicalType::VARCHAR}, NpointTypes::tnpoint()));
+        set.AddFunction(MeosAggregate<AggOps_106>::Function({NpointTypes::tnpoint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, NpointTypes::tnpoint()));
+        set.AddFunction(MeosAggregate<AggOps_127>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
+        set.AddFunction(MeosAggregate<AggOps_128>::Function({TPcpointTypes::tpcpoint(), LogicalType::VARCHAR}, TPcpointTypes::tpcpoint()));
+        set.AddFunction(MeosAggregate<AggOps_129>::Function({TPcpointTypes::tpcpoint(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TPcpointTypes::tpcpoint()));
+        set.AddFunction(MeosAggregate<AggOps_130>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
+        set.AddFunction(MeosAggregate<AggOps_131>::Function({TPcpatchTypes::tpcpatch(), LogicalType::VARCHAR}, TPcpatchTypes::tpcpatch()));
+        set.AddFunction(MeosAggregate<AggOps_132>::Function({TPcpatchTypes::tpcpatch(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TPcpatchTypes::tpcpatch()));
+        set.AddFunction(MeosAggregate<AggOps_149>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
+        set.AddFunction(MeosAggregate<AggOps_150>::Function({PoseTypes::tpose(), LogicalType::VARCHAR}, PoseTypes::tpose()));
+        set.AddFunction(MeosAggregate<AggOps_151>::Function({PoseTypes::tpose(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, PoseTypes::tpose()));
+        set.AddFunction(MeosAggregate<AggOps_163>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_164>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_165>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR, LogicalType::INTERVAL}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_166>::Function({PosechainTypes::tposechain(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_178>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
+        set.AddFunction(MeosAggregate<AggOps_179>::Function({QuadbinTypes::tquadbin(), LogicalType::VARCHAR}, QuadbinTypes::tquadbin()));
+        set.AddFunction(MeosAggregate<AggOps_180>::Function({QuadbinTypes::tquadbin(), LogicalType::VARCHAR, LogicalType::INTERVAL}, QuadbinTypes::tquadbin()));
+        set.AddFunction(MeosAggregate<AggOps_196>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_197>::Function({TrgeometryTypes::trgeometry(), LogicalType::VARCHAR}, TrgeometryTypes::trgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_198>::Function({TrgeometryTypes::trgeometry(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TrgeometryTypes::trgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_211>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
+        set.AddFunction(MeosAggregate<AggOps_212>::Function({S2cellTypes::ts2cell(), LogicalType::VARCHAR}, S2cellTypes::ts2cell()));
+        set.AddFunction(MeosAggregate<AggOps_213>::Function({S2cellTypes::ts2cell(), LogicalType::VARCHAR, LogicalType::INTERVAL}, S2cellTypes::ts2cell()));
+        set.AddFunction(MeosAggregate<AggOps_307>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_308>::Function({TemporalTypes::tbool(), LogicalType::VARCHAR}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_309>::Function({TemporalTypes::tbool(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_310>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_311>::Function({TemporalTypes::tint(), LogicalType::VARCHAR}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_312>::Function({TemporalTypes::tint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_313>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_314>::Function({TemporalTypes::tbigint(), LogicalType::VARCHAR}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_315>::Function({TemporalTypes::tbigint(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_316>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_317>::Function({TemporalTypes::tfloat(), LogicalType::VARCHAR}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_318>::Function({TemporalTypes::tfloat(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_319>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_320>::Function({TemporalTypes::ttext(), LogicalType::VARCHAR}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_321>::Function({TemporalTypes::ttext(), LogicalType::VARCHAR, LogicalType::INTERVAL}, TemporalTypes::ttext()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("appendSequenceAgg");
         set.AddFunction(MeosAggregate<AggOps_9>::Function({CbufferTypes::tcbuffer()}, CbufferTypes::tcbuffer()));
-        set.AddFunction(MeosAggregate<AggOps_28>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_29>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
-        set.AddFunction(MeosAggregate<AggOps_45>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_46>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_58>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
-        set.AddFunction(MeosAggregate<AggOps_68>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
-        set.AddFunction(MeosAggregate<AggOps_79>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
-        set.AddFunction(MeosAggregate<AggOps_101>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
-        set.AddFunction(MeosAggregate<AggOps_102>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
-        set.AddFunction(MeosAggregate<AggOps_112>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
-        set.AddFunction(MeosAggregate<AggOps_123>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_133>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
-        set.AddFunction(MeosAggregate<AggOps_147>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_158>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
-        set.AddFunction(MeosAggregate<AggOps_252>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
-        set.AddFunction(MeosAggregate<AggOps_253>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_254>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_255>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_256>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_32>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_33>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
+        set.AddFunction(MeosAggregate<AggOps_59>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_60>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_80>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
+        set.AddFunction(MeosAggregate<AggOps_94>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
+        set.AddFunction(MeosAggregate<AggOps_107>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
+        set.AddFunction(MeosAggregate<AggOps_133>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
+        set.AddFunction(MeosAggregate<AggOps_134>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
+        set.AddFunction(MeosAggregate<AggOps_152>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
+        set.AddFunction(MeosAggregate<AggOps_167>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_181>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
+        set.AddFunction(MeosAggregate<AggOps_199>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_214>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
+        set.AddFunction(MeosAggregate<AggOps_322>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_323>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_324>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_325>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_326>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("extent");
         set.AddFunction(MeosAggregate<AggOps_2>::Function({CbufferTypes::tcbuffer()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_13>::Function({StboxType::stbox()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_14>::Function({TGeometryTypes::tgeometry()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_15>::Function({TGeographyTypes::tgeography()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_30>::Function({TgeompointType::tgeompoint()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_31>::Function({TgeogpointType::tgeogpoint()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_51>::Function({H3indexTypes::th3index()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_61>::Function({TJsonbTypes::tjsonb()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_71>::Function({NpointTypes::tnpoint()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_84>::Function({TpcboxType::tpcbox()}, TpcboxType::tpcbox()));
-        set.AddFunction(MeosAggregate<AggOps_85>::Function({TPcpointTypes::tpcpoint()}, TpcboxType::tpcbox()));
-        set.AddFunction(MeosAggregate<AggOps_86>::Function({TPcpatchTypes::tpcpatch()}, TpcboxType::tpcbox()));
-        set.AddFunction(MeosAggregate<AggOps_106>::Function({PoseTypes::tpose()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_116>::Function({PosechainTypes::tposechain()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_126>::Function({QuadbinTypes::tquadbin()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_148>::Function({TrgeometryTypes::trgeometry()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_151>::Function({S2cellTypes::ts2cell()}, StboxType::stbox()));
-        set.AddFunction(MeosAggregate<AggOps_171>::Function({SpanTypes::intspan()}, SpanTypes::intspan()));
-        set.AddFunction(MeosAggregate<AggOps_172>::Function({SpanTypes::bigintspan()}, SpanTypes::bigintspan()));
-        set.AddFunction(MeosAggregate<AggOps_173>::Function({SpanTypes::floatspan()}, SpanTypes::floatspan()));
-        set.AddFunction(MeosAggregate<AggOps_174>::Function({SpanTypes::datespan()}, SpanTypes::datespan()));
-        set.AddFunction(MeosAggregate<AggOps_175>::Function({SpanTypes::tstzspan()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_176>::Function({LogicalType::INTEGER}, SpanTypes::intspan()));
-        set.AddFunction(MeosAggregate<AggOps_177>::Function({LogicalType::BIGINT}, SpanTypes::bigintspan()));
-        set.AddFunction(MeosAggregate<AggOps_178>::Function({LogicalType::DOUBLE}, SpanTypes::floatspan()));
-        set.AddFunction(MeosAggregate<AggOps_179>::Function({LogicalType::DATE}, SpanTypes::datespan()));
-        set.AddFunction(MeosAggregate<AggOps_180>::Function({LogicalType::TIMESTAMP_TZ}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_181>::Function({SetTypes::intset()}, SpanTypes::intspan()));
-        set.AddFunction(MeosAggregate<AggOps_182>::Function({SetTypes::bigintset()}, SpanTypes::bigintspan()));
-        set.AddFunction(MeosAggregate<AggOps_183>::Function({SetTypes::floatset()}, SpanTypes::floatspan()));
-        set.AddFunction(MeosAggregate<AggOps_184>::Function({SetTypes::dateset()}, SpanTypes::datespan()));
-        set.AddFunction(MeosAggregate<AggOps_185>::Function({SetTypes::tstzset()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_186>::Function({SpansetTypes::intspanset()}, SpanTypes::intspan()));
-        set.AddFunction(MeosAggregate<AggOps_187>::Function({SpansetTypes::bigintspanset()}, SpanTypes::bigintspan()));
-        set.AddFunction(MeosAggregate<AggOps_188>::Function({SpansetTypes::floatspanset()}, SpanTypes::floatspan()));
-        set.AddFunction(MeosAggregate<AggOps_189>::Function({SpansetTypes::datespanset()}, SpanTypes::datespan()));
-        set.AddFunction(MeosAggregate<AggOps_190>::Function({SpansetTypes::tstzspanset()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_201>::Function({TboxType::tbox()}, TboxType::tbox()));
-        set.AddFunction(MeosAggregate<AggOps_202>::Function({TemporalTypes::tbool()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_203>::Function({TemporalTypes::ttext()}, SpanTypes::tstzspan()));
-        set.AddFunction(MeosAggregate<AggOps_204>::Function({TemporalTypes::tint()}, TboxType::tbox()));
-        set.AddFunction(MeosAggregate<AggOps_205>::Function({TemporalTypes::tbigint()}, TboxType::tbox()));
-        set.AddFunction(MeosAggregate<AggOps_206>::Function({TemporalTypes::tfloat()}, TboxType::tbox()));
+        set.AddFunction(MeosAggregate<AggOps_17>::Function({StboxType::stbox()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_18>::Function({TGeometryTypes::tgeometry()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_19>::Function({TGeographyTypes::tgeography()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_44>::Function({TgeompointType::tgeompoint()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_45>::Function({TgeogpointType::tgeogpoint()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_73>::Function({H3indexTypes::th3index()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_87>::Function({TJsonbTypes::tjsonb()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_99>::Function({NpointTypes::tnpoint()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_116>::Function({TpcboxType::tpcbox()}, TpcboxType::tpcbox()));
+        set.AddFunction(MeosAggregate<AggOps_117>::Function({TPcpointTypes::tpcpoint()}, TpcboxType::tpcbox()));
+        set.AddFunction(MeosAggregate<AggOps_118>::Function({TPcpatchTypes::tpcpatch()}, TpcboxType::tpcbox()));
+        set.AddFunction(MeosAggregate<AggOps_146>::Function({PoseTypes::tpose()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_160>::Function({PosechainTypes::tposechain()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_174>::Function({QuadbinTypes::tquadbin()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_200>::Function({TrgeometryTypes::trgeometry()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_207>::Function({S2cellTypes::ts2cell()}, StboxType::stbox()));
+        set.AddFunction(MeosAggregate<AggOps_231>::Function({SpanTypes::intspan()}, SpanTypes::intspan()));
+        set.AddFunction(MeosAggregate<AggOps_232>::Function({SpanTypes::bigintspan()}, SpanTypes::bigintspan()));
+        set.AddFunction(MeosAggregate<AggOps_233>::Function({SpanTypes::floatspan()}, SpanTypes::floatspan()));
+        set.AddFunction(MeosAggregate<AggOps_234>::Function({SpanTypes::datespan()}, SpanTypes::datespan()));
+        set.AddFunction(MeosAggregate<AggOps_235>::Function({SpanTypes::tstzspan()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_236>::Function({LogicalType::INTEGER}, SpanTypes::intspan()));
+        set.AddFunction(MeosAggregate<AggOps_237>::Function({LogicalType::BIGINT}, SpanTypes::bigintspan()));
+        set.AddFunction(MeosAggregate<AggOps_238>::Function({LogicalType::DOUBLE}, SpanTypes::floatspan()));
+        set.AddFunction(MeosAggregate<AggOps_239>::Function({LogicalType::DATE}, SpanTypes::datespan()));
+        set.AddFunction(MeosAggregate<AggOps_240>::Function({LogicalType::TIMESTAMP_TZ}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_241>::Function({SetTypes::intset()}, SpanTypes::intspan()));
+        set.AddFunction(MeosAggregate<AggOps_242>::Function({SetTypes::bigintset()}, SpanTypes::bigintspan()));
+        set.AddFunction(MeosAggregate<AggOps_243>::Function({SetTypes::floatset()}, SpanTypes::floatspan()));
+        set.AddFunction(MeosAggregate<AggOps_244>::Function({SetTypes::dateset()}, SpanTypes::datespan()));
+        set.AddFunction(MeosAggregate<AggOps_245>::Function({SetTypes::tstzset()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_246>::Function({SpansetTypes::intspanset()}, SpanTypes::intspan()));
+        set.AddFunction(MeosAggregate<AggOps_247>::Function({SpansetTypes::bigintspanset()}, SpanTypes::bigintspan()));
+        set.AddFunction(MeosAggregate<AggOps_248>::Function({SpansetTypes::floatspanset()}, SpanTypes::floatspan()));
+        set.AddFunction(MeosAggregate<AggOps_249>::Function({SpansetTypes::datespanset()}, SpanTypes::datespan()));
+        set.AddFunction(MeosAggregate<AggOps_250>::Function({SpansetTypes::tstzspanset()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_271>::Function({TboxType::tbox()}, TboxType::tbox()));
+        set.AddFunction(MeosAggregate<AggOps_272>::Function({TemporalTypes::tbool()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_273>::Function({TemporalTypes::ttext()}, SpanTypes::tstzspan()));
+        set.AddFunction(MeosAggregate<AggOps_274>::Function({TemporalTypes::tint()}, TboxType::tbox()));
+        set.AddFunction(MeosAggregate<AggOps_275>::Function({TemporalTypes::tbigint()}, TboxType::tbox()));
+        set.AddFunction(MeosAggregate<AggOps_276>::Function({TemporalTypes::tfloat()}, TboxType::tbox()));
+        RegisterMeosFunction(loader, std::move(set));
+    }
+    {
+        AggregateFunctionSet set("geoStats");
+        set.AddFunction(MeosAggregate<AggOps_42>::Function({MobilityDuckGeometryType()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_43>::Function({MobilityDuckGeometryType(), LogicalType::INTEGER}, LogicalType::BLOB));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("mergeAgg");
         set.AddFunction(MeosAggregate<AggOps_5>::Function({CbufferTypes::tcbuffer()}, CbufferTypes::tcbuffer()));
-        set.AddFunction(MeosAggregate<AggOps_20>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_21>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
-        set.AddFunction(MeosAggregate<AggOps_37>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_38>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_54>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
-        set.AddFunction(MeosAggregate<AggOps_64>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
-        set.AddFunction(MeosAggregate<AggOps_75>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
-        set.AddFunction(MeosAggregate<AggOps_93>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
-        set.AddFunction(MeosAggregate<AggOps_94>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
-        set.AddFunction(MeosAggregate<AggOps_108>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
-        set.AddFunction(MeosAggregate<AggOps_118>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
-        set.AddFunction(MeosAggregate<AggOps_129>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
-        set.AddFunction(MeosAggregate<AggOps_143>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
-        set.AddFunction(MeosAggregate<AggOps_154>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
-        set.AddFunction(MeosAggregate<AggOps_232>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
-        set.AddFunction(MeosAggregate<AggOps_233>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_234>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_235>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_236>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_24>::Function({TGeometryTypes::tgeometry()}, TGeometryTypes::tgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_25>::Function({TGeographyTypes::tgeography()}, TGeographyTypes::tgeography()));
+        set.AddFunction(MeosAggregate<AggOps_51>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_52>::Function({TgeogpointType::tgeogpoint()}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_76>::Function({H3indexTypes::th3index()}, H3indexTypes::th3index()));
+        set.AddFunction(MeosAggregate<AggOps_90>::Function({TJsonbTypes::tjsonb()}, TJsonbTypes::tjsonb()));
+        set.AddFunction(MeosAggregate<AggOps_103>::Function({NpointTypes::tnpoint()}, NpointTypes::tnpoint()));
+        set.AddFunction(MeosAggregate<AggOps_125>::Function({TPcpointTypes::tpcpoint()}, TPcpointTypes::tpcpoint()));
+        set.AddFunction(MeosAggregate<AggOps_126>::Function({TPcpatchTypes::tpcpatch()}, TPcpatchTypes::tpcpatch()));
+        set.AddFunction(MeosAggregate<AggOps_148>::Function({PoseTypes::tpose()}, PoseTypes::tpose()));
+        set.AddFunction(MeosAggregate<AggOps_162>::Function({PosechainTypes::tposechain()}, PosechainTypes::tposechain()));
+        set.AddFunction(MeosAggregate<AggOps_177>::Function({QuadbinTypes::tquadbin()}, QuadbinTypes::tquadbin()));
+        set.AddFunction(MeosAggregate<AggOps_195>::Function({TrgeometryTypes::trgeometry()}, TrgeometryTypes::trgeometry()));
+        set.AddFunction(MeosAggregate<AggOps_210>::Function({S2cellTypes::ts2cell()}, S2cellTypes::ts2cell()));
+        set.AddFunction(MeosAggregate<AggOps_302>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_303>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_304>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_305>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_306>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("rasterUnion");
-        set.AddFunction(MeosAggregate<AggOps_135>::Function({RasterTypes::raster()}, RasterTypes::raster()));
-        set.AddFunction(MeosAggregate<AggOps_136>::Function({RasterTypes::raster(), LogicalType::INTEGER}, RasterTypes::raster()));
-        set.AddFunction(MeosAggregate<AggOps_137>::Function({RasterTypes::raster(), LogicalType::VARCHAR}, RasterTypes::raster()));
-        set.AddFunction(MeosAggregate<AggOps_138>::Function({RasterTypes::raster(), LogicalType::INTEGER, LogicalType::VARCHAR}, RasterTypes::raster()));
+        set.AddFunction(MeosAggregate<AggOps_187>::Function({RasterTypes::raster()}, RasterTypes::raster()));
+        set.AddFunction(MeosAggregate<AggOps_188>::Function({RasterTypes::raster(), LogicalType::INTEGER}, RasterTypes::raster()));
+        set.AddFunction(MeosAggregate<AggOps_189>::Function({RasterTypes::raster(), LogicalType::VARCHAR}, RasterTypes::raster()));
+        set.AddFunction(MeosAggregate<AggOps_190>::Function({RasterTypes::raster(), LogicalType::INTEGER, LogicalType::VARCHAR}, RasterTypes::raster()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("reachabilityFilterAgg");
-        set.AddFunction(MeosAggregate<AggOps_47>::Function({TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_48>::Function({TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint()));
-        set.AddFunction(MeosAggregate<AggOps_272>::Function({TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_69>::Function({TgeompointType::tgeompoint(), LogicalType::DOUBLE}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_70>::Function({TgeogpointType::tgeogpoint(), LogicalType::DOUBLE}, TgeogpointType::tgeogpoint()));
+        set.AddFunction(MeosAggregate<AggOps_352>::Function({TemporalTypes::tfloat(), LogicalType::DOUBLE}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("sameAlignmentAgg");
-        set.AddFunction(MeosAggregate<AggOps_134>::Function({RasterTypes::raster()}, LogicalType::BOOLEAN));
+        set.AddFunction(MeosAggregate<AggOps_186>::Function({RasterTypes::raster()}, LogicalType::BOOLEAN));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("setUnionAgg");
         set.AddFunction(MeosAggregate<AggOps_0>::Function({CbufferTypes::cbuffer()}, SetTypes::cbufferset()));
         set.AddFunction(MeosAggregate<AggOps_1>::Function({SetTypes::cbufferset()}, SetTypes::cbufferset()));
-        set.AddFunction(MeosAggregate<AggOps_10>::Function({MobilityDuckGeometryType()}, SpatialSetType::geomset()));
-        set.AddFunction(MeosAggregate<AggOps_11>::Function({SpatialSetType::geomset()}, SpatialSetType::geomset()));
-        set.AddFunction(MeosAggregate<AggOps_12>::Function({SpatialSetType::geogset()}, SpatialSetType::geogset()));
-        set.AddFunction(MeosAggregate<AggOps_49>::Function({H3indexTypes::h3index()}, SetTypes::h3indexset()));
-        set.AddFunction(MeosAggregate<AggOps_50>::Function({SetTypes::h3indexset()}, SetTypes::h3indexset()));
-        set.AddFunction(MeosAggregate<AggOps_59>::Function({TJsonbTypes::jsonb()}, SetTypes::jsonbset()));
-        set.AddFunction(MeosAggregate<AggOps_60>::Function({SetTypes::jsonbset()}, SetTypes::jsonbset()));
-        set.AddFunction(MeosAggregate<AggOps_69>::Function({NpointTypes::npoint()}, SetTypes::npointset()));
-        set.AddFunction(MeosAggregate<AggOps_70>::Function({SetTypes::npointset()}, SetTypes::npointset()));
-        set.AddFunction(MeosAggregate<AggOps_80>::Function({TPcpointTypes::pcpoint()}, SetTypes::pcpointset()));
-        set.AddFunction(MeosAggregate<AggOps_81>::Function({SetTypes::pcpointset()}, SetTypes::pcpointset()));
-        set.AddFunction(MeosAggregate<AggOps_82>::Function({TPcpatchTypes::pcpatch()}, SetTypes::pcpatchset()));
-        set.AddFunction(MeosAggregate<AggOps_83>::Function({SetTypes::pcpatchset()}, SetTypes::pcpatchset()));
-        set.AddFunction(MeosAggregate<AggOps_103>::Function({PoseTypes::pose()}, SetTypes::poseset()));
-        set.AddFunction(MeosAggregate<AggOps_104>::Function({SetTypes::poseset()}, SetTypes::poseset()));
-        set.AddFunction(MeosAggregate<AggOps_113>::Function({PosechainTypes::posechain()}, SetTypes::posechainset()));
-        set.AddFunction(MeosAggregate<AggOps_114>::Function({SetTypes::posechainset()}, SetTypes::posechainset()));
-        set.AddFunction(MeosAggregate<AggOps_124>::Function({QuadbinTypes::quadbin()}, SetTypes::quadbinset()));
-        set.AddFunction(MeosAggregate<AggOps_125>::Function({SetTypes::quadbinset()}, SetTypes::quadbinset()));
-        set.AddFunction(MeosAggregate<AggOps_149>::Function({S2cellTypes::s2cell()}, SetTypes::s2cellset()));
-        set.AddFunction(MeosAggregate<AggOps_150>::Function({SetTypes::s2cellset()}, SetTypes::s2cellset()));
-        set.AddFunction(MeosAggregate<AggOps_159>::Function({LogicalType::INTEGER}, SetTypes::intset()));
-        set.AddFunction(MeosAggregate<AggOps_160>::Function({LogicalType::BIGINT}, SetTypes::bigintset()));
-        set.AddFunction(MeosAggregate<AggOps_161>::Function({LogicalType::DOUBLE}, SetTypes::floatset()));
-        set.AddFunction(MeosAggregate<AggOps_162>::Function({LogicalType::VARCHAR}, SetTypes::textset()));
-        set.AddFunction(MeosAggregate<AggOps_163>::Function({LogicalType::DATE}, SetTypes::dateset()));
-        set.AddFunction(MeosAggregate<AggOps_164>::Function({LogicalType::TIMESTAMP_TZ}, SetTypes::tstzset()));
-        set.AddFunction(MeosAggregate<AggOps_165>::Function({SetTypes::intset()}, SetTypes::intset()));
-        set.AddFunction(MeosAggregate<AggOps_166>::Function({SetTypes::bigintset()}, SetTypes::bigintset()));
-        set.AddFunction(MeosAggregate<AggOps_167>::Function({SetTypes::floatset()}, SetTypes::floatset()));
-        set.AddFunction(MeosAggregate<AggOps_168>::Function({SetTypes::textset()}, SetTypes::textset()));
-        set.AddFunction(MeosAggregate<AggOps_169>::Function({SetTypes::dateset()}, SetTypes::dateset()));
-        set.AddFunction(MeosAggregate<AggOps_170>::Function({SetTypes::tstzset()}, SetTypes::tstzset()));
+        set.AddFunction(MeosAggregate<AggOps_14>::Function({MobilityDuckGeometryType()}, SpatialSetType::geomset()));
+        set.AddFunction(MeosAggregate<AggOps_15>::Function({SpatialSetType::geomset()}, SpatialSetType::geomset()));
+        set.AddFunction(MeosAggregate<AggOps_16>::Function({SpatialSetType::geogset()}, SpatialSetType::geogset()));
+        set.AddFunction(MeosAggregate<AggOps_71>::Function({H3indexTypes::h3index()}, SetTypes::h3indexset()));
+        set.AddFunction(MeosAggregate<AggOps_72>::Function({SetTypes::h3indexset()}, SetTypes::h3indexset()));
+        set.AddFunction(MeosAggregate<AggOps_85>::Function({TJsonbTypes::jsonb()}, SetTypes::jsonbset()));
+        set.AddFunction(MeosAggregate<AggOps_86>::Function({SetTypes::jsonbset()}, SetTypes::jsonbset()));
+        set.AddFunction(MeosAggregate<AggOps_97>::Function({NpointTypes::npoint()}, SetTypes::npointset()));
+        set.AddFunction(MeosAggregate<AggOps_98>::Function({SetTypes::npointset()}, SetTypes::npointset()));
+        set.AddFunction(MeosAggregate<AggOps_112>::Function({TPcpointTypes::pcpoint()}, SetTypes::pcpointset()));
+        set.AddFunction(MeosAggregate<AggOps_113>::Function({SetTypes::pcpointset()}, SetTypes::pcpointset()));
+        set.AddFunction(MeosAggregate<AggOps_114>::Function({TPcpatchTypes::pcpatch()}, SetTypes::pcpatchset()));
+        set.AddFunction(MeosAggregate<AggOps_115>::Function({SetTypes::pcpatchset()}, SetTypes::pcpatchset()));
+        set.AddFunction(MeosAggregate<AggOps_143>::Function({PoseTypes::pose()}, SetTypes::poseset()));
+        set.AddFunction(MeosAggregate<AggOps_144>::Function({SetTypes::poseset()}, SetTypes::poseset()));
+        set.AddFunction(MeosAggregate<AggOps_157>::Function({PosechainTypes::posechain()}, SetTypes::posechainset()));
+        set.AddFunction(MeosAggregate<AggOps_158>::Function({SetTypes::posechainset()}, SetTypes::posechainset()));
+        set.AddFunction(MeosAggregate<AggOps_172>::Function({QuadbinTypes::quadbin()}, SetTypes::quadbinset()));
+        set.AddFunction(MeosAggregate<AggOps_173>::Function({SetTypes::quadbinset()}, SetTypes::quadbinset()));
+        set.AddFunction(MeosAggregate<AggOps_205>::Function({S2cellTypes::s2cell()}, SetTypes::s2cellset()));
+        set.AddFunction(MeosAggregate<AggOps_206>::Function({SetTypes::s2cellset()}, SetTypes::s2cellset()));
+        set.AddFunction(MeosAggregate<AggOps_219>::Function({LogicalType::INTEGER}, SetTypes::intset()));
+        set.AddFunction(MeosAggregate<AggOps_220>::Function({LogicalType::BIGINT}, SetTypes::bigintset()));
+        set.AddFunction(MeosAggregate<AggOps_221>::Function({LogicalType::DOUBLE}, SetTypes::floatset()));
+        set.AddFunction(MeosAggregate<AggOps_222>::Function({LogicalType::VARCHAR}, SetTypes::textset()));
+        set.AddFunction(MeosAggregate<AggOps_223>::Function({LogicalType::DATE}, SetTypes::dateset()));
+        set.AddFunction(MeosAggregate<AggOps_224>::Function({LogicalType::TIMESTAMP_TZ}, SetTypes::tstzset()));
+        set.AddFunction(MeosAggregate<AggOps_225>::Function({SetTypes::intset()}, SetTypes::intset()));
+        set.AddFunction(MeosAggregate<AggOps_226>::Function({SetTypes::bigintset()}, SetTypes::bigintset()));
+        set.AddFunction(MeosAggregate<AggOps_227>::Function({SetTypes::floatset()}, SetTypes::floatset()));
+        set.AddFunction(MeosAggregate<AggOps_228>::Function({SetTypes::textset()}, SetTypes::textset()));
+        set.AddFunction(MeosAggregate<AggOps_229>::Function({SetTypes::dateset()}, SetTypes::dateset()));
+        set.AddFunction(MeosAggregate<AggOps_230>::Function({SetTypes::tstzset()}, SetTypes::tstzset()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("spansetUnionAgg");
-        set.AddFunction(MeosAggregate<AggOps_196>::Function({SpansetTypes::intspanset()}, SpansetTypes::intspanset()));
-        set.AddFunction(MeosAggregate<AggOps_197>::Function({SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset()));
-        set.AddFunction(MeosAggregate<AggOps_198>::Function({SpansetTypes::floatspanset()}, SpansetTypes::floatspanset()));
-        set.AddFunction(MeosAggregate<AggOps_199>::Function({SpansetTypes::datespanset()}, SpansetTypes::datespanset()));
-        set.AddFunction(MeosAggregate<AggOps_200>::Function({SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset()));
+        set.AddFunction(MeosAggregate<AggOps_256>::Function({SpansetTypes::intspanset()}, SpansetTypes::intspanset()));
+        set.AddFunction(MeosAggregate<AggOps_257>::Function({SpansetTypes::bigintspanset()}, SpansetTypes::bigintspanset()));
+        set.AddFunction(MeosAggregate<AggOps_258>::Function({SpansetTypes::floatspanset()}, SpansetTypes::floatspanset()));
+        set.AddFunction(MeosAggregate<AggOps_259>::Function({SpansetTypes::datespanset()}, SpansetTypes::datespanset()));
+        set.AddFunction(MeosAggregate<AggOps_260>::Function({SpansetTypes::tstzspanset()}, SpansetTypes::tstzspanset()));
+        RegisterMeosFunction(loader, std::move(set));
+    }
+    {
+        AggregateFunctionSet set("spanStats");
+        set.AddFunction(MeosAggregate<AggOps_261>::Function({SpanTypes::intspan()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_262>::Function({SpanTypes::intspan(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_263>::Function({SpanTypes::bigintspan()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_264>::Function({SpanTypes::bigintspan(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_265>::Function({SpanTypes::floatspan()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_266>::Function({SpanTypes::floatspan(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_267>::Function({SpanTypes::datespan()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_268>::Function({SpanTypes::datespan(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_269>::Function({SpanTypes::tstzspan()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_270>::Function({SpanTypes::tstzspan(), LogicalType::INTEGER}, LogicalType::BLOB));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("spanUnionAgg");
-        set.AddFunction(MeosAggregate<AggOps_191>::Function({SpanTypes::intspan()}, SpansetTypes::intspanset()));
-        set.AddFunction(MeosAggregate<AggOps_192>::Function({SpanTypes::bigintspan()}, SpansetTypes::bigintspanset()));
-        set.AddFunction(MeosAggregate<AggOps_193>::Function({SpanTypes::floatspan()}, SpansetTypes::floatspanset()));
-        set.AddFunction(MeosAggregate<AggOps_194>::Function({SpanTypes::datespan()}, SpansetTypes::datespanset()));
-        set.AddFunction(MeosAggregate<AggOps_195>::Function({SpanTypes::tstzspan()}, SpansetTypes::tstzspanset()));
+        set.AddFunction(MeosAggregate<AggOps_251>::Function({SpanTypes::intspan()}, SpansetTypes::intspanset()));
+        set.AddFunction(MeosAggregate<AggOps_252>::Function({SpanTypes::bigintspan()}, SpansetTypes::bigintspanset()));
+        set.AddFunction(MeosAggregate<AggOps_253>::Function({SpanTypes::floatspan()}, SpansetTypes::floatspanset()));
+        set.AddFunction(MeosAggregate<AggOps_254>::Function({SpanTypes::datespan()}, SpansetTypes::datespanset()));
+        set.AddFunction(MeosAggregate<AggOps_255>::Function({SpanTypes::tstzspan()}, SpansetTypes::tstzspanset()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("summaryStatsAgg");
-        set.AddFunction(MeosAggregate<AggOps_139>::Function({RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN}, LogicalType::STRUCT({{"count", LogicalType(LogicalType::BIGINT)}, {"sum", LogicalType(LogicalType::DOUBLE)}, {"mean", LogicalType(LogicalType::DOUBLE)}, {"stddev", LogicalType(LogicalType::DOUBLE)}, {"min", LogicalType(LogicalType::DOUBLE)}, {"max", LogicalType(LogicalType::DOUBLE)}})));
-        set.AddFunction(MeosAggregate<AggOps_140>::Function({RasterTypes::raster(), LogicalType::BOOLEAN}, LogicalType::STRUCT({{"count", LogicalType(LogicalType::BIGINT)}, {"sum", LogicalType(LogicalType::DOUBLE)}, {"mean", LogicalType(LogicalType::DOUBLE)}, {"stddev", LogicalType(LogicalType::DOUBLE)}, {"min", LogicalType(LogicalType::DOUBLE)}, {"max", LogicalType(LogicalType::DOUBLE)}})));
+        set.AddFunction(MeosAggregate<AggOps_191>::Function({RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN}, LogicalType::STRUCT({{"count", LogicalType(LogicalType::BIGINT)}, {"sum", LogicalType(LogicalType::DOUBLE)}, {"mean", LogicalType(LogicalType::DOUBLE)}, {"stddev", LogicalType(LogicalType::DOUBLE)}, {"min", LogicalType(LogicalType::DOUBLE)}, {"max", LogicalType(LogicalType::DOUBLE)}})));
+        set.AddFunction(MeosAggregate<AggOps_192>::Function({RasterTypes::raster(), LogicalType::BOOLEAN}, LogicalType::STRUCT({{"count", LogicalType(LogicalType::BIGINT)}, {"sum", LogicalType(LogicalType::DOUBLE)}, {"mean", LogicalType(LogicalType::DOUBLE)}, {"stddev", LogicalType(LogicalType::DOUBLE)}, {"min", LogicalType(LogicalType::DOUBLE)}, {"max", LogicalType(LogicalType::DOUBLE)}})));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tAndAgg");
-        set.AddFunction(MeosAggregate<AggOps_212>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_282>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tAvg");
-        set.AddFunction(MeosAggregate<AggOps_219>::Function({TemporalTypes::tint()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_223>::Function({TemporalTypes::tbigint()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_228>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_289>::Function({TemporalTypes::tint()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_293>::Function({TemporalTypes::tbigint()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_298>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tCentroid");
-        set.AddFunction(MeosAggregate<AggOps_36>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
-        set.AddFunction(MeosAggregate<AggOps_74>::Function({NpointTypes::tnpoint()}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_50>::Function({TgeompointType::tgeompoint()}, TgeompointType::tgeompoint()));
+        set.AddFunction(MeosAggregate<AggOps_102>::Function({NpointTypes::tnpoint()}, TgeompointType::tgeompoint()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tCount");
         set.AddFunction(MeosAggregate<AggOps_3>::Function({CbufferTypes::tcbuffer()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_16>::Function({TGeometryTypes::tgeometry()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_17>::Function({TGeographyTypes::tgeography()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_32>::Function({TgeompointType::tgeompoint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_33>::Function({TgeogpointType::tgeogpoint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_52>::Function({H3indexTypes::th3index()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_62>::Function({TJsonbTypes::tjsonb()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_72>::Function({NpointTypes::tnpoint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_87>::Function({TPcpointTypes::tpcpoint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_88>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_105>::Function({PoseTypes::tpose()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_115>::Function({PosechainTypes::tposechain()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_127>::Function({QuadbinTypes::tquadbin()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_141>::Function({TrgeometryTypes::trgeometry()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_152>::Function({S2cellTypes::ts2cell()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_207>::Function({LogicalType::TIMESTAMP_TZ}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_208>::Function({SetTypes::tstzset()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_209>::Function({SpanTypes::tstzspan()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_210>::Function({SpansetTypes::tstzspanset()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_211>::Function({TemporalTypes::tbool()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_214>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_215>::Function({TemporalTypes::tbigint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_224>::Function({TemporalTypes::tfloat()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_229>::Function({TemporalTypes::ttext()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_20>::Function({TGeometryTypes::tgeometry()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_21>::Function({TGeographyTypes::tgeography()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_46>::Function({TgeompointType::tgeompoint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_47>::Function({TgeogpointType::tgeogpoint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_74>::Function({H3indexTypes::th3index()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_88>::Function({TJsonbTypes::tjsonb()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_100>::Function({NpointTypes::tnpoint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_119>::Function({TPcpointTypes::tpcpoint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_120>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_145>::Function({PoseTypes::tpose()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_159>::Function({PosechainTypes::tposechain()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_175>::Function({QuadbinTypes::tquadbin()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_193>::Function({TrgeometryTypes::trgeometry()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_208>::Function({S2cellTypes::ts2cell()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_277>::Function({LogicalType::TIMESTAMP_TZ}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_278>::Function({SetTypes::tstzset()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_279>::Function({SpanTypes::tstzspan()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_280>::Function({SpansetTypes::tstzspanset()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_281>::Function({TemporalTypes::tbool()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_284>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_285>::Function({TemporalTypes::tbigint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_294>::Function({TemporalTypes::tfloat()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_299>::Function({TemporalTypes::ttext()}, TemporalTypes::tint()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tDensity");
-        set.AddFunction(MeosAggregate<AggOps_90>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_122>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tfloat()));
+        RegisterMeosFunction(loader, std::move(set));
+    }
+    {
+        AggregateFunctionSet set("temporalStats");
+        set.AddFunction(MeosAggregate<AggOps_10>::Function({CbufferTypes::tcbuffer()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_11>::Function({CbufferTypes::tcbuffer(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_34>::Function({TGeometryTypes::tgeometry()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_35>::Function({TGeometryTypes::tgeometry(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_36>::Function({TGeographyTypes::tgeography()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_37>::Function({TGeographyTypes::tgeography(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_61>::Function({TgeompointType::tgeompoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_62>::Function({TgeompointType::tgeompoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_63>::Function({TgeogpointType::tgeogpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_64>::Function({TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_81>::Function({H3indexTypes::th3index()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_82>::Function({H3indexTypes::th3index(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_95>::Function({TJsonbTypes::tjsonb()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_96>::Function({TJsonbTypes::tjsonb(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_108>::Function({NpointTypes::tnpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_109>::Function({NpointTypes::tnpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_135>::Function({TPcpointTypes::tpcpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_136>::Function({TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_137>::Function({TPcpatchTypes::tpcpatch()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_138>::Function({TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_153>::Function({PoseTypes::tpose()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_154>::Function({PoseTypes::tpose(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_168>::Function({PosechainTypes::tposechain()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_169>::Function({PosechainTypes::tposechain(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_182>::Function({QuadbinTypes::tquadbin()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_183>::Function({QuadbinTypes::tquadbin(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_201>::Function({TrgeometryTypes::trgeometry()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_202>::Function({TrgeometryTypes::trgeometry(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_215>::Function({S2cellTypes::ts2cell()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_216>::Function({S2cellTypes::ts2cell(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_327>::Function({TemporalTypes::tbool()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_328>::Function({TemporalTypes::tbool(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_329>::Function({TemporalTypes::tint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_330>::Function({TemporalTypes::tint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_331>::Function({TemporalTypes::tbigint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_332>::Function({TemporalTypes::tbigint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_333>::Function({TemporalTypes::tfloat()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_334>::Function({TemporalTypes::tfloat(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_335>::Function({TemporalTypes::ttext()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_336>::Function({TemporalTypes::ttext(), LogicalType::INTEGER}, LogicalType::BLOB));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tMaxAgg");
-        set.AddFunction(MeosAggregate<AggOps_217>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_221>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_226>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_231>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_287>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_291>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_296>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_301>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tMinAgg");
-        set.AddFunction(MeosAggregate<AggOps_216>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_220>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_225>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_230>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
+        set.AddFunction(MeosAggregate<AggOps_286>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_290>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_295>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_300>::Function({TemporalTypes::ttext()}, TemporalTypes::ttext()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tNumPoints");
-        set.AddFunction(MeosAggregate<AggOps_89>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_121>::Function({TPcpatchTypes::tpcpatch()}, TemporalTypes::tint()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tOrAgg");
-        set.AddFunction(MeosAggregate<AggOps_213>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        set.AddFunction(MeosAggregate<AggOps_283>::Function({TemporalTypes::tbool()}, TemporalTypes::tbool()));
+        RegisterMeosFunction(loader, std::move(set));
+    }
+    {
+        AggregateFunctionSet set("tspatialStats");
+        set.AddFunction(MeosAggregate<AggOps_12>::Function({CbufferTypes::tcbuffer()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_13>::Function({CbufferTypes::tcbuffer(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_38>::Function({TGeometryTypes::tgeometry()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_39>::Function({TGeometryTypes::tgeometry(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_40>::Function({TGeographyTypes::tgeography()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_41>::Function({TGeographyTypes::tgeography(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_65>::Function({TgeompointType::tgeompoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_66>::Function({TgeompointType::tgeompoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_67>::Function({TgeogpointType::tgeogpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_68>::Function({TgeogpointType::tgeogpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_83>::Function({H3indexTypes::th3index()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_84>::Function({H3indexTypes::th3index(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_110>::Function({NpointTypes::tnpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_111>::Function({NpointTypes::tnpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_139>::Function({TPcpointTypes::tpcpoint()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_140>::Function({TPcpointTypes::tpcpoint(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_141>::Function({TPcpatchTypes::tpcpatch()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_142>::Function({TPcpatchTypes::tpcpatch(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_155>::Function({PoseTypes::tpose()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_156>::Function({PoseTypes::tpose(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_170>::Function({PosechainTypes::tposechain()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_171>::Function({PosechainTypes::tposechain(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_184>::Function({QuadbinTypes::tquadbin()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_185>::Function({QuadbinTypes::tquadbin(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_203>::Function({TrgeometryTypes::trgeometry()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_204>::Function({TrgeometryTypes::trgeometry(), LogicalType::INTEGER}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_217>::Function({S2cellTypes::ts2cell()}, LogicalType::BLOB));
+        set.AddFunction(MeosAggregate<AggOps_218>::Function({S2cellTypes::ts2cell(), LogicalType::INTEGER}, LogicalType::BLOB));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("tSum");
-        set.AddFunction(MeosAggregate<AggOps_218>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_222>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_227>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_288>::Function({TemporalTypes::tint()}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_292>::Function({TemporalTypes::tbigint()}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_297>::Function({TemporalTypes::tfloat()}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("wAvgAgg");
-        set.AddFunction(MeosAggregate<AggOps_261>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_266>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
-        set.AddFunction(MeosAggregate<AggOps_271>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_341>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_346>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_351>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("wCount");
         set.AddFunction(MeosAggregate<AggOps_4>::Function({CbufferTypes::tcbuffer(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_18>::Function({TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_19>::Function({TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_34>::Function({TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_35>::Function({TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_53>::Function({H3indexTypes::th3index(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_63>::Function({TJsonbTypes::tjsonb(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_73>::Function({NpointTypes::tnpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_91>::Function({TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_92>::Function({TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_107>::Function({PoseTypes::tpose(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_117>::Function({PosechainTypes::tposechain(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_128>::Function({QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_142>::Function({TrgeometryTypes::trgeometry(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_153>::Function({S2cellTypes::ts2cell(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_260>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_265>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_270>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_22>::Function({TGeometryTypes::tgeometry(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_23>::Function({TGeographyTypes::tgeography(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_48>::Function({TgeompointType::tgeompoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_49>::Function({TgeogpointType::tgeogpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_75>::Function({H3indexTypes::th3index(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_89>::Function({TJsonbTypes::tjsonb(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_101>::Function({NpointTypes::tnpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_123>::Function({TPcpointTypes::tpcpoint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_124>::Function({TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_147>::Function({PoseTypes::tpose(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_161>::Function({PosechainTypes::tposechain(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_176>::Function({QuadbinTypes::tquadbin(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_194>::Function({TrgeometryTypes::trgeometry(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_209>::Function({S2cellTypes::ts2cell(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_340>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_345>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_350>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tint()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("wMax");
-        set.AddFunction(MeosAggregate<AggOps_258>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_263>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_268>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_338>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_343>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_348>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("wMin");
-        set.AddFunction(MeosAggregate<AggOps_257>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_262>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_267>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_337>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_342>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_347>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
     {
         AggregateFunctionSet set("wSum");
-        set.AddFunction(MeosAggregate<AggOps_259>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
-        set.AddFunction(MeosAggregate<AggOps_264>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
-        set.AddFunction(MeosAggregate<AggOps_269>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
+        set.AddFunction(MeosAggregate<AggOps_339>::Function({TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint()));
+        set.AddFunction(MeosAggregate<AggOps_344>::Function({TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint()));
+        set.AddFunction(MeosAggregate<AggOps_349>::Function({TemporalTypes::tfloat(), LogicalType::INTERVAL}, TemporalTypes::tfloat()));
         RegisterMeosFunction(loader, std::move(set));
     }
 }

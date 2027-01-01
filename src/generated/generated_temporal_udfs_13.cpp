@@ -3277,6 +3277,159 @@ static void Gen_tspatialarr_as_text_v17(DataChunk &args, ExpressionState &, Vect
 }
 
 
+// ===== @ingroup meos_geo_stats =====
+static void Gen_geo_stats_histogram(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(geo_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), geo_stats_free);
+        int cnt = 0;
+        double *o1 = NULL;
+        STBox * r = geo_stats_histogram(p0.get(), &o1, &cnt);
+        const idx_t off = ListVector::GetListSize(result);
+        if (!r) cnt = 0;
+        ListVector::Reserve(result, off + cnt);
+        auto &ents = StructVector::GetEntries(ListVector::GetEntry(result));
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(*ents[0])[off + j] = StringVector::AddStringOrBlob(*ents[0], (const char *) &r[j], sizeof(STBox));
+            FlatVector::GetData<double>(*ents[1])[off + j] = o1[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+        meos_free(o1);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_stats_joinsel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(geo_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), geo_stats_free);
+        auto p2 = std::shared_ptr<NDStats>(geo_stats_deserialize((const uint8_t *) in2[i].GetData(), in2[i].GetSize()), geo_stats_free);
+        double r = geo_stats_joinsel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2.get());
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_geo_stats_sel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(geo_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), geo_stats_free);
+        auto p2 = BlobToStbox(in2[i]);
+        double r = geo_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tspatial_stats_histogram(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(tspatial_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), tspatial_stats_free);
+        int cnt = 0;
+        double *o1 = NULL;
+        STBox * r = tspatial_stats_histogram(p0.get(), &o1, &cnt);
+        const idx_t off = ListVector::GetListSize(result);
+        if (!r) cnt = 0;
+        ListVector::Reserve(result, off + cnt);
+        auto &ents = StructVector::GetEntries(ListVector::GetEntry(result));
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(*ents[0])[off + j] = StringVector::AddStringOrBlob(*ents[0], (const char *) &r[j], sizeof(STBox));
+            FlatVector::GetData<double>(*ents[1])[off + j] = o1[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+        meos_free(o1);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tspatial_stats_joinsel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(tspatial_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), tspatial_stats_free);
+        auto p1 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in1[i].GetData(), in1[i].GetSize()), temporal_stats_free);
+        auto p3 = std::shared_ptr<NDStats>(tspatial_stats_deserialize((const uint8_t *) in3[i].GetData(), in3[i].GetSize()), tspatial_stats_free);
+        auto p4 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in4[i].GetData(), in4[i].GetSize()), temporal_stats_free);
+        double r = tspatial_stats_joinsel(p0.get(), p1.get(), meosoper_from_string(in2[i].GetString().c_str()), p3.get(), p4.get());
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tspatial_stats_sel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<NDStats>(tspatial_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), tspatial_stats_free);
+        auto p1 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in1[i].GetData(), in1[i].GetSize()), temporal_stats_free);
+        auto p3 = BlobToStbox(in3[i]);
+        double r = tspatial_stats_sel(p0.get(), p1.get(), meosoper_from_string(in2[i].GetString().c_str()), p3);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_h3_accessor =====
 static void Gen_th3index_start_value(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -3701,6 +3854,36 @@ static void Gen_tpcpatch_swath_d(DataChunk &args, ExpressionState &state, Vector
             meos_free(r);
             return out;
         });
+}
+
+static void Gen_tpcpatch_points(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        int cnt = 0;
+        TimestampTz *o0 = NULL;
+        Pcpoint ** r = tpcpatch_points(p0, &o0, &cnt);
+        const idx_t off = ListVector::GetListSize(result);
+        if (!r) cnt = 0;
+        ListVector::Reserve(result, off + cnt);
+        auto &ents = StructVector::GetEntries(ListVector::GetEntry(result));
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<timestamp_tz_t>(*ents[0])[off + j] = TakeTimestamp(o0[j]);
+            if (r[j]) FlatVector::GetData<string_t>(*ents[1])[off + j] = PcpointToBlob(*ents[1], r[j]);
+            else FlatVector::SetNull(*ents[1], off + j, true);
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+        meos_free(o0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
 
@@ -5705,6 +5888,90 @@ static void Gen_temparr_out_v8(DataChunk &args, ExpressionState &, Vector &resul
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+
+// ===== @ingroup meos_temporal_stats =====
+static void Gen_temporal_stats_joinsel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), temporal_stats_free);
+        auto p2 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in2[i].GetData(), in2[i].GetSize()), temporal_stats_free);
+        double r = temporal_stats_joinsel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2.get());
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_stats_sel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), temporal_stats_free);
+        auto p2 = BlobToTbox(in2[i]);
+        double r = temporal_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_stats_time(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), temporal_stats_free);
+        SpanStats *r = temporal_stats_time(p0.get());
+        if (!r) { outv.SetInvalid(i); continue; }
+        std::shared_ptr<SpanStats> held(r, span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        out[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_stats_value(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<TemporalStats>(temporal_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), temporal_stats_free);
+        SpanStats *r = temporal_stats_value(p0.get());
+        if (!r) { outv.SetInvalid(i); continue; }
+        std::shared_ptr<SpanStats> held(r, span_stats_free);
+        size_t size = 0;
+        MeosOwned<uint8_t> bytes(span_stats_serialize(held.get(), &size));
+        out[i] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 } // anonymous
 
 void RegisterGenerated_meos_cbuffer_restrict(ExtensionLoader &loader) {
@@ -5885,6 +6152,15 @@ void RegisterGenerated_meos_geo_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("asText", {LogicalType::LIST(TrgeometryTypes::trgeometry())}, LogicalType::LIST(LogicalType::VARCHAR), Gen_tspatialarr_as_text_v17));
 }
 
+void RegisterGenerated_meos_geo_stats(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("geoStatsHistogram", {LogicalType::BLOB}, LogicalType::LIST(LogicalType::STRUCT({{"cell", LogicalType(StboxType::stbox())}, {"value", LogicalType(LogicalType::DOUBLE)}})), Gen_geo_stats_histogram));
+    RegisterMeosFunction(loader, ScalarFunction("geoStatsJoinsel", {LogicalType::BLOB, LogicalType::VARCHAR, LogicalType::BLOB}, LogicalType::DOUBLE, Gen_geo_stats_joinsel));
+    RegisterMeosFunction(loader, ScalarFunction("geoStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, StboxType::stbox()}, LogicalType::DOUBLE, Gen_geo_stats_sel));
+    RegisterMeosFunction(loader, ScalarFunction("tspatialStatsHistogram", {LogicalType::BLOB}, LogicalType::LIST(LogicalType::STRUCT({{"cell", LogicalType(StboxType::stbox())}, {"value", LogicalType(LogicalType::DOUBLE)}})), Gen_tspatial_stats_histogram));
+    RegisterMeosFunction(loader, ScalarFunction("tspatialStatsJoinsel", {LogicalType::BLOB, LogicalType::BLOB, LogicalType::VARCHAR, LogicalType::BLOB, LogicalType::BLOB}, LogicalType::DOUBLE, Gen_tspatial_stats_joinsel));
+    RegisterMeosFunction(loader, ScalarFunction("tspatialStatsSel", {LogicalType::BLOB, LogicalType::BLOB, LogicalType::VARCHAR, StboxType::stbox()}, LogicalType::DOUBLE, Gen_tspatial_stats_sel));
+}
+
 void RegisterGenerated_meos_h3_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("startValue", {H3indexTypes::th3index()}, H3indexTypes::h3index(), Gen_th3index_start_value));
     RegisterMeosFunction(loader, ScalarFunction("endValue", {H3indexTypes::th3index()}, H3indexTypes::h3index(), Gen_th3index_end_value));
@@ -5929,6 +6205,7 @@ void RegisterGenerated_meos_pointcloud_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("numPoints", {TPcpatchTypes::tpcpatch()}, LogicalType::BIGINT, Gen_tpcpatch_num_points));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, MobilityDuckGeometryType(), Gen_tpcpatch_swath));
     RegisterMeosFunction(loader, ScalarFunction("swath", {TPcpatchTypes::tpcpatch()}, MobilityDuckGeometryType(), Gen_tpcpatch_swath_d));
+    RegisterMeosFunction(loader, ScalarFunction("points", {TPcpatchTypes::tpcpatch()}, LogicalType::LIST(LogicalType::STRUCT({{"t", LogicalType(LogicalType::TIMESTAMP_TZ)}, {"point", LogicalType(TPcpointTypes::pcpoint())}})), Gen_tpcpatch_points));
 }
 
 void RegisterGenerated_meos_pointcloud_box_dist(ExtensionLoader &loader) {
@@ -6375,6 +6652,13 @@ void RegisterGenerated_meos_temporal_inout(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("asText", {LogicalType::LIST(TemporalTypes::tfloat()), LogicalType::INTEGER}, LogicalType::LIST(LogicalType::VARCHAR), Gen_temparr_out_v6));
     RegisterMeosFunction(loader, ScalarFunction("asText", {LogicalType::LIST(TemporalTypes::tfloat())}, LogicalType::LIST(LogicalType::VARCHAR), Gen_temparr_out_v7));
     RegisterMeosFunction(loader, ScalarFunction("asText", {LogicalType::LIST(TemporalTypes::ttext())}, LogicalType::LIST(LogicalType::VARCHAR), Gen_temparr_out_v8));
+}
+
+void RegisterGenerated_meos_temporal_stats(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("temporalStatsJoinsel", {LogicalType::BLOB, LogicalType::VARCHAR, LogicalType::BLOB}, LogicalType::DOUBLE, Gen_temporal_stats_joinsel));
+    RegisterMeosFunction(loader, ScalarFunction("temporalStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, TboxType::tbox()}, LogicalType::DOUBLE, Gen_temporal_stats_sel));
+    RegisterMeosFunction(loader, ScalarFunction("temporalStatsTime", {LogicalType::BLOB}, LogicalType::BLOB, Gen_temporal_stats_time));
+    RegisterMeosFunction(loader, ScalarFunction("temporalStatsValue", {LogicalType::BLOB}, LogicalType::BLOB, Gen_temporal_stats_value));
 }
 
 } // namespace duckdb
