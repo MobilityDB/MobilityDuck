@@ -81,7 +81,7 @@ struct BoxIndexScanGlobalState : public GlobalTableFunctionState {
 //! the index stored for it. The index knows which of the two it built, and every `|=|` overload
 //! over a box funnels into one of them — the temporal value carries its own type.
 static double ExactDistance(MeosType bbox_type, const string_t &value, const void *query_box) {
-	Temporal *temp = BlobToTemporal(value);
+	auto temp = BlobToTemporal(value);
 	if (!temp) {
 		return std::numeric_limits<double>::max();
 	}
@@ -109,7 +109,6 @@ static double ExactDistance(MeosType bbox_type, const string_t &value, const voi
 	} else {
 		distance = nad_tgeo_stbox(temp, static_cast<const STBox *>(query_box), true);
 	}
-	free(temp);
 	return distance;
 }
 

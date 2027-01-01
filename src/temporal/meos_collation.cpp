@@ -120,15 +120,16 @@ meos_key_kind(MeosType type)
   return MeosKeyKind::NONE;
 }
 
-/* The key of one stored value, allocated by MEOS */
-uint8_t *
+/* The key of one stored value */
+MeosOwned<uint8_t>
 meos_value_sortkey(MeosKeyKind kind, MeosType type, const string_t &blob,
   size_t *size)
 {
   /* The stored bytes are the memory image of the value, as the catalog's
    * sqlTypes state it, which MEOS reads aligned */
   size_t len = blob.GetSize();
-  void *value = malloc(len);
+  CopyOwned<uint8_t> copy(static_cast<uint8_t *>(malloc(len)));
+  void *value = copy.get();
   memcpy(value, blob.GetData(), len);
   uint8_t *result = nullptr;
   switch (kind)
@@ -158,9 +159,8 @@ meos_value_sortkey(MeosKeyKind kind, MeosType type, const string_t &blob,
     {
       /* A base value is ordered as the set holding it alone */
       Datum d = (Datum) value;
-      Set *s = set_make(&d, 1, type, false);
+      MeosOwned<Set> s(set_make(&d, 1, type, false));
       result = set_sortkey(s, size);
-      meos_free(s);
       break;
     }
     case MeosKeyKind::NSEGMENT:
@@ -173,8 +173,7 @@ meos_value_sortkey(MeosKeyKind kind, MeosType type, const string_t &blob,
     case MeosKeyKind::NONE:
       break;
   }
-  free(value);
-  return result;
+  return MeosOwned<uint8_t>(result);
 }
 
 bool
@@ -204,13 +203,12 @@ PushMeosCollation(ClientContext &context, unique_ptr<Expression> &source,
       UnaryExecutor::Execute<string_t, string_t>(args.data[0], result,
         args.size(), [&](string_t blob) {
           size_t size;
-          uint8_t *key = meos_value_sortkey(kind, type, blob, &size);
+          auto key = meos_value_sortkey(kind, type, blob, &size);
           if (! key)
             throw InvalidInputException("No sort key for a value of type %s",
               meostype_name(type));
           string_t out = StringVector::AddStringOrBlob(result,
-            (const char *) key, size);
-          meos_free(key);
+            (const char *) key.get(), size);
           return out;
         });
     });

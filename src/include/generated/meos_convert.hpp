@@ -131,22 +131,16 @@ struct MeosIntervalArg {
  * MEOS function reads, parsed by the MEOS interval_in as the SQL default is, released at the end
  * of the call's full expression, as #MeosIntervalArg passes a column value */
 struct MeosIntervalLiteral {
-    MeosInterval *p;
+    MeosOwned<MeosInterval> p;
     explicit MeosIntervalLiteral(const char *text) : p(interval_in(text, -1)) {}
-    ~MeosIntervalLiteral() { meos_free(p); }
-    MeosIntervalLiteral(const MeosIntervalLiteral &) = delete;
-    MeosIntervalLiteral &operator=(const MeosIntervalLiteral &) = delete;
     operator const MeosInterval *() const { return p; }
 };
 
 /* A jsonb SQL literal (a parameter's DEFAULT '{}') passed as the `const Jsonb *` a MEOS function
  * reads, parsed by the MEOS jsonb_in, as #MeosIntervalLiteral passes an interval */
 struct MeosJsonbLiteral {
-    Jsonb *p;
+    MeosOwned<Jsonb> p;
     explicit MeosJsonbLiteral(const char *text) : p(jsonb_in(text)) {}
-    ~MeosJsonbLiteral() { meos_free(p); }
-    MeosJsonbLiteral(const MeosJsonbLiteral &) = delete;
-    MeosJsonbLiteral &operator=(const MeosJsonbLiteral &) = delete;
     operator const Jsonb *() const { return p; }
 };
 
@@ -165,7 +159,7 @@ inline timestamp_tz_t MeosToDuckDBTimestamp(timestamp_tz_t meos_ts) {
     return duckdb_ts;
 }
 
-inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) {
+inline MeosOwned<GSERIALIZED> GeometryToGSerialized(string_t geometry_blob, int32_t srid) {
     vector<data_t> wkb_buffer;
     MobilityDuckGeometryToWKB(geometry_blob, wkb_buffer);
     if (wkb_buffer.empty()) {
@@ -173,7 +167,7 @@ inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) 
     }
     const uint8_t *wkb_data = wkb_buffer.data();
     size_t wkb_size = wkb_buffer.size();
-    GSERIALIZED *gs = geo_from_ewkb(wkb_data, wkb_size, (int32)srid);
+    MeosOwned<GSERIALIZED> gs(geo_from_ewkb(wkb_data, wkb_size, (int32)srid));
     if (!gs) {
         throw InvalidInputException("Failed to parse WKB into a geometry");
     }

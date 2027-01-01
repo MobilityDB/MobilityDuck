@@ -1,0 +1,72 @@
+# name: test/sql/refused_rows.test
+# description: An error MEOS raises on one row refuses that row alone: TRY answers NULL for it and the
+#              value of every other row, the functions called after it answer as they do alone, and
+#              the error is raised once, by the call that met it.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone = 'UTC';
+
+# A duration that is not positive is refused
+statement error
+SELECT scaleTime(tint '[1@2000-01-01, 2@2000-01-03]', to_days(0));
+----
+The interval must be positive
+
+# The call after a refused one answers as it does alone
+query I
+SELECT duration(scaleTime(tint '[1@2000-01-01, 2@2000-01-03]', to_days(1)))::VARCHAR;
+----
+1 day
+
+# Two rows of four are refused
+query II
+SELECT i, duration(TRY(scaleTime(tint '[1@2000-01-01, 2@2000-01-03]', to_days(i))))::VARCHAR
+FROM (VALUES (-1), (0), (1), (2)) v(i) ORDER BY i;
+----
+-1	NULL
+0	NULL
+1	1 day
+2	2 days
+
+# Over more rows than a vector holds
+query II
+SELECT count(*), count(TRY(scaleTime(tint '[1@2000-01-01, 2@2000-01-03]', to_days((i % 2)::INTEGER))))
+FROM range(10000) r(i);
+----
+10000	5000
+
+# A text MEOS does not read
+query II
+SELECT i, TRY(CAST(s AS tint))::VARCHAR IS NULL
+FROM (VALUES (1, '1@2000-01-01'), (2, 'one@2000-01-01'), (3, '3@2000-01-01')) v(i, s) ORDER BY i;
+----
+1	false
+2	true
+3	false
+
+# Two operands, one of them a geometry, of different SRIDs
+query II
+SELECT i, TRY(nearestApproachDistance(t, g)) IS NULL
+FROM (VALUES
+  (1, tgeompoint 'SRID=3812;Point(1 1)@2000-01-01', 'Point(1 2)'::GEOMETRY('EPSG:3812')),
+  (2, tgeompoint 'SRID=5676;Point(1 1)@2000-01-01', 'Point(1 2)'::GEOMETRY('EPSG:3812'))) v(i, t, g)
+ORDER BY i;
+----
+1	false
+2	true
+
+# An aggregate refusing a row fails its query, and the next query answers
+statement error
+SELECT extent(v) FROM (VALUES (tgeompoint 'SRID=3812;Point(1 1)@2000-01-01'),
+  (tgeompoint 'SRID=5676;Point(1 1)@2000-01-02')) t(v);
+----
+mixed SRID
+
+query I
+SELECT extent(v) IS NOT NULL FROM (VALUES (tgeompoint 'SRID=3812;Point(1 1)@2000-01-01'),
+  (tgeompoint 'SRID=3812;Point(1 1)@2000-01-02')) t(v);
+----
+true

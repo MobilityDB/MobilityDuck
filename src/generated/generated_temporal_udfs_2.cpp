@@ -271,7 +271,7 @@ namespace duckdb {
 namespace {
 // Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions
 // (minDistance(tgeo[],tgeo[]) etc.). Reads a DuckDB LIST row's child BLOBs into a fresh
-// Temporal** (each element malloc'd by BlobToTemporal); the caller frees via FreeTemporalArr.
+// array of Temporal * that owns each element.
 // A list holding a NULL element is refused as MobilityDB refuses the array, before anything
 // is allocated: a function over two lists tests the second before it reads the first.
 inline void RefuseNullElement(Vector &child, list_entry_t le) {
@@ -280,60 +280,46 @@ inline void RefuseNullElement(Vector &child, list_entry_t le) {
         if (!valid.RowIsValid(le.offset + i))
             throw InvalidInputException("null array element not allowed in this context");
 }
-inline const Temporal **ListToTemporalArr(Vector &child, list_entry_t le, int *count) {
+inline CopyOwnedArray<const Temporal> ListToTemporalArr(Vector &child, list_entry_t le) {
     RefuseNullElement(child, le);
     auto data = FlatVector::GetData<string_t>(child);
-    int n = (int) le.length;
-    const Temporal **arr = (const Temporal **) malloc(sizeof(Temporal *) * (n > 0 ? n : 1));
-    for (idx_t i = 0; i < le.length; i++) arr[i] = BlobToTemporal(data[le.offset + i]);
-    *count = n;
+    CopyOwnedArray<const Temporal> arr;
+    arr.reserve(le.length + 1);
+    for (idx_t i = 0; i < le.length; i++) arr.push_back(BlobToTemporal(data[le.offset + i]));
     return arr;
 }
-inline void FreeTemporalArr(const Temporal **arr, int n) {
-    for (int i = 0; i < n; i++) free((void *) arr[i]);
-    free((void *) arr);
-}
-// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text; caller frees. A
-// VARCHAR holding a NUL byte is refused, as PostgreSQL refuses one in a text.
-inline text *MakeText(string_t s) {
+// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text. A VARCHAR holding a
+// NUL byte is refused, as PostgreSQL refuses one in a text.
+inline MeosOwned<text> MakeText(string_t s) {
     const std::string str(s.GetData(), s.GetSize());
     if (str.find('\0') != std::string::npos)
         throw InvalidInputException("invalid byte sequence for encoding \"UTF8\": 0x00");
-    return cstring_to_text(str.c_str());
+    return MeosOwned<text>(cstring_to_text(str.c_str()));
 }
 // A geography from a DuckDB GEOMETRY, read as geodetic in the default SRID as MobilityDB
-// reads a geography literal; caller frees.
-inline GSERIALIZED *GeogFromGeometry(string_t blob) {
-    GSERIALIZED *gs = GeometryToGSerialized(blob, 0);
-    GSERIALIZED *geog = geom_to_geog(gs);
-    meos_free(gs);
-    return geog;
+// reads a geography literal.
+inline MeosOwned<GSERIALIZED> GeogFromGeometry(string_t blob) {
+    auto gs = GeometryToGSerialized(blob, 0);
+    return MeosOwned<GSERIALIZED>(geom_to_geog(gs));
 }
-// text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL
-// element is a NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.
-inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {
+// An array of text * from a DuckDB LIST(VARCHAR), owning each element. A NULL element is a
+// NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.
+inline MeosOwnedArray<text> ListToTextArr(Vector &child, list_entry_t le) {
     auto data = FlatVector::GetData<string_t>(child);
     auto &valid = FlatVector::Validity(child);
-    int n = (int) le.length;
-    text **arr = (text **) malloc(sizeof(text *) * (n > 0 ? n : 1));
+    MeosOwnedArray<text> arr;
+    arr.reserve(le.length + 1);
     for (idx_t i = 0; i < le.length; i++)
-        arr[i] = valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i]) : nullptr;
-    *count = n;
+        arr.push_back(valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i])
+                                                      : MeosOwned<text>());
     return arr;
-}
-inline void FreeTextArr(text **arr, int n) {
-    for (int i = 0; i < n; i++) meos_free(arr[i]);
-    free(arr);
 }
 // A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,
 // passed as the `const text *` a MEOS function reads, released at the end of the call's
 // full expression, as MeosIntervalLiteral passes an interval one.
 struct MeosTextLiteral {
-    text *p;
+    MeosOwned<text> p;
     explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}
-    ~MeosTextLiteral() { meos_free(p); }
-    MeosTextLiteral(const MeosTextLiteral &) = delete;
-    MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;
     operator const text *() const { return p; }
 };
 // Convert an owned MEOS Interval* to a DuckDB interval_t and free it.
@@ -365,7 +351,7 @@ inline string_t TakeCString(Vector &result, SizedString s) {
 // A type support writer of MEOS called at the arity the shapes call it, the size it
 // states read into the SizedString (#SIZED_CALL of the generator).
 template <typename... P, typename... A>
-inline SizedString SizedCall(char *(*f)(P...), A... a) {
+inline SizedString SizedCall(char *(*f)(P...), const A &... a) {
     size_t size = 0;
     char *s = f(a..., &size);
     return SizedString(s, size);
@@ -1248,9 +1234,8 @@ static void Gen_tbox_hash_extended_s0(DataChunk &args, ExpressionState &, Vector
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        TBox *p0 = BlobToTbox(in0[i]);
+        auto p0 = BlobToTbox(in0[i]);
         uint64_t r = tbox_hash_extended(p0, (uint64_t) in1[i]);
-        free(p0);
         out[i] = r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -1260,10 +1245,9 @@ static void Gen_tbox_cmp(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            TBox *x0 = BlobToTbox(a0);
-            TBox *x1 = BlobToTbox(a1);
+            auto x0 = BlobToTbox(a0);
+            auto x1 = BlobToTbox(a1);
             int32_t r = tbox_cmp(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -1272,9 +1256,8 @@ static void Gen_tbox_hash(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            TBox *s = BlobToTbox(in);
+            auto s = BlobToTbox(in);
             uint32_t r = tbox_hash(s);
-            free(s);
             return r;
         });
 }
@@ -1283,9 +1266,8 @@ static void Gen_tbox_hash_extended(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, uint64_t, uint64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, uint64_t a2) {
-            TBox *s = BlobToTbox(in);
+            auto s = BlobToTbox(in);
             uint64_t r = tbox_hash_extended(s, a2);
-            free(s);
             return r;
         });
 }
@@ -1294,10 +1276,9 @@ static void Gen_tbox_eq(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_eq(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1306,10 +1287,9 @@ static void Gen_tbox_ge(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_ge(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1318,10 +1298,9 @@ static void Gen_tbox_gt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_gt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1330,10 +1309,9 @@ static void Gen_tbox_le(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_le(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1342,10 +1320,9 @@ static void Gen_tbox_lt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_lt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1354,10 +1331,9 @@ static void Gen_tbox_ne(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            TBox *s1 = BlobToTbox(a);
-            TBox *s2 = BlobToTbox(b);
+            auto s1 = BlobToTbox(a);
+            auto s2 = BlobToTbox(b);
             bool r = tbox_ne(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -1368,10 +1344,9 @@ static void Gen_tdistance_tcbuffer_cbuffer(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             Temporal *r = tdistance_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1380,10 +1355,9 @@ static void Gen_tdistance_tcbuffer_cbuffer_rev(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             Temporal *r = tdistance_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1393,14 +1367,12 @@ static void Gen_tdistance_tcbuffer_geo(DataChunk &args, ExpressionState &, Vecto
     const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             Temporal *r = (Temporal *) tdistance_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1410,14 +1382,12 @@ static void Gen_tdistance_tcbuffer_geo_rev(DataChunk &args, ExpressionState &, V
     const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             Temporal *r = (Temporal *) tdistance_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1426,10 +1396,9 @@ static void Gen_tdistance_tcbuffer_tcbuffer(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             Temporal *r = (Temporal *) tdistance_tcbuffer_tcbuffer(t1, t2);
-            free(t1); free(t2);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1438,10 +1407,9 @@ static void Gen_nad_tcbuffer_cbuffer(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             double r = nad_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1451,10 +1419,9 @@ static void Gen_nad_tcbuffer_cbuffer_rev(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             double r = nad_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1465,14 +1432,12 @@ static void Gen_nad_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector &res
     const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             double r = nad_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1483,14 +1448,12 @@ static void Gen_nad_tcbuffer_geo_rev(DataChunk &args, ExpressionState &, Vector 
     const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             double r = nad_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1500,10 +1463,9 @@ static void Gen_nad_tcbuffer_tcbuffer(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = nad_tcbuffer_tcbuffer(t1, t2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1517,12 +1479,10 @@ static void Gen_mindistance_tcbufferarr_tcbufferarr(DataChunk &args, ExpressionS
     BinaryExecutor::ExecuteWithNulls<list_entry_t, list_entry_t, double>(
         lv1, lv2, result, args.size(),
         [&](list_entry_t le1, list_entry_t le2, ValidityMask &mask, idx_t idx) -> double {
-            int n1, n2;
             RefuseNullElement(child2, le2);
-            const Temporal **a1 = ListToTemporalArr(child1, le1, &n1);
-            const Temporal **a2 = ListToTemporalArr(child2, le2, &n2);
-            double r = mindistance_tcbufferarr_tcbufferarr(a1, n1, a2, n2);
-            FreeTemporalArr(a1, n1); FreeTemporalArr(a2, n2);
+            auto a1 = ListToTemporalArr(child1, le1);
+            auto a2 = ListToTemporalArr(child2, le2);
+            double r = mindistance_tcbufferarr_tcbufferarr(a1.data(), (int) a1.size(), a2.data(), (int) a2.size());
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return r;
         });
@@ -1532,10 +1492,9 @@ static void Gen_nai_tcbuffer_cbuffer(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             Temporal *r = (Temporal *) nai_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1544,10 +1503,9 @@ static void Gen_nai_tcbuffer_cbuffer_rev(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             Temporal *r = (Temporal *) nai_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1557,14 +1515,12 @@ static void Gen_nai_tcbuffer_geo(DataChunk &args, ExpressionState &, Vector &res
     const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             Temporal *r = (Temporal *) nai_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1574,14 +1530,12 @@ static void Gen_nai_tcbuffer_geo_rev(DataChunk &args, ExpressionState &, Vector 
     const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             Temporal *r = (Temporal *) nai_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1590,10 +1544,9 @@ static void Gen_nai_tcbuffer_tcbuffer(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             Temporal *r = (Temporal *) nai_tcbuffer_tcbuffer(t1, t2);
-            free(t1); free(t2);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -1602,10 +1555,9 @@ static void Gen_shortestline_tcbuffer_cbuffer(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             GSERIALIZED *r = shortestline_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
             meos_free(r);
@@ -1617,10 +1569,9 @@ static void Gen_shortestline_tcbuffer_cbuffer_rev(DataChunk &args, ExpressionSta
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Cbuffer *a2p = BlobToCbuffer(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToCbuffer(a2);
             GSERIALIZED *r = shortestline_tcbuffer_cbuffer(t, a2p);
-            free(a2p); free(t);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
             meos_free(r);
@@ -1633,14 +1584,12 @@ static void Gen_shortestline_tcbuffer_geo(DataChunk &args, ExpressionState &stat
     const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             GSERIALIZED *r = shortestline_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
             meos_free(r);
@@ -1653,14 +1602,12 @@ static void Gen_shortestline_tcbuffer_geo_rev(DataChunk &args, ExpressionState &
     const int32_t crs_g = GeometryCrsSrid(args.data[0].GetType());
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in_g, string_t in_t, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in_t);
-            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
             if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
-                GSERIALIZED *gs_geog = geom_to_geog(gs);
-                meos_free(gs); gs = gs_geog;
+                gs.reset(geom_to_geog(gs));
             }
             GSERIALIZED *r = shortestline_tcbuffer_geo(t, gs);
-            free(t); meos_free(gs);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
             meos_free(r);
@@ -1672,10 +1619,9 @@ static void Gen_shortestline_tcbuffer_tcbuffer(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             GSERIALIZED *r = shortestline_tcbuffer_tcbuffer(t1, t2);
-            free(t1); free(t2);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             string_t out = GSerializedToGeometry(r, state, result);
             meos_free(r);
@@ -1687,10 +1633,9 @@ static void Gen_nad_tcbuffer_stbox(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             double r = nad_tcbuffer_stbox(t, bx);
-            free(t); free(bx);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1700,10 +1645,9 @@ static void Gen_nad_tcbuffer_stbox_rev(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> double {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             double r = nad_tcbuffer_stbox(t, bx);
-            free(bx); free(t);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -1719,19 +1663,16 @@ static void Gen_cbufferset_make(DataChunk &args, ExpressionState &, Vector &resu
     auto &cv = FlatVector::Validity(child);
     UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(lv, result, args.size(),
         [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {
-            int n = (int) le.length, got = 0;
-            Cbuffer *arr = (Cbuffer *) malloc(sizeof(Cbuffer) * (n > 0 ? n : 1));
-            for (int j = 0; j < n; j++, got++) {
+            int n = (int) le.length;
+            vector<Cbuffer> arr;
+            arr.reserve(n + 1);
+            for (int j = 0; j < n; j++) {
                 if (!cv.RowIsValid(le.offset + j)) {
-                    free(arr);
                     throw InvalidInputException("null array element not allowed in this context");
                 }
-                Cbuffer *v = BlobToCbuffer(cd[le.offset + j]);
-                arr[j] = *v;
-                free(v);
+                arr.push_back(*BlobToCbuffer(cd[le.offset + j]).get());
             }
-            Set *r = cbufferset_make(arr, n);
-            free(arr);
+            Set *r = cbufferset_make(arr.data(), n);
             if (!r) { mask.SetInvalid(idx); return string_t(); }
             return SetToBlob(result, r);
         });
@@ -1743,10 +1684,9 @@ static void Gen_above_tspatial_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = above_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1755,10 +1695,9 @@ static void Gen_after_tspatial_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = after_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1767,10 +1706,9 @@ static void Gen_back_tspatial_tspatial(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = back_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1779,10 +1717,9 @@ static void Gen_before_tspatial_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = before_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1791,10 +1728,9 @@ static void Gen_below_tspatial_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = below_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1803,10 +1739,9 @@ static void Gen_front_tspatial_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = front_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1815,10 +1750,9 @@ static void Gen_left_tspatial_tspatial(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = left_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1827,10 +1761,9 @@ static void Gen_overabove_tspatial_tspatial(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overabove_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1839,10 +1772,9 @@ static void Gen_overafter_tspatial_tspatial(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overafter_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1851,10 +1783,9 @@ static void Gen_overback_tspatial_tspatial(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overback_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1863,10 +1794,9 @@ static void Gen_overbefore_tspatial_tspatial(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overbefore_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1875,10 +1805,9 @@ static void Gen_overbelow_tspatial_tspatial(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overbelow_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1887,10 +1816,9 @@ static void Gen_overfront_tspatial_tspatial(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overfront_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1899,10 +1827,9 @@ static void Gen_overleft_tspatial_tspatial(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overleft_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1911,10 +1838,9 @@ static void Gen_overright_tspatial_tspatial(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = overright_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1923,10 +1849,9 @@ static void Gen_right_tspatial_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2) {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             bool r = right_tspatial_tspatial(t1, t2);
-            free(t1); free(t2);
             return (bool) r;
         });
 }
@@ -1935,10 +1860,9 @@ static void Gen_above_stbox_tspatial(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = above_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -1947,10 +1871,9 @@ static void Gen_above_tspatial_stbox(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = above_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -1959,10 +1882,9 @@ static void Gen_after_stbox_tspatial(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = after_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -1971,10 +1893,9 @@ static void Gen_after_tspatial_stbox(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = after_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -1983,10 +1904,9 @@ static void Gen_back_stbox_tspatial(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = back_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -1995,10 +1915,9 @@ static void Gen_back_tspatial_stbox(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = back_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2007,10 +1926,9 @@ static void Gen_before_stbox_tspatial(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = before_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2019,10 +1937,9 @@ static void Gen_before_tspatial_stbox(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = before_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2031,10 +1948,9 @@ static void Gen_below_stbox_tspatial(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = below_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2043,10 +1959,9 @@ static void Gen_below_tspatial_stbox(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = below_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2055,10 +1970,9 @@ static void Gen_front_stbox_tspatial(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = front_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2067,10 +1981,9 @@ static void Gen_front_tspatial_stbox(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = front_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2079,10 +1992,9 @@ static void Gen_left_stbox_tspatial(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = left_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2091,10 +2003,9 @@ static void Gen_left_tspatial_stbox(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = left_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2103,10 +2014,9 @@ static void Gen_overabove_stbox_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overabove_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2115,10 +2025,9 @@ static void Gen_overabove_tspatial_stbox(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overabove_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2127,10 +2036,9 @@ static void Gen_overafter_stbox_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overafter_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2139,10 +2047,9 @@ static void Gen_overafter_tspatial_stbox(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overafter_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2151,10 +2058,9 @@ static void Gen_overback_stbox_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overback_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2163,10 +2069,9 @@ static void Gen_overback_tspatial_stbox(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overback_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2175,10 +2080,9 @@ static void Gen_overbefore_stbox_tspatial(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overbefore_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2187,10 +2091,9 @@ static void Gen_overbefore_tspatial_stbox(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overbefore_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2199,10 +2102,9 @@ static void Gen_overbelow_stbox_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overbelow_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2211,10 +2113,9 @@ static void Gen_overbelow_tspatial_stbox(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overbelow_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2223,10 +2124,9 @@ static void Gen_overfront_stbox_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overfront_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2235,10 +2135,9 @@ static void Gen_overfront_tspatial_stbox(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overfront_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2247,10 +2146,9 @@ static void Gen_overleft_stbox_tspatial(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overleft_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2259,10 +2157,9 @@ static void Gen_overleft_tspatial_stbox(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overleft_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2271,10 +2168,9 @@ static void Gen_overright_stbox_tspatial(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = overright_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2283,10 +2179,9 @@ static void Gen_overright_tspatial_stbox(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = overright_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2295,10 +2190,9 @@ static void Gen_right_stbox_tspatial(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            STBox *bx = BlobToStbox(a);
-            Temporal *t = BlobToTemporal(b);
+            auto bx = BlobToStbox(a);
+            auto t = BlobToTemporal(b);
             bool r = right_stbox_tspatial(bx, t);
-            free(bx); free(t);
             return (bool) r;
         });
 }
@@ -2307,10 +2201,9 @@ static void Gen_right_tspatial_stbox(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Temporal *t = BlobToTemporal(a);
-            STBox *bx = BlobToStbox(b);
+            auto t = BlobToTemporal(a);
+            auto bx = BlobToStbox(b);
             bool r = right_tspatial_stbox(t, bx);
-            free(t); free(bx);
             return (bool) r;
         });
 }
@@ -2346,9 +2239,8 @@ static void Gen_th3indexseq_from_base_tstzset(DataChunk &args, ExpressionState &
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Set *p1 = BlobToSet(in1[i]);
+        auto p1 = BlobToSet(in1[i]);
         Temporal *r = (Temporal *) th3indexseq_from_base_tstzset(in0[i], p1);
-        free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2366,9 +2258,8 @@ static void Gen_th3indexseq_from_base_tstzspan(DataChunk &args, ExpressionState 
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Span *p1 = BlobToSpan(in1[i]);
+        auto p1 = BlobToSpan(in1[i]);
         Temporal *r = (Temporal *) th3indexseq_from_base_tstzspan(in0[i], p1);
-        free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2386,9 +2277,8 @@ static void Gen_th3indexseqset_from_base_tstzspanset(DataChunk &args, Expression
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        SpanSet *p1 = BlobToSpanSet(in1[i]);
+        auto p1 = BlobToSpanSet(in1[i]);
         Temporal *r = (Temporal *) th3indexseqset_from_base_tstzspanset(in0[i], p1);
-        free(p1);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = TemporalToBlob(result, r);
     }
@@ -2401,9 +2291,8 @@ static void Gen_contained_h3index_set(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<uint64_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](uint64_t a0, string_t a1) -> bool {
-            Set *p1 = BlobToSet(a1);
+            auto p1 = BlobToSet(a1);
             bool r = contained_h3index_set(a0, p1);
-            free(p1); 
             return (bool) r;
         });
 }
@@ -2412,9 +2301,8 @@ static void Gen_contains_set_h3index(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, uint64_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, uint64_t a1) -> bool {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             bool r = contains_set_h3index(p0, a1);
-            free(p0); 
             return (bool) r;
         });
 }
@@ -2423,9 +2311,8 @@ static void Gen_intersection_h3index_set(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<uint64_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](uint64_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p1 = BlobToSet(a1);
+            auto p1 = BlobToSet(a1);
             Set * r = intersection_h3index_set(a0, p1);
-            free(p1); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2434,9 +2321,8 @@ static void Gen_intersection_set_h3index(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, uint64_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, uint64_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             Set * r = intersection_set_h3index(p0, a1);
-            free(p0); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2445,9 +2331,8 @@ static void Gen_minus_h3index_set(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<uint64_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](uint64_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p1 = BlobToSet(a1);
+            auto p1 = BlobToSet(a1);
             Set * r = minus_h3index_set(a0, p1);
-            free(p1); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2456,9 +2341,8 @@ static void Gen_minus_set_h3index(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, uint64_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, uint64_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             Set * r = minus_set_h3index(p0, a1);
-            free(p0); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2467,9 +2351,8 @@ static void Gen_union_h3index_set(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<uint64_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](uint64_t a0, string_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p1 = BlobToSet(a1);
+            auto p1 = BlobToSet(a1);
             Set * r = union_h3index_set(a0, p1);
-            free(p1); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2478,9 +2361,8 @@ static void Gen_union_set_h3index(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, uint64_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, uint64_t a1, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             Set * r = union_set_h3index(p0, a1);
-            free(p0); 
             return SetToBlobN(result, r, mask, idx);
         });
 }
@@ -2550,9 +2432,9 @@ static OperatorResultType Unnest_tjsonb_unnestInOutFn(ExecutionContext &, TableF
             input.data[0].ToUnifiedFormat(input.size(), in);
             auto r = in.sel->get_index(st.row);
             if (in.validity.RowIsValid(r)) {
-                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(in)[r]);
+                auto t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(in)[r]);
                 st.times = tjsonb_unnest(t, &st.values, &st.count);
-                free(t);
+                
                 if (!st.times) st.count = 0;
             }
             st.loaded = true;
@@ -2585,9 +2467,8 @@ static void Gen_npoint_position(DataChunk &args, ExpressionState &, Vector &resu
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Npoint *v = BlobToNpoint(in);
+            auto v = BlobToNpoint(in);
             double r = npoint_position(v);
-            free(v);
             return r;
         });
 }
@@ -2596,9 +2477,8 @@ static void Gen_npoint_route(DataChunk &args, ExpressionState &, Vector &result)
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, int64_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Npoint *v = BlobToNpoint(in);
+            auto v = BlobToNpoint(in);
             int64_t r = npoint_route(v);
-            free(v);
             return r;
         });
 }
@@ -2607,9 +2487,8 @@ static void Gen_nsegment_end_position(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Nsegment *v = BlobToNsegment(in);
+            auto v = BlobToNsegment(in);
             double r = nsegment_end_position(v);
-            free(v);
             return r;
         });
 }
@@ -2618,9 +2497,8 @@ static void Gen_nsegment_route(DataChunk &args, ExpressionState &, Vector &resul
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, int64_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Nsegment *v = BlobToNsegment(in);
+            auto v = BlobToNsegment(in);
             int64_t r = nsegment_route(v);
-            free(v);
             return r;
         });
 }
@@ -2629,9 +2507,8 @@ static void Gen_nsegment_start_position(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, double>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Nsegment *v = BlobToNsegment(in);
+            auto v = BlobToNsegment(in);
             double r = nsegment_start_position(v);
-            free(v);
             return r;
         });
 }
@@ -2642,10 +2519,9 @@ static void Gen_teq_tnpoint_npoint(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Npoint *a2p = BlobToNpoint(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToNpoint(a2);
             Temporal *r = teq_tnpoint_npoint(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -2654,10 +2530,9 @@ static void Gen_teq_tnpoint_npoint_rev(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Npoint *a2p = BlobToNpoint(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToNpoint(a2);
             Temporal *r = teq_tnpoint_npoint(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -2666,10 +2541,9 @@ static void Gen_tne_tnpoint_npoint(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Npoint *a2p = BlobToNpoint(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToNpoint(a2);
             Temporal *r = tne_tnpoint_npoint(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -2678,10 +2552,9 @@ static void Gen_tne_tnpoint_npoint_rev(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a2, string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Temporal *t = BlobToTemporal(in);
-            Npoint *a2p = BlobToNpoint(a2);
+            auto t = BlobToTemporal(in);
+            auto a2p = BlobToNpoint(a2);
             Temporal *r = tne_tnpoint_npoint(t, a2p);
-            free(a2p); free(t);
             return TemporalToBlobN(result, r, mask, idx);
         });
 }
@@ -2692,9 +2565,8 @@ static void Gen_pcpoint_hash(DataChunk &args, ExpressionState &, Vector &result)
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Pcpoint *v = BlobToPcpoint(in);
+            auto v = BlobToPcpoint(in);
             uint32_t r = pcpoint_hash(v);
-            free(v);
             return r;
         });
 }
@@ -2703,9 +2575,8 @@ static void Gen_pcpatch_hash(DataChunk &args, ExpressionState &, Vector &result)
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Pcpatch *v = BlobToPcpatch(in);
+            auto v = BlobToPcpatch(in);
             uint32_t r = pcpatch_hash(v);
-            free(v);
             return r;
         });
 }
@@ -2721,9 +2592,8 @@ static void Gen_pcpoint_hash_extended_s0(DataChunk &args, ExpressionState &, Vec
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pcpoint *p0 = BlobToPcpoint(in0[i]);
+        auto p0 = BlobToPcpoint(in0[i]);
         uint64_t r = pcpoint_hash_extended(p0, (uint64_t) in1[i]);
-        free(p0);
         out[i] = r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2740,11 +2610,9 @@ static void Gen_pcpoint_cmp(DataChunk &args, ExpressionState &, Vector &result) 
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pcpoint *p0 = BlobToPcpoint(in0[i]);
-        Pcpoint *p1 = BlobToPcpoint(in1[i]);
+        auto p0 = BlobToPcpoint(in0[i]);
+        auto p1 = BlobToPcpoint(in1[i]);
         int32_t r = pcpoint_cmp(p0, p1);
-        free(p0);
-        free(p1);
         out[i] = (int32_t) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2761,9 +2629,8 @@ static void Gen_pcpatch_hash_extended_s0(DataChunk &args, ExpressionState &, Vec
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pcpatch *p0 = BlobToPcpatch(in0[i]);
+        auto p0 = BlobToPcpatch(in0[i]);
         uint64_t r = pcpatch_hash_extended(p0, (uint64_t) in1[i]);
-        free(p0);
         out[i] = r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2780,11 +2647,9 @@ static void Gen_pcpatch_cmp(DataChunk &args, ExpressionState &, Vector &result) 
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pcpatch *p0 = BlobToPcpatch(in0[i]);
-        Pcpatch *p1 = BlobToPcpatch(in1[i]);
+        auto p0 = BlobToPcpatch(in0[i]);
+        auto p1 = BlobToPcpatch(in1[i]);
         int32_t r = pcpatch_cmp(p0, p1);
-        free(p0);
-        free(p1);
         out[i] = (int32_t) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -2794,9 +2659,8 @@ static void Gen_pcpoint_hash_extended(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, uint64_t, uint64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, uint64_t a2) {
-            Pcpoint *s = BlobToPcpoint(in);
+            auto s = BlobToPcpoint(in);
             uint64_t r = pcpoint_hash_extended(s, a2);
-            free(s);
             return r;
         });
 }
@@ -2805,10 +2669,9 @@ static void Gen_pcpoint_eq(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_eq(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2817,10 +2680,9 @@ static void Gen_pcpoint_ne(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_ne(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2829,10 +2691,9 @@ static void Gen_pcpoint_lt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_lt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2841,10 +2702,9 @@ static void Gen_pcpoint_le(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_le(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2853,10 +2713,9 @@ static void Gen_pcpoint_gt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_gt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2865,10 +2724,9 @@ static void Gen_pcpoint_ge(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpoint *s1 = BlobToPcpoint(a);
-            Pcpoint *s2 = BlobToPcpoint(b);
+            auto s1 = BlobToPcpoint(a);
+            auto s2 = BlobToPcpoint(b);
             bool r = pcpoint_ge(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2877,9 +2735,8 @@ static void Gen_pcpatch_hash_extended(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, uint64_t, uint64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in, uint64_t a2) {
-            Pcpatch *s = BlobToPcpatch(in);
+            auto s = BlobToPcpatch(in);
             uint64_t r = pcpatch_hash_extended(s, a2);
-            free(s);
             return r;
         });
 }
@@ -2888,10 +2745,9 @@ static void Gen_pcpatch_eq(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_eq(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2900,10 +2756,9 @@ static void Gen_pcpatch_ne(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_ne(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2912,10 +2767,9 @@ static void Gen_pcpatch_lt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_lt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2924,10 +2778,9 @@ static void Gen_pcpatch_le(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_le(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2936,10 +2789,9 @@ static void Gen_pcpatch_gt(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_gt(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2948,10 +2800,9 @@ static void Gen_pcpatch_ge(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, string_t b) {
-            Pcpatch *s1 = BlobToPcpatch(a);
-            Pcpatch *s2 = BlobToPcpatch(b);
+            auto s1 = BlobToPcpatch(a);
+            auto s2 = BlobToPcpatch(b);
             bool r = pcpatch_ge(s1, s2);
-            free(s1); free(s2);
             return r;
         });
 }
@@ -2962,9 +2813,8 @@ static void Gen_posechain_num_poses(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, int32_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            PoseChain *v = BlobToPosechain(in);
+            auto v = BlobToPosechain(in);
             int32_t r = posechain_num_poses(v);
-            free(v);
             return r;
         });
 }
@@ -2978,9 +2828,8 @@ static void Gen_posechain_start_pose(DataChunk &args, ExpressionState &, Vector 
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        PoseChain *p0 = BlobToPosechain(in0[i]);
+        auto p0 = BlobToPosechain(in0[i]);
         Pose *r = posechain_start_pose(p0);
-        free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
@@ -2996,9 +2845,8 @@ static void Gen_posechain_end_pose(DataChunk &args, ExpressionState &, Vector &r
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        PoseChain *p0 = BlobToPosechain(in0[i]);
+        auto p0 = BlobToPosechain(in0[i]);
         Pose *r = posechain_end_pose(p0);
-        free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
@@ -3016,9 +2864,8 @@ static void Gen_posechain_pose_n(DataChunk &args, ExpressionState &, Vector &res
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        PoseChain *p0 = BlobToPosechain(in0[i]);
+        auto p0 = BlobToPosechain(in0[i]);
         Pose *r = posechain_pose_n(p0, in1[i]);
-        free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
@@ -3034,10 +2881,9 @@ static void Gen_posechain_poses(DataChunk &args, ExpressionState &, Vector &resu
     auto &outv = FlatVector::Validity(result);
     for (idx_t i = 0; i < rows; i++) {
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        PoseChain *p0 = BlobToPosechain(in0[i]);
+        auto p0 = BlobToPosechain(in0[i]);
         int cnt = 0;
         Pose ** r = posechain_poses(p0, &cnt);
-        free(p0);
         if (!r) { outv.SetInvalid(i); continue; }
         const idx_t off = ListVector::GetListSize(result);
         ListVector::Reserve(result, off + cnt);
@@ -3068,10 +2914,9 @@ static void Gen_posechainset_value_n(DataChunk &args, ExpressionState &, Vector 
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        Set *x0 = BlobToSet(in0[i]);
+        auto x0 = BlobToSet(in0[i]);
         PoseChain * o = (PoseChain *) 0;
         bool ok = posechainset_value_n(x0, in1[i], &o);
-        free(x0);
         if (!ok) { outv.SetInvalid(i); continue; }
         out[i] = PosechainToBlob(result, o);
     }
@@ -3120,9 +2965,9 @@ static OperatorResultType SetUnnest_posechainset_valuesInOutFn(ExecutionContext 
             input.data[0].ToUnifiedFormat(input.size(), in);
             auto r = in.sel->get_index(st.row);
             if (in.validity.RowIsValid(r)) {
-                Set *s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
+                auto s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
                 st.values = posechainset_values(s, &st.count);
-                free(s);
+                
                 if (!st.values) st.count = 0;
             }
             st.loaded = true;
@@ -3150,9 +2995,8 @@ static void Gen_posechainset_end_value(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *s = BlobToSet(in);
+            auto s = BlobToSet(in);
             PoseChain * r = posechainset_end_value(s);
-            free(s);
             return PosechainToBlobN(result, r, mask, idx);
         });
 }
@@ -3161,9 +3005,8 @@ static void Gen_posechainset_start_value(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-            Set *s = BlobToSet(in);
+            auto s = BlobToSet(in);
             PoseChain * r = posechainset_start_value(s);
-            free(s);
             return PosechainToBlobN(result, r, mask, idx);
         });
 }
@@ -3179,10 +3022,9 @@ static void Gen_posechainset_values(DataChunk &args, ExpressionState &, Vector &
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Set *in = BlobToSet(blob);
+        auto in = BlobToSet(blob);
         int count = 0;
         PoseChain ** arr = posechainset_values(in, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3205,9 +3047,8 @@ static void Gen_quadbinset_end_value(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),
         [&](string_t a0) -> uint64_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             uint64_t r = quadbinset_end_value(p0);
-            free(p0); 
             return r;
         });
 }
@@ -3216,9 +3057,8 @@ static void Gen_quadbinset_start_value(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),
         [&](string_t a0) -> uint64_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             uint64_t r = quadbinset_start_value(p0);
-            free(p0); 
             return r;
         });
 }
@@ -3236,10 +3076,9 @@ static void Gen_quadbinset_value_n(DataChunk &args, ExpressionState &, Vector &r
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        Set *x0 = BlobToSet(in0[i]);
+        auto x0 = BlobToSet(in0[i]);
         uint64_t o = (uint64_t) 0;
         bool ok = quadbinset_value_n(x0, in1[i], &o);
-        free(x0);
         if (!ok) { outv.SetInvalid(i); continue; }
         out[i] = (uint64_t) o;
     }
@@ -3285,9 +3124,9 @@ static OperatorResultType SetUnnest_quadbinset_valuesInOutFn(ExecutionContext &,
             input.data[0].ToUnifiedFormat(input.size(), in);
             auto r = in.sel->get_index(st.row);
             if (in.validity.RowIsValid(r)) {
-                Set *s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
+                auto s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
                 st.values = quadbinset_values(s, &st.count);
-                free(s);
+                
                 if (!st.values) st.count = 0;
             }
             st.loaded = true;
@@ -3322,10 +3161,9 @@ static void Gen_quadbinset_values(DataChunk &args, ExpressionState &, Vector &re
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Set *in = BlobToSet(blob);
+        auto in = BlobToSet(blob);
         int count = 0;
         uint64_t * arr = quadbinset_values(in, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3355,10 +3193,9 @@ static void Gen_trgeometry_stboxes(DataChunk &args, ExpressionState &, Vector &r
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         int count = 0;
         STBox * arr = trgeometry_stboxes(in, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3388,11 +3225,10 @@ static void Gen_trgeometry_split_n_stboxes(DataChunk &args, ExpressionState &, V
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = trgeometry_split_n_stboxes(in, n_arg, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3422,11 +3258,10 @@ static void Gen_trgeometry_merge_each_n_stboxes(DataChunk &args, ExpressionState
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = trgeometry_merge_each_n_stboxes(in, n_arg, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3456,11 +3291,10 @@ static void Gen_trgeometry_merge_n_stboxes(DataChunk &args, ExpressionState &, V
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = trgeometry_merge_n_stboxes(in, n_arg, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3490,13 +3324,11 @@ static void Gen_trgeometry_merge_query_stboxes(DataChunk &args, ExpressionState 
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull() || q_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         string_t q_blob = FlatVector::GetData<string_t>(q_vec)[i];
-        STBox *q_arg = BlobToStbox(q_blob);
+        auto q_arg = BlobToStbox(q_blob);
         int count = 0;
         STBox * arr = trgeometry_merge_query_stboxes(in, q_arg, &count);
-        free(in);
-        free(q_arg);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3526,11 +3358,10 @@ static void Gen_trgeometry_split_each_n_stboxes(DataChunk &args, ExpressionState
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull() || n_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Temporal *in = BlobToTemporal(blob);
+        auto in = BlobToTemporal(blob);
         int32_t n_arg = FlatVector::GetData<int32_t>(n_vec)[i];
         int count = 0;
         STBox * arr = trgeometry_split_each_n_stboxes(in, n_arg, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3674,9 +3505,8 @@ static void Gen_s2cellset_end_value(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),
         [&](string_t a0) -> uint64_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             uint64_t r = s2cellset_end_value(p0);
-            free(p0); 
             return r;
         });
 }
@@ -3685,9 +3515,8 @@ static void Gen_s2cellset_start_value(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),
         [&](string_t a0) -> uint64_t {
-            Set *p0 = BlobToSet(a0);
+            auto p0 = BlobToSet(a0);
             uint64_t r = s2cellset_start_value(p0);
-            free(p0); 
             return r;
         });
 }
@@ -3705,10 +3534,9 @@ static void Gen_s2cellset_value_n(DataChunk &args, ExpressionState &, Vector &re
         for (idx_t c = 0; c < 2; c++)
             if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }
         if (!valid) { outv.SetInvalid(i); continue; }
-        Set *x0 = BlobToSet(in0[i]);
+        auto x0 = BlobToSet(in0[i]);
         uint64_t o = (uint64_t) 0;
         bool ok = s2cellset_value_n(x0, in1[i], &o);
-        free(x0);
         if (!ok) { outv.SetInvalid(i); continue; }
         out[i] = (uint64_t) o;
     }
@@ -3754,9 +3582,9 @@ static OperatorResultType SetUnnest_s2cellset_valuesInOutFn(ExecutionContext &, 
             input.data[0].ToUnifiedFormat(input.size(), in);
             auto r = in.sel->get_index(st.row);
             if (in.validity.RowIsValid(r)) {
-                Set *s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
+                auto s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);
                 st.values = s2cellset_values(s, &st.count);
-                free(s);
+                
                 if (!st.values) st.count = 0;
             }
             st.loaded = true;
@@ -3791,10 +3619,9 @@ static void Gen_s2cellset_values(DataChunk &args, ExpressionState &, Vector &res
     for (idx_t i = 0; i < row_count; ++i) {
         if (in_vec.GetValue(i).IsNull()) { result_validity.SetInvalid(i); continue; }
         string_t blob = FlatVector::GetData<string_t>(in_vec)[i];
-        Set *in = BlobToSet(blob);
+        auto in = BlobToSet(blob);
         int count = 0;
         uint64_t * arr = s2cellset_values(in, &count);
-        free(in);
         int n = (arr && count > 0) ? count : 0;
         ListVector::Reserve(result, off + n);
         ListVector::SetListSize(result, off + n);
@@ -3828,10 +3655,9 @@ static void Gen_distance_bigintset_bigintset(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Set *x1 = BlobToSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSet(a1);
             int64_t r = distance_bigintset_bigintset(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3840,10 +3666,9 @@ static void Gen_distance_bigintset_bigintspan(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpan(a1);
             int64_t r = distance_bigintset_bigintspan(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3852,10 +3677,9 @@ static void Gen_distance_bigintset_bigintspan_rev(DataChunk &args, ExpressionSta
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpan(a0);
             int64_t r = distance_bigintset_bigintspan(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3864,10 +3688,9 @@ static void Gen_distance_bigintset_bigintspanset(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int64_t r = distance_bigintset_bigintspanset(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3876,10 +3699,9 @@ static void Gen_distance_bigintset_bigintspanset_rev(DataChunk &args, Expression
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            SpanSet *x1 = BlobToSpanSet(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpanSet(a0);
             int64_t r = distance_bigintset_bigintspanset(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3888,10 +3710,9 @@ static void Gen_distance_bigintspan_bigintspan(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a0);
+            auto x1 = BlobToSpan(a1);
             int64_t r = distance_bigintspan_bigintspan(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3900,10 +3721,9 @@ static void Gen_distance_bigintspanset_bigintspan(DataChunk &args, ExpressionSta
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpan(a1);
             int64_t r = distance_bigintspanset_bigintspan(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3912,10 +3732,9 @@ static void Gen_distance_bigintspanset_bigintspan_rev(DataChunk &args, Expressio
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSpanSet(a1);
+            auto x1 = BlobToSpan(a0);
             int64_t r = distance_bigintspanset_bigintspan(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3924,10 +3743,9 @@ static void Gen_distance_bigintspanset_bigintspanset(DataChunk &args, Expression
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int64_t r = distance_bigintspanset_bigintspanset(x0, x1);
-            free(x0); free(x1);
             return (int64_t) r;
         });
 }
@@ -3936,10 +3754,9 @@ static void Gen_distance_dateset_dateset(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Set *x1 = BlobToSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSet(a1);
             int32_t r = distance_dateset_dateset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -3948,10 +3765,9 @@ static void Gen_distance_dateset_datespan(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_dateset_datespan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -3960,10 +3776,9 @@ static void Gen_distance_dateset_datespan_rev(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpan(a0);
             int32_t r = distance_dateset_datespan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -3972,10 +3787,9 @@ static void Gen_distance_dateset_datespanset(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int32_t r = distance_dateset_datespanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -3984,10 +3798,9 @@ static void Gen_distance_dateset_datespanset_rev(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            SpanSet *x1 = BlobToSpanSet(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpanSet(a0);
             int32_t r = distance_dateset_datespanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -3996,10 +3809,9 @@ static void Gen_distance_datespan_datespan(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_datespan_datespan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4008,10 +3820,9 @@ static void Gen_distance_datespanset_datespan(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_datespanset_datespan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4020,10 +3831,9 @@ static void Gen_distance_datespanset_datespan_rev(DataChunk &args, ExpressionSta
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSpanSet(a1);
+            auto x1 = BlobToSpan(a0);
             int32_t r = distance_datespanset_datespan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4032,10 +3842,9 @@ static void Gen_distance_datespanset_datespanset(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int32_t r = distance_datespanset_datespanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4044,10 +3853,9 @@ static void Gen_distance_floatset_floatset(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Set *x1 = BlobToSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSet(a1);
             double r = distance_floatset_floatset(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4056,10 +3864,9 @@ static void Gen_distance_floatset_floatspan(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpan(a1);
             double r = distance_floatset_floatspan(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4068,10 +3875,9 @@ static void Gen_distance_floatset_floatspan_rev(DataChunk &args, ExpressionState
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpan(a0);
             double r = distance_floatset_floatspan(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4080,10 +3886,9 @@ static void Gen_distance_floatset_floatspanset(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             double r = distance_floatset_floatspanset(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4092,10 +3897,9 @@ static void Gen_distance_floatset_floatspanset_rev(DataChunk &args, ExpressionSt
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            SpanSet *x1 = BlobToSpanSet(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpanSet(a0);
             double r = distance_floatset_floatspanset(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4104,10 +3908,9 @@ static void Gen_distance_floatspan_floatspan(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a0);
+            auto x1 = BlobToSpan(a1);
             double r = distance_floatspan_floatspan(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4116,10 +3919,9 @@ static void Gen_distance_floatspanset_floatspan(DataChunk &args, ExpressionState
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpan(a1);
             double r = distance_floatspanset_floatspan(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4128,10 +3930,9 @@ static void Gen_distance_floatspanset_floatspan_rev(DataChunk &args, ExpressionS
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSpanSet(a1);
+            auto x1 = BlobToSpan(a0);
             double r = distance_floatspanset_floatspan(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4140,10 +3941,9 @@ static void Gen_distance_floatspanset_floatspanset(DataChunk &args, ExpressionSt
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             double r = distance_floatspanset_floatspanset(x0, x1);
-            free(x0); free(x1);
             return (double) r;
         });
 }
@@ -4152,10 +3952,9 @@ static void Gen_distance_intset_intset(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Set *x1 = BlobToSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSet(a1);
             int32_t r = distance_intset_intset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4164,10 +3963,9 @@ static void Gen_distance_intset_intspan(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_intset_intspan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4176,10 +3974,9 @@ static void Gen_distance_intset_intspan_rev(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpan(a0);
             int32_t r = distance_intset_intspan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4188,10 +3985,9 @@ static void Gen_distance_intset_intspanset(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int32_t r = distance_intset_intspanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4200,10 +3996,9 @@ static void Gen_distance_intset_intspanset_rev(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            SpanSet *x1 = BlobToSpanSet(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpanSet(a0);
             int32_t r = distance_intset_intspanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4212,10 +4007,9 @@ static void Gen_distance_intspan_intspan(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_intspan_intspan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4224,10 +4018,9 @@ static void Gen_distance_intspanset_intspan(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpan(a1);
             int32_t r = distance_intspanset_intspan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4236,10 +4029,9 @@ static void Gen_distance_intspanset_intspan_rev(DataChunk &args, ExpressionState
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSpanSet(a1);
+            auto x1 = BlobToSpan(a0);
             int32_t r = distance_intspanset_intspan(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4248,10 +4040,9 @@ static void Gen_distance_intspanset_intspanset(DataChunk &args, ExpressionState 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             int32_t r = distance_intspanset_intspanset(x0, x1);
-            free(x0); free(x1);
             return (int32_t) r;
         });
 }
@@ -4260,9 +4051,8 @@ static void Gen_distance_set_bigint(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int64_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int64_t a1) {
-            Set *x0 = BlobToSet(a0);
+            auto x0 = BlobToSet(a0);
             int64_t r = distance_set_bigint(x0, a1);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4271,9 +4061,8 @@ static void Gen_distance_set_bigint_rev(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int64_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](int64_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
+            auto x0 = BlobToSet(a1);
             int64_t r = distance_set_bigint(x0, a0);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4282,9 +4071,8 @@ static void Gen_distance_set_date(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, date_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, date_t a1) {
-            Set *x0 = BlobToSet(a0);
+            auto x0 = BlobToSet(a0);
             int32_t r = distance_set_date(x0, ToMeosDate(a1));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4293,9 +4081,8 @@ static void Gen_distance_set_date_rev(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<date_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](date_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
+            auto x0 = BlobToSet(a1);
             int32_t r = distance_set_date(x0, ToMeosDate(a0));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4304,9 +4091,8 @@ static void Gen_distance_set_float(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, double, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, double a1) {
-            Set *x0 = BlobToSet(a0);
+            auto x0 = BlobToSet(a0);
             double r = distance_set_float(x0, a1);
-            free(x0);
             return (double) r;
         });
 }
@@ -4315,9 +4101,8 @@ static void Gen_distance_set_float_rev(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<double, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](double a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
+            auto x0 = BlobToSet(a1);
             double r = distance_set_float(x0, a0);
-            free(x0);
             return (double) r;
         });
 }
@@ -4326,9 +4111,8 @@ static void Gen_distance_set_int(DataChunk &args, ExpressionState &, Vector &res
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int32_t a1) {
-            Set *x0 = BlobToSet(a0);
+            auto x0 = BlobToSet(a0);
             int32_t r = distance_set_int(x0, a1);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4337,9 +4121,8 @@ static void Gen_distance_set_int_rev(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int32_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](int32_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
+            auto x0 = BlobToSet(a1);
             int32_t r = distance_set_int(x0, a0);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4348,9 +4131,8 @@ static void Gen_distance_set_timestamptz(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, timestamp_tz_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, timestamp_tz_t a1) {
-            Set *x0 = BlobToSet(a0);
+            auto x0 = BlobToSet(a0);
             MeosInterval * r = distance_set_timestamptz(x0, DuckDBToMeosTimestamp(a1).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4359,9 +4141,8 @@ static void Gen_distance_set_timestamptz_rev(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<timestamp_tz_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](timestamp_tz_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
+            auto x0 = BlobToSet(a1);
             MeosInterval * r = distance_set_timestamptz(x0, DuckDBToMeosTimestamp(a0).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4370,9 +4151,8 @@ static void Gen_distance_span_bigint(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int64_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int64_t a1) {
-            Span *x0 = BlobToSpan(a0);
+            auto x0 = BlobToSpan(a0);
             int64_t r = distance_span_bigint(x0, a1);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4381,9 +4161,8 @@ static void Gen_distance_span_bigint_rev(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int64_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](int64_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a1);
             int64_t r = distance_span_bigint(x0, a0);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4392,9 +4171,8 @@ static void Gen_distance_span_date(DataChunk &args, ExpressionState &, Vector &r
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, date_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, date_t a1) {
-            Span *x0 = BlobToSpan(a0);
+            auto x0 = BlobToSpan(a0);
             int32_t r = distance_span_date(x0, ToMeosDate(a1));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4403,9 +4181,8 @@ static void Gen_distance_span_date_rev(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<date_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](date_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a1);
             int32_t r = distance_span_date(x0, ToMeosDate(a0));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4414,9 +4191,8 @@ static void Gen_distance_span_float(DataChunk &args, ExpressionState &, Vector &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, double, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, double a1) {
-            Span *x0 = BlobToSpan(a0);
+            auto x0 = BlobToSpan(a0);
             double r = distance_span_float(x0, a1);
-            free(x0);
             return (double) r;
         });
 }
@@ -4425,9 +4201,8 @@ static void Gen_distance_span_float_rev(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<double, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](double a0, string_t a1) {
-            Span *x0 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a1);
             double r = distance_span_float(x0, a0);
-            free(x0);
             return (double) r;
         });
 }
@@ -4436,9 +4211,8 @@ static void Gen_distance_span_int(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int32_t a1) {
-            Span *x0 = BlobToSpan(a0);
+            auto x0 = BlobToSpan(a0);
             int32_t r = distance_span_int(x0, a1);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4447,9 +4221,8 @@ static void Gen_distance_span_int_rev(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int32_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](int32_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a1);
             int32_t r = distance_span_int(x0, a0);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4458,9 +4231,8 @@ static void Gen_distance_span_timestamptz(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, timestamp_tz_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, timestamp_tz_t a1) {
-            Span *x0 = BlobToSpan(a0);
+            auto x0 = BlobToSpan(a0);
             MeosInterval * r = distance_span_timestamptz(x0, DuckDBToMeosTimestamp(a1).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4469,9 +4241,8 @@ static void Gen_distance_span_timestamptz_rev(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<timestamp_tz_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](timestamp_tz_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a1);
             MeosInterval * r = distance_span_timestamptz(x0, DuckDBToMeosTimestamp(a0).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4480,9 +4251,8 @@ static void Gen_distance_spanset_bigint(DataChunk &args, ExpressionState &, Vect
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int64_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int64_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
+            auto x0 = BlobToSpanSet(a0);
             int64_t r = distance_spanset_bigint(x0, a1);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4491,9 +4261,8 @@ static void Gen_distance_spanset_bigint_rev(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int64_t, string_t, int64_t>(args.data[0], args.data[1], result, args.size(),
         [&](int64_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a1);
             int64_t r = distance_spanset_bigint(x0, a0);
-            free(x0);
             return (int64_t) r;
         });
 }
@@ -4502,9 +4271,8 @@ static void Gen_distance_spanset_date(DataChunk &args, ExpressionState &, Vector
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, date_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, date_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
+            auto x0 = BlobToSpanSet(a0);
             int32_t r = distance_spanset_date(x0, ToMeosDate(a1));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4513,9 +4281,8 @@ static void Gen_distance_spanset_date_rev(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<date_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](date_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a1);
             int32_t r = distance_spanset_date(x0, ToMeosDate(a0));
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4524,9 +4291,8 @@ static void Gen_distance_spanset_float(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, double, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, double a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
+            auto x0 = BlobToSpanSet(a0);
             double r = distance_spanset_float(x0, a1);
-            free(x0);
             return (double) r;
         });
 }
@@ -4535,9 +4301,8 @@ static void Gen_distance_spanset_float_rev(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<double, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](double a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a1);
             double r = distance_spanset_float(x0, a0);
-            free(x0);
             return (double) r;
         });
 }
@@ -4546,9 +4311,8 @@ static void Gen_distance_spanset_int(DataChunk &args, ExpressionState &, Vector 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, int32_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
+            auto x0 = BlobToSpanSet(a0);
             int32_t r = distance_spanset_int(x0, a1);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4557,9 +4321,8 @@ static void Gen_distance_spanset_int_rev(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<int32_t, string_t, int32_t>(args.data[0], args.data[1], result, args.size(),
         [&](int32_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a1);
             int32_t r = distance_spanset_int(x0, a0);
-            free(x0);
             return (int32_t) r;
         });
 }
@@ -4568,9 +4331,8 @@ static void Gen_distance_spanset_timestamptz(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, timestamp_tz_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, timestamp_tz_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
+            auto x0 = BlobToSpanSet(a0);
             MeosInterval * r = distance_spanset_timestamptz(x0, DuckDBToMeosTimestamp(a1).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4579,9 +4341,8 @@ static void Gen_distance_spanset_timestamptz_rev(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<timestamp_tz_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](timestamp_tz_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a1);
             MeosInterval * r = distance_spanset_timestamptz(x0, DuckDBToMeosTimestamp(a0).value);
-            free(x0);
             return TakeInterval(r);
         });
 }
@@ -4590,10 +4351,9 @@ static void Gen_distance_tstzset_tstzset(DataChunk &args, ExpressionState &, Vec
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Set *x1 = BlobToSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSet(a1);
             MeosInterval * r = distance_tstzset_tstzset(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4602,10 +4362,9 @@ static void Gen_distance_tstzset_tstzspan(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpan(a1);
             MeosInterval * r = distance_tstzset_tstzspan(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4614,10 +4373,9 @@ static void Gen_distance_tstzset_tstzspan_rev(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpan(a0);
             MeosInterval * r = distance_tstzset_tstzspan(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4626,10 +4384,9 @@ static void Gen_distance_tstzset_tstzspanset(DataChunk &args, ExpressionState &,
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             MeosInterval * r = distance_tstzset_tstzspanset(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4638,10 +4395,9 @@ static void Gen_distance_tstzset_tstzspanset_rev(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Set *x0 = BlobToSet(a1);
-            SpanSet *x1 = BlobToSpanSet(a0);
+            auto x0 = BlobToSet(a1);
+            auto x1 = BlobToSpanSet(a0);
             MeosInterval * r = distance_tstzset_tstzspanset(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4650,10 +4406,9 @@ static void Gen_distance_tstzspan_tstzspan(DataChunk &args, ExpressionState &, V
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            Span *x0 = BlobToSpan(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpan(a0);
+            auto x1 = BlobToSpan(a1);
             MeosInterval * r = distance_tstzspan_tstzspan(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4662,10 +4417,9 @@ static void Gen_distance_tstzspanset_tstzspan(DataChunk &args, ExpressionState &
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            Span *x1 = BlobToSpan(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpan(a1);
             MeosInterval * r = distance_tstzspanset_tstzspan(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4674,10 +4428,9 @@ static void Gen_distance_tstzspanset_tstzspan_rev(DataChunk &args, ExpressionSta
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a1);
-            Span *x1 = BlobToSpan(a0);
+            auto x0 = BlobToSpanSet(a1);
+            auto x1 = BlobToSpan(a0);
             MeosInterval * r = distance_tstzspanset_tstzspan(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4686,10 +4439,9 @@ static void Gen_distance_tstzspanset_tstzspanset(DataChunk &args, ExpressionStat
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, string_t, interval_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a0, string_t a1) {
-            SpanSet *x0 = BlobToSpanSet(a0);
-            SpanSet *x1 = BlobToSpanSet(a1);
+            auto x0 = BlobToSpanSet(a0);
+            auto x1 = BlobToSpanSet(a1);
             MeosInterval * r = distance_tstzspanset_tstzspanset(x0, x1);
-            free(x0); free(x1);
             return TakeInterval(r);
         });
 }
@@ -4817,10 +4569,9 @@ static void Gen_set_as_hexwkb(DataChunk &args, ExpressionState &, Vector &result
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                Set *x = BlobToSet(in);
+                auto x = BlobToSet(in);
                 size_t sz = 0;
                 char *w = set_as_hexwkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -4829,10 +4580,9 @@ static void Gen_set_as_hexwkb(DataChunk &args, ExpressionState &, Vector &result
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                Set *x = BlobToSet(in);
+                auto x = BlobToSet(in);
                 size_t sz = 0;
                 char *w = set_as_hexwkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -4846,10 +4596,9 @@ static void Gen_set_as_wkb(DataChunk &args, ExpressionState &, Vector &result) {
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                Set *x = BlobToSet(in);
+                auto x = BlobToSet(in);
                 size_t sz = 0;
                 uint8_t *w = set_as_wkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -4858,10 +4607,9 @@ static void Gen_set_as_wkb(DataChunk &args, ExpressionState &, Vector &result) {
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                Set *x = BlobToSet(in);
+                auto x = BlobToSet(in);
                 size_t sz = 0;
                 uint8_t *w = set_as_wkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -4893,10 +4641,9 @@ static void Gen_span_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resul
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                Span *x = BlobToSpan(in);
+                auto x = BlobToSpan(in);
                 size_t sz = 0;
                 char *w = span_as_hexwkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -4905,10 +4652,9 @@ static void Gen_span_as_hexwkb(DataChunk &args, ExpressionState &, Vector &resul
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                Span *x = BlobToSpan(in);
+                auto x = BlobToSpan(in);
                 size_t sz = 0;
                 char *w = span_as_hexwkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -4922,10 +4668,9 @@ static void Gen_span_as_wkb(DataChunk &args, ExpressionState &, Vector &result) 
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                Span *x = BlobToSpan(in);
+                auto x = BlobToSpan(in);
                 size_t sz = 0;
                 uint8_t *w = span_as_wkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -4934,10 +4679,9 @@ static void Gen_span_as_wkb(DataChunk &args, ExpressionState &, Vector &result) 
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                Span *x = BlobToSpan(in);
+                auto x = BlobToSpan(in);
                 size_t sz = 0;
                 uint8_t *w = span_as_wkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -4971,10 +4715,9 @@ static void Gen_spanset_as_hexwkb(DataChunk &args, ExpressionState &, Vector &re
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                SpanSet *x = BlobToSpanSet(in);
+                auto x = BlobToSpanSet(in);
                 size_t sz = 0;
                 char *w = spanset_as_hexwkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -4983,10 +4726,9 @@ static void Gen_spanset_as_hexwkb(DataChunk &args, ExpressionState &, Vector &re
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                SpanSet *x = BlobToSpanSet(in);
+                auto x = BlobToSpanSet(in);
                 size_t sz = 0;
                 char *w = spanset_as_hexwkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddString(result, w);
                 meos_free(w);
@@ -5000,10 +4742,9 @@ static void Gen_spanset_as_wkb(DataChunk &args, ExpressionState &, Vector &resul
     if (args.ColumnCount() > 1) {
         BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
             [&](string_t in, string_t endian, ValidityMask &mask, idx_t idx) -> string_t {
-                SpanSet *x = BlobToSpanSet(in);
+                auto x = BlobToSpanSet(in);
                 size_t sz = 0;
                 uint8_t *w = spanset_as_wkb(x, wkb_variant_from_endian(endian.GetString().c_str()), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -5012,10 +4753,9 @@ static void Gen_spanset_as_wkb(DataChunk &args, ExpressionState &, Vector &resul
     } else {
         UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),
             [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {
-                SpanSet *x = BlobToSpanSet(in);
+                auto x = BlobToSpanSet(in);
                 size_t sz = 0;
                 uint8_t *w = spanset_as_wkb(x, wkb_variant_from_endian(""), &sz);
-                free(x);
                 if (!w) { mask.SetInvalid(idx); return string_t(); }
                 string_t out = StringVector::AddStringOrBlob(result, (const char *) w, sz);
                 meos_free(w);
@@ -5086,9 +4826,8 @@ static void Gen_set_out(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, int32_t a2) {
-            Set *s = BlobToSet(a);
+            auto s = BlobToSet(a);
             SizedString r = SizedCall(::set_out, s, a2);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5097,9 +4836,8 @@ static void Gen_set_out_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t a) {
-            Set *s = BlobToSet(a);
+            auto s = BlobToSet(a);
             SizedString r = SizedCall(::set_out, s, 15);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5108,9 +4846,8 @@ static void Gen_set_out_maxdd(DataChunk &args, ExpressionState &, Vector &result
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Set *s = BlobToSet(in);
+            auto s = BlobToSet(in);
             SizedString r = set_out_maxdd(s);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5119,9 +4856,8 @@ static void Gen_span_out(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, int32_t a2) {
-            Span *s = BlobToSpan(a);
+            auto s = BlobToSpan(a);
             SizedString r = SizedCall(::span_out, s, a2);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5130,9 +4866,8 @@ static void Gen_span_out_d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t a) {
-            Span *s = BlobToSpan(a);
+            auto s = BlobToSpan(a);
             SizedString r = SizedCall(::span_out, s, 15);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5141,9 +4876,8 @@ static void Gen_span_out_maxdd(DataChunk &args, ExpressionState &, Vector &resul
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            Span *s = BlobToSpan(in);
+            auto s = BlobToSpan(in);
             SizedString r = span_out_maxdd(s);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5152,9 +4886,8 @@ static void Gen_spanset_out(DataChunk &args, ExpressionState &, Vector &result) 
     EnsureMeosThreadInitialized();
     BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),
         [&](string_t a, int32_t a2) {
-            SpanSet *s = BlobToSpanSet(a);
+            auto s = BlobToSpanSet(a);
             SizedString r = SizedCall(::spanset_out, s, a2);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5163,9 +4896,8 @@ static void Gen_spanset_out_d(DataChunk &args, ExpressionState &, Vector &result
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t a) {
-            SpanSet *s = BlobToSpanSet(a);
+            auto s = BlobToSpanSet(a);
             SizedString r = SizedCall(::spanset_out, s, 15);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5174,9 +4906,8 @@ static void Gen_spanset_out_maxdd(DataChunk &args, ExpressionState &, Vector &re
     EnsureMeosThreadInitialized();
     UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),
         [&](string_t in) {
-            SpanSet *s = BlobToSpanSet(in);
+            auto s = BlobToSpanSet(in);
             SizedString r = spanset_out_maxdd(s);
-            free(s);
             return TakeCString(result, r);
         });
 }
@@ -5187,10 +4918,9 @@ static void Gen_temporal_dyn_time_warp_distance(DataChunk &args, ExpressionState
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = temporal_dyn_time_warp_distance(t1, t2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5217,11 +4947,10 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyn_time_warp_path
     EnsureMeosThreadInitialized(context);
     auto &bind = input.bind_data->Cast<PathBind_temporal_dyn_time_warp_path>();
     auto state = make_uniq<PathState_temporal_dyn_time_warp_path>();
-    Temporal *t1 = BlobToTemporal(bind.a);
-    Temporal *t2 = BlobToTemporal(bind.b);
+    auto t1 = BlobToTemporal(bind.a);
+    auto t2 = BlobToTemporal(bind.b);
     int count = 0;
     Match *path = temporal_dyn_time_warp_path(t1, t2, &count);
-    free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
             state->col1.reserve(count);
@@ -5251,10 +4980,9 @@ static void Gen_temporal_frechet_distance(DataChunk &args, ExpressionState &, Ve
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = temporal_frechet_distance(t1, t2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5281,11 +5009,10 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_distance_p
     EnsureMeosThreadInitialized(context);
     auto &bind = input.bind_data->Cast<PathBind_temporal_frechet_distance_path>();
     auto state = make_uniq<PathState_temporal_frechet_distance_path>();
-    Temporal *t1 = BlobToTemporal(bind.a);
-    Temporal *t2 = BlobToTemporal(bind.b);
+    auto t1 = BlobToTemporal(bind.a);
+    auto t2 = BlobToTemporal(bind.b);
     int count = 0;
     Match *path = temporal_frechet_distance_path(t1, t2, &count);
-    free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
             state->col1.reserve(count);
@@ -5315,10 +5042,9 @@ static void Gen_temporal_hausdorff_distance(DataChunk &args, ExpressionState &, 
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = temporal_hausdorff_distance(t1, t2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5328,10 +5054,9 @@ static void Gen_temporal_average_hausdorff_distance(DataChunk &args, ExpressionS
     EnsureMeosThreadInitialized();
     BinaryExecutor::ExecuteWithNulls<string_t, string_t, double>(args.data[0], args.data[1], result, args.size(),
         [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = temporal_average_hausdorff_distance(t1, t2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5341,10 +5066,9 @@ static void Gen_temporal_lcss_distance(DataChunk &args, ExpressionState &, Vecto
     EnsureMeosThreadInitialized();
     TernaryExecutor::ExecuteWithNulls<string_t, string_t, double, double>(args.data[0], args.data[1], args.data[2], result, args.size(),
         [&](string_t in1, string_t in2, double a2, ValidityMask &mask, idx_t idx) -> double {
-            Temporal *t1 = BlobToTemporal(in1);
-            Temporal *t2 = BlobToTemporal(in2);
+            auto t1 = BlobToTemporal(in1);
+            auto t2 = BlobToTemporal(in2);
             double r = temporal_lcss_distance(t1, t2, a2);
-            free(t1); free(t2);
             if (r < 0) { mask.SetInvalid(idx); return double(); }
             return (double) r;
         });
@@ -5363,11 +5087,9 @@ static void Gen_temporal_dyn_time_warp_distance_full(DataChunk &args, Expression
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Temporal *p0 = BlobToTemporal(in0[i]);
-        Temporal *p1 = BlobToTemporal(in1[i]);
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
         double r = temporal_dyn_time_warp_distance_full(p0, p1, in2[i]);
-        free(p0);
-        free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
@@ -5396,11 +5118,10 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_dyn_time_warp_path
     EnsureMeosThreadInitialized(context);
     auto &bind = input.bind_data->Cast<PathBind_temporal_dyn_time_warp_path_full>();
     auto state = make_uniq<PathState_temporal_dyn_time_warp_path_full>();
-    Temporal *t1 = BlobToTemporal(bind.a);
-    Temporal *t2 = BlobToTemporal(bind.b);
+    auto t1 = BlobToTemporal(bind.a);
+    auto t2 = BlobToTemporal(bind.b);
     int count = 0;
     Match *path = temporal_dyn_time_warp_path_full(t1, t2, bind.c, &count);
-    free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
             state->col1.reserve(count);
@@ -5439,11 +5160,9 @@ static void Gen_temporal_frechet_distance_full(DataChunk &args, ExpressionState 
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Temporal *p0 = BlobToTemporal(in0[i]);
-        Temporal *p1 = BlobToTemporal(in1[i]);
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
         double r = temporal_frechet_distance_full(p0, p1, in2[i]);
-        free(p0);
-        free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
@@ -5472,11 +5191,10 @@ static unique_ptr<GlobalTableFunctionState> PathInit_temporal_frechet_distance_p
     EnsureMeosThreadInitialized(context);
     auto &bind = input.bind_data->Cast<PathBind_temporal_frechet_distance_path_full>();
     auto state = make_uniq<PathState_temporal_frechet_distance_path_full>();
-    Temporal *t1 = BlobToTemporal(bind.a);
-    Temporal *t2 = BlobToTemporal(bind.b);
+    auto t1 = BlobToTemporal(bind.a);
+    auto t2 = BlobToTemporal(bind.b);
     int count = 0;
     Match *path = temporal_frechet_distance_path_full(t1, t2, bind.c, &count);
-    free(t1); free(t2);
     if (path) {
             state->col0.reserve(count);
             state->col1.reserve(count);
@@ -5515,11 +5233,9 @@ static void Gen_temporal_hausdorff_distance_full(DataChunk &args, ExpressionStat
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Temporal *p0 = BlobToTemporal(in0[i]);
-        Temporal *p1 = BlobToTemporal(in1[i]);
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
         double r = temporal_hausdorff_distance_full(p0, p1, in2[i]);
-        free(p0);
-        free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
@@ -5539,11 +5255,9 @@ static void Gen_temporal_average_hausdorff_distance_full(DataChunk &args, Expres
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Temporal *p0 = BlobToTemporal(in0[i]);
-        Temporal *p1 = BlobToTemporal(in1[i]);
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
         double r = temporal_average_hausdorff_distance_full(p0, p1, in2[i]);
-        free(p0);
-        free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }
@@ -5565,11 +5279,9 @@ static void Gen_temporal_lcss_distance_full(DataChunk &args, ExpressionState &, 
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Temporal *p0 = BlobToTemporal(in0[i]);
-        Temporal *p1 = BlobToTemporal(in1[i]);
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
         double r = temporal_lcss_distance_full(p0, p1, in2[i], in3[i]);
-        free(p0);
-        free(p1);
         if (r < 0) { outv.SetInvalid(i); continue; }
         out[i] = (double) r;
     }

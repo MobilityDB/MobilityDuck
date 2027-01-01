@@ -374,22 +374,16 @@ struct MeosIntervalArg {{
  * MEOS function reads, parsed by the MEOS interval_in as the SQL default is, released at the end
  * of the call's full expression, as #MeosIntervalArg passes a column value */
 struct MeosIntervalLiteral {{
-    MeosInterval *p;
+    MeosOwned<MeosInterval> p;
     explicit MeosIntervalLiteral(const char *text) : p(interval_in(text, -1)) {{}}
-    ~MeosIntervalLiteral() {{ {RELEASE}(p); }}
-    MeosIntervalLiteral(const MeosIntervalLiteral &) = delete;
-    MeosIntervalLiteral &operator=(const MeosIntervalLiteral &) = delete;
     operator const MeosInterval *() const {{ return p; }}
 }};
 
 /* A jsonb SQL literal (a parameter's DEFAULT '{{}}') passed as the `const Jsonb *` a MEOS function
  * reads, parsed by the MEOS jsonb_in, as #MeosIntervalLiteral passes an interval */
 struct MeosJsonbLiteral {{
-    Jsonb *p;
+    MeosOwned<Jsonb> p;
     explicit MeosJsonbLiteral(const char *text) : p(jsonb_in(text)) {{}}
-    ~MeosJsonbLiteral() {{ {RELEASE}(p); }}
-    MeosJsonbLiteral(const MeosJsonbLiteral &) = delete;
-    MeosJsonbLiteral &operator=(const MeosJsonbLiteral &) = delete;
     operator const Jsonb *() const {{ return p; }}
 }};
 
@@ -408,7 +402,7 @@ inline timestamp_tz_t MeosToDuckDBTimestamp(timestamp_tz_t meos_ts) {{
     return duckdb_ts;
 }}
 
-inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) {{
+inline MeosOwned<GSERIALIZED> GeometryToGSerialized(string_t geometry_blob, int32_t srid) {{
     vector<data_t> wkb_buffer;
     MobilityDuckGeometryToWKB(geometry_blob, wkb_buffer);
     if (wkb_buffer.empty()) {{
@@ -416,7 +410,7 @@ inline GSERIALIZED* GeometryToGSerialized(string_t geometry_blob, int32_t srid) 
     }}
     const uint8_t *wkb_data = wkb_buffer.data();
     size_t wkb_size = wkb_buffer.size();
-    GSERIALIZED *gs = geo_from_ewkb(wkb_data, wkb_size, (int32)srid);
+    MeosOwned<GSERIALIZED> gs(geo_from_ewkb(wkb_data, wkb_size, (int32)srid));
     if (!gs) {{
         throw InvalidInputException("Failed to parse WKB into a geometry");
     }}
@@ -550,7 +544,7 @@ def image_marshallers():
             f"    {RELEASE}(v);\n    return out;\n}}\n"
             f"inline string_t {stem}ToBlobN(Vector &result, {c} *v, ValidityMask &mask, idx_t idx) {{\n"
             f"    if (!v) {{ mask.SetInvalid(idx); return string_t(); }}\n    return {stem}ToBlob(result, v);\n}}\n"
-            f"inline {c} *BlobTo{stem}(string_t blob) {{\n")
+            f"inline CopyOwned<{c}> BlobTo{stem}(string_t blob) {{\n")
         if fixed:
             out.append(
                 f"    if (blob.GetSize() != sizeof({c})) {{\n"
@@ -560,7 +554,7 @@ def image_marshallers():
             "    size_t sz = blob.GetSize();\n"
             "    uint8_t *copy = (uint8_t *)malloc(sz);\n"
             "    memcpy(copy, blob.GetData(), sz);\n"
-            f"    return reinterpret_cast<{c} *>(copy);\n}}\n")
+            f"    return CopyOwned<{c}>(reinterpret_cast<{c} *>(copy));\n}}\n")
     return "".join(out)
 # The temporal-family pointer returns that marshal as one DuckDB temporal handle. A MEOS
 # accessor/cast can return a concrete subtype pointer (TInstant */TSequence */TSequenceSet *
@@ -1963,7 +1957,7 @@ def emit_defaulted_unary(name, blobto, toblob, ctype, dval):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),\n"
             f"        [&](string_t a) {{\n"
-            f"            {ctype} *s = {blobto}(a);\n            {ctype} *r = {name}(s, {dval});\n            free(s);\n"
+            f"            auto s = {blobto}(a);\n            {ctype} *r = {name}(s, {dval});\n"
             f"            return {toblob}(result, r);\n        }});\n}}\n")
 
 def emit_defaulted_unary_temporal(name, subcast, dval):
@@ -1973,8 +1967,8 @@ def emit_defaulted_unary_temporal(name, subcast, dval):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
-            f"            Temporal *r = {subcast}{name}(t, {dval});\n            free(t);\n"
+            f"            auto t = BlobToTemporal(in);\n"
+            f"            Temporal *r = {subcast}{name}(t, {dval});\n"
             f"            return TemporalToBlobN(result, r, mask, idx);\n"
             f"        }});\n}}\n")
 
@@ -1984,7 +1978,7 @@ def emit_defaulted_ternary(f, kind, arg2, dval):
     body of #emit_body_ternary with the trailing default substituted, over a BinaryExecutor, as
     #emit_defaulted_unary_temporal is the shorter overload of a binary function."""
     name = f["name"]; dt2, cpp2, _ = arg2
-    pre, e2, post = _arg2_marshal(arg2[2])
+    pre, e2 = _arg2_marshal(arg2[2])
     subcast = "" if base(f["returnType"]["canonical"]) == "Temporal" else "(Temporal *) "
     if kind == "temporal":
         return (f"static void Gen_{name}_d(DataChunk &args, ExpressionState &, Vector &result) {{\n"
@@ -1992,8 +1986,8 @@ def emit_defaulted_ternary(f, kind, arg2, dval):
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>("
                 f"args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
-                f"            {pre}Temporal *r = {subcast}{name}(t, {e2}, {dval});\n            {post}free(t);\n"
+                f"            auto t = BlobToTemporal(in);\n"
+                f"            {pre}Temporal *r = {subcast}{name}(t, {e2}, {dval});\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
@@ -2002,8 +1996,8 @@ def emit_defaulted_ternary(f, kind, arg2, dval):
             f"    BinaryExecutor::{ex}<string_t, {cpp2}, {rett}>("
             f"args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t in, {cpp2} a2{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
-            f"            {pre}{ctype} r = {name}(t, {e2}, {dval});\n            {post}free(t);\n"
+            f"            auto t = BlobToTemporal(in);\n"
+            f"            {pre}{ctype} r = {name}(t, {e2}, {dval});\n"
             f"            {ret}\n"
             f"        }});\n}}\n")
 
@@ -2019,8 +2013,8 @@ def emit_defaulted_unary_temporal_scalar(f, dval):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::{ex}<string_t, {rett}>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
-            f"            {cct} r = {name}(t, {dval});\n            free(t);\n"
+            f"            auto t = BlobToTemporal(in);\n"
+            f"            {cct} r = {name}(t, {dval});\n"
             f"            {ret}\n"
             f"        }});\n}}\n")
 
@@ -2034,9 +2028,9 @@ def emit_defaulted_unary_geo(f, dval):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
+            f"            auto t = BlobToTemporal(in);\n"
             f"            GSERIALIZED *r = {name}(t, {dval});\n"
-            f"            free(t);\n"
+            f""
             f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
             f"            string_t out = GSerializedToGeometry(r, state, result);\n"
             f"            {RELEASE}(r);\n"
@@ -2142,7 +2136,7 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            Set *s = BlobToSet(a);\n            SizedString r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            SizedString r = {name}(s, {marsh});\n"
                 f"            return TakeCString(result, r);\n        }});\n}}\n")
     if kind.startswith("u2text_d:"):  # the same, with the scalar bound to its SQL DEFAULT
         dflt = kind.split(':', 1)[1]
@@ -2150,7 +2144,7 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t a) {{\n"
-                f"            Set *s = BlobToSet(a);\n            SizedString r = {name}(s, {dflt});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            SizedString r = {name}(s, {dflt});\n"
                 f"            return TakeCString(result, r);\n        }});\n}}\n")
     if kind.startswith("setsc:"):   # (Set, scalar) -> bool
         e = kind.split(':')[1]
@@ -2159,15 +2153,15 @@ def emit_set(f, kind):
                     f"    EnsureMeosThreadInitialized();\n"
                     f"    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
                     f"        [&](string_t a, string_t a2) {{\n"
-                    f"            Set *s = BlobToSet(a);\n            text *t2 = MakeText(a2);\n"
-                    f"            bool r = {name}(s, t2);\n            {RELEASE}(t2); free(s);\n"
+                    f"            auto s = BlobToSet(a);\n            auto t2 = MakeText(a2);\n"
+                    f"            bool r = {name}(s, t2);\n"
                     f"            return r;\n        }});\n}}\n")
         _dt, cpp2, marsh = SCALAR_ARG[e]
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, bool>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            Set *s = BlobToSet(a);\n            bool r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            bool r = {name}(s, {marsh});\n"
                 f"            return r;\n        }});\n}}\n")
     if kind.startswith("setsc_set:"):   # (Set, scalar element) -> Set
         # An element operation answers the EMPTY set as a NULL pointer — setMinus('{3}', 3) and
@@ -2180,15 +2174,15 @@ def emit_set(f, kind):
                     f"    EnsureMeosThreadInitialized();\n"
                     f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                     f"        [&](string_t a, string_t a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                    f"            Set *s = BlobToSet(a);\n            text *t2 = MakeText(a2);\n"
-                    f"            Set *r = {name}(s, t2);\n            {RELEASE}(t2); free(s);\n"
+                    f"            auto s = BlobToSet(a);\n            auto t2 = MakeText(a2);\n"
+                    f"            Set *r = {name}(s, t2);\n"
                     f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
         _dt, cpp2, marsh = SCALAR_ARG[e]
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Set *s = BlobToSet(a);\n            Set *r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            Set *r = {name}(s, {marsh});\n"
                 f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     if kind.startswith("scset_set:"):   # (scalar element, Set) -> Set
         # The reversed operand order of setsc_set above, and NULL-safe for the same reason: the
@@ -2199,15 +2193,15 @@ def emit_set(f, kind):
                     f"    EnsureMeosThreadInitialized();\n"
                     f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                     f"        [&](string_t a1, string_t b, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                    f"            text *t1 = MakeText(a1);\n            Set *s = BlobToSet(b);\n"
-                    f"            Set *r = {name}(t1, s);\n            {RELEASE}(t1); free(s);\n"
+                    f"            auto t1 = MakeText(a1);\n            auto s = BlobToSet(b);\n"
+                    f"            Set *r = {name}(t1, s);\n"
                     f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
         _dt, cpp1, marsh = SCALAR_ARG[e]; marsh = marsh.replace("a2", "a1")
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<{cpp1}, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&]({cpp1} a1, string_t b, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Set *s = BlobToSet(b);\n            Set *r = {name}({marsh}, s);\n            free(s);\n"
+                f"            auto s = BlobToSet(b);\n            Set *r = {name}({marsh}, s);\n"
                 f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     if kind.startswith("setcsc:"):  # (Set, by-value scalar param) -> Set (degrees(floatset, bool))
         _dt, cpp2, marsh = SCALAR_ARG[kind.split(':')[1]]
@@ -2215,7 +2209,7 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            Set *s = BlobToSet(a);\n            Set *r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            Set *r = {name}(s, {marsh});\n"
                 f"            return SetToBlob(result, r);\n        }});\n}}\n")
     if kind.startswith("bsc:"):     # (Set, by-value uint64 seed) -> uint64 hash (set_hash_extended)
         _dt, cpp2, marsh = SCALAR_ARG[kind.split(':')[1]]
@@ -2223,7 +2217,7 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, uint64_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            Set *s = BlobToSet(a);\n            uint64_t r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = BlobToSet(a);\n            uint64_t r = {name}(s, {marsh});\n"
                 f"            return r;\n        }});\n}}\n")
     if kind.startswith("scset:"):   # (scalar, Set) -> bool
         e = kind.split(':')[1]
@@ -2232,22 +2226,22 @@ def emit_set(f, kind):
                     f"    EnsureMeosThreadInitialized();\n"
                     f"    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
                     f"        [&](string_t a1, string_t b) {{\n"
-                    f"            text *t1 = MakeText(a1);\n            Set *s = BlobToSet(b);\n"
-                    f"            bool r = {name}(t1, s);\n            {RELEASE}(t1); free(s);\n"
+                    f"            auto t1 = MakeText(a1);\n            auto s = BlobToSet(b);\n"
+                    f"            bool r = {name}(t1, s);\n"
                     f"            return r;\n        }});\n}}\n")
         _dt, cpp1, marsh = SCALAR_ARG[e]; marsh = marsh.replace("a2", "a1")
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<{cpp1}, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&]({cpp1} a1, string_t b) {{\n"
-                f"            Set *s = BlobToSet(b);\n            bool r = {name}({marsh}, s);\n            free(s);\n"
+                f"            auto s = BlobToSet(b);\n            bool r = {name}({marsh}, s);\n"
                 f"            return r;\n        }});\n}}\n")
     if kind == "u_set":             # (Set) -> Set (pointer return; MEOS NULL -> SQL NULL)
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Set *s = BlobToSet(in);\n            Set *r = {name}(s);\n            free(s);\n"
+                f"            auto s = BlobToSet(in);\n            Set *r = {name}(s);\n"
                 f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     if kind.startswith("u_scalar:"):
         cct, rett, rexpr = byval_ret3(kind.split(':')[1])
@@ -2255,7 +2249,7 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::Execute<string_t, {rett}>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in) {{\n"
-                f"            Set *s = BlobToSet(in);\n            {cct} r = {name}(s);\n            free(s);\n"
+                f"            auto s = BlobToSet(in);\n            {cct} r = {name}(s);\n"
                 f"            return {rexpr};\n        }});\n}}\n")
     if kind.startswith("u_baseval:"):   # (Set) -> base value ptr, as emit_body_unary's baseval
         rb = kind.split(":", 1)[1]
@@ -2265,24 +2259,24 @@ def emit_set(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Set *s = BlobToSet(in);\n            {cct} r = {name}(s);\n            free(s);\n"
+                f"            auto s = BlobToSet(in);\n            {cct} r = {name}(s);\n"
                 f"            return {rb}ToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     if kind == "b_set":             # (Set,Set) -> Set (pointer return; MEOS NULL -> SQL NULL)
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Set *s1 = BlobToSet(a);\n            Set *s2 = BlobToSet(b);\n"
-                f"            Set *r = {name}(s1, s2);\n            free(s1); free(s2);\n"
+                f"            auto s1 = BlobToSet(a);\n            auto s2 = BlobToSet(b);\n"
+                f"            Set *r = {name}(s1, s2);\n"
                 f"            return SetToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     else:  # b_bool
-        inner = (f"            bool r = {name}(s1, s2);\n            free(s1); free(s2);\n            return r;")
+        inner = (f"            bool r = {name}(s1, s2);\n            return r;")
         rett = "bool"
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::Execute<string_t, string_t, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t a, string_t b) {{\n"
-            f"            Set *s1 = BlobToSet(a);\n            Set *s2 = BlobToSet(b);\n{inner}\n        }});\n}}\n")
+            f"            auto s1 = BlobToSet(a);\n            auto s2 = BlobToSet(b);\n{inner}\n        }});\n}}\n")
 
 # Tcell<T> cell-id base value. A cell id is a type of its own over a width: the catalog states
 # its slot as canonical `uint64_t` with `typedef` naming the cell (H3Index, Quadbin, S2CellId),
@@ -2370,7 +2364,7 @@ def emit_body(f, kind):
     src = emit_body_unary(f, kind)
     ob = base(f["params"][0]["canonical"]) if f.get("params") else "Temporal"
     if ob != "Temporal" and ob in TEMPORAL_CBASES:
-        src = src.replace(f"{f['name']}(t)", f"{f['name']}(({ob} *) t)")
+        src = src.replace(f"{f['name']}(t)", f"{f['name']}(({ob} *) t.get())")
     return src
 
 def emit_body_unary(f, kind):
@@ -2383,9 +2377,9 @@ def emit_body_unary(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            Temporal *r = {subcast}{name}(t);\n"
-                f"            free(t);\n"
+                f""
                 f"            return TemporalToBlobN(result, r, mask, idx);\n"
                 f"        }});\n}}\n")
     if kind.startswith("baseval:"):   # (Temporal) -> base value ptr (startValue/endValue -> Cbuffer *)
@@ -2398,9 +2392,9 @@ def emit_body_unary(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            {cct} r = {name}(t);\n"
-                f"            free(t);\n"
+                f""
                 f"            return {rb}ToBlobN(result, r, mask, idx);\n"
                 f"        }});\n}}\n")
     if kind == "cellscalar":   # (Temporal) -> uint64 cell id -> UBIGINT-backed cell DuckDB type
@@ -2410,9 +2404,9 @@ def emit_body_unary(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::Execute<string_t, uint64_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in) -> uint64_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            uint64_t r = {name}(t);\n"
-                f"            free(t);\n"
+                f""
                 f"            return r;\n"
                 f"        }});\n}}\n")
     if kind == "geo":   # (Temporal) -> owned GSERIALIZED -> DuckDB GEOMETRY (freed after marshalling)
@@ -2421,9 +2415,9 @@ def emit_body_unary(f, kind):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            {cct} r = {name}(t);\n"
-                f"            free(t);\n"
+                f""
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(r, state, result);\n"
                 f"            {RELEASE}(r);\n"
@@ -2435,9 +2429,9 @@ def emit_body_unary(f, kind):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::{ex}<string_t, {rett}>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
+            f"            auto t = BlobToTemporal(in);\n"
             f"            {cct} r = {name}(t);\n"
-            f"            free(t);\n"
+            f""
             f"            {ret}\n"
             f"        }});\n}}\n")
 
@@ -2589,23 +2583,23 @@ def emit_body_binary_rev(f, kind, arg2):
 def emit_body_binary(f, kind, arg2):
     name = f["name"]; dt2, cpp2, marsh = arg2
     is_text = (marsh == "__TEXT__")
-    is_ptr = marsh.startswith("__PTRFREE__:")   # base value by pointer: marshal via BlobTo<Base>, then free
+    is_ptr = marsh.startswith("__PTRFREE__:")   # base value by pointer: marshal via BlobTo<Base>
     if is_text:
-        pre, call2, post = "text *a2t = MakeText(a2);\n            ", "a2t", f"{RELEASE}(a2t); "
+        pre, call2 = "auto a2t = MakeText(a2);\n            ", "a2t"
     elif is_ptr:
         pb = marsh.split(":", 1)[1]
-        pre, call2, post = f"{pb} *a2p = {PTR_IN[pb][1] % 'a2'};\n            ", "a2p", "free(a2p); "
+        pre, call2 = f"auto a2p = {PTR_IN[pb][1] % 'a2'};\n            ", "a2p"
     else:
-        pre, call2, post = "", marsh, ""
+        pre, call2 = "", marsh
     if kind.startswith("outval:"):  # bool <name>(t, a2, &v) -> the folded base value (valueN); false -> SQL NULL
         loc, exec_cpp = OUTPARAM_LOCAL[kind.split(":", 1)[1]]
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, {exec_cpp}>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> {exec_cpp} {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            {pre}{loc} v;\n"
-                f"            bool ok = {name}(t, {call2}, &v);\n            {post}free(t);\n"
+                f"            bool ok = {name}(t, {call2}, &v);\n"
                 f"            if (!ok) {{ mask.SetInvalid(idx); return {exec_cpp}(); }}\n"
                 f"            return {OUTPARAM_TAKE.get(kind.split(':', 1)[1], '(' + exec_cpp + ') %s') % 'v'};\n"
                 f"        }});\n}}\n")
@@ -2615,8 +2609,8 @@ def emit_body_binary(f, kind, arg2):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
-                f"            {pre}Temporal *r = {subcast}{name}(t, {call2});\n            {post}free(t);\n"
+                f"            auto t = BlobToTemporal(in);\n"
+                f"            {pre}Temporal *r = {subcast}{name}(t, {call2});\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n"
                 f"        }});\n}}\n")
     if kind == "outgeo":            # bool <name>(t, a2, &gs) -> the owned geometry; false -> SQL NULL
@@ -2624,9 +2618,9 @@ def emit_body_binary(f, kind, arg2):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
+                f"            auto t = BlobToTemporal(in);\n"
                 f"            {pre}GSERIALIZED *v = NULL;\n"
-                f"            bool ok = {name}(t, {call2}, &v);\n            {post}free(t);\n"
+                f"            bool ok = {name}(t, {call2}, &v);\n"
                 f"            if (!ok || !v) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(v, state, result);\n"
                 f"            {RELEASE}(v);\n"
@@ -2637,8 +2631,8 @@ def emit_body_binary(f, kind, arg2):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
-                f"            {pre}GSERIALIZED *r = {name}(t, {call2});\n            {post}free(t);\n"
+                f"            auto t = BlobToTemporal(in);\n"
+                f"            {pre}GSERIALIZED *r = {name}(t, {call2});\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(r, state, result);\n"
                 f"            {RELEASE}(r);\n"
@@ -2646,12 +2640,12 @@ def emit_body_binary(f, kind, arg2):
                 f"        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
-    inner = f"{pre}{ctype} r = {name}(t, {call2});\n            {post}free(t);\n            {ret}"
+    inner = f"{pre}{ctype} r = {name}(t, {call2});\n            {ret}"
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::{ex}<string_t, {cpp2}, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t in, {cpp2} a2{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
+            f"            auto t = BlobToTemporal(in);\n"
             f"            {inner}\n"
             f"        }});\n}}\n")
 
@@ -2690,17 +2684,17 @@ def shape_ternary(f):
     return None
 
 def _arg2_marshal(marsh):
-    """(statement before the call, the call's argument, statement after it) for the second
-    argument: a pointer is decoded and freed around the call as #emit_body_binary does it,
-    any other argument is its marshal expression."""
+    """(statement before the call, the call's argument) for the second argument: a pointer is
+    decoded into a local that owns it as #emit_body_binary does it, any other argument is its
+    marshal expression."""
     if marsh.startswith("__PTRFREE__:"):
         pb = marsh.split(":", 1)[1]
-        return (f"{pb} *a2p = {PTR_IN[pb][1] % 'a2'};\n            ", "a2p", "free(a2p); ")
-    return ("", marsh, "")
+        return (f"auto a2p = {PTR_IN[pb][1] % 'a2'};\n            ", "a2p")
+    return ("", marsh)
 
 def emit_body_ternary(f, kind, arg2, arg3):
     name = f["name"]; dt2, cpp2, _ = arg2; dt3, cpp3, _ = arg3
-    pre, e2, post = _arg2_marshal(arg2[2])
+    pre, e2 = _arg2_marshal(arg2[2])
     e3 = arg3[2].replace("a2", "a3")   # SCALAR_ARG marshal is templated on "a2"
     subcast = "" if base(f["returnType"]["canonical"]) == "Temporal" else "(Temporal *) "
     if kind == "temporal":          # ternary -> Temporal (NULL-safe pointer return)
@@ -2709,18 +2703,18 @@ def emit_body_ternary(f, kind, arg2, arg3):
                 f"    TernaryExecutor::ExecuteWithNulls<string_t, {cpp2}, {cpp3}, string_t>("
                 f"args.data[0], args.data[1], args.data[2], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, {cpp3} a3, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
-                f"            {pre}Temporal *r = {subcast}{name}(t, {e2}, {e3});\n            {post}free(t);\n"
+                f"            auto t = BlobToTemporal(in);\n"
+                f"            {pre}Temporal *r = {subcast}{name}(t, {e2}, {e3});\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
-    inner = f"{pre}{ctype} r = {name}(t, {e2}, {e3});\n            {post}free(t);\n            {ret}"
+    inner = f"{pre}{ctype} r = {name}(t, {e2}, {e3});\n            {ret}"
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    TernaryExecutor::{ex}<string_t, {cpp2}, {cpp3}, {rett}>("
             f"args.data[0], args.data[1], args.data[2], result, args.size(),\n"
             f"        [&](string_t in, {cpp2} a2, {cpp3} a3{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
+            f"            auto t = BlobToTemporal(in);\n"
             f"            {inner}\n"
             f"        }});\n}}\n")
 
@@ -2800,23 +2794,22 @@ def _row_get(cpp, col):
     return f"UnifiedVectorFormat::GetData<{cpp}>(u[{col}])[ri[{col}]]"
 
 def _emit_tail_rows(L, tail, col=2):
-    """Append the reads of `tail` on the current row to `L`; answer (call arguments, pointers
-    to free after the call). A further argument is a column like the operands, so it is read on
-    every row rather than once for the chunk."""
-    call, frees = [], []
+    """Append the reads of `tail` on the current row to `L`; answer the call arguments. A further
+    argument is a column like the operands, so it is read on every row rather than once for the
+    chunk."""
+    call = []
     for kindi, payload in tail:
         if kindi == "lit":
             call.append(payload); continue
         if kindi == "ptr":
-            _d, cbase_, marshal = payload
-            L.append(f"            {cbase_} *c{col} = {marshal % _row_get('string_t', col)};")
-            frees.append(f"{release_of(marshal)}(c{col})")
+            _d, _cbase, marshal = payload
+            L.append(f"            auto c{col} = {marshal % _row_get('string_t', col)};")
         else:
             _d, ctype, cpp, cexpr = payload
             L.append(f"            {ctype} c{col} = {cexpr % _row_get(cpp, col)};")
         call.append(f"c{col}")
         col += 1
-    return call, frees
+    return call
 
 def _row_frame_open(L, k, rett):
     """Open the walk over the rows of a body with `k` argument columns, as #emit_row_out walks
@@ -2843,16 +2836,12 @@ def _close_body(L):
     L += ["        }();", "    }", "}", ""]
     return "\n".join(L)
 
-def release_of(marshal):
-    """The function freeing the block the marshalling `marshal` of a pointer argument answers:
-    free for a BlobTo<stem> copy, the binding's own block (#image_marshallers), and #RELEASE,
-    the release the catalog states, for every other one, a value a MEOS function returns
-    (#GeometryToGSerialized, MakeText, GeogFromGeometry)."""
-    return "free" if marshal.lstrip("( ").startswith("BlobTo") else RELEASE
-
-def _frees(frees):
-    """The calls freeing the pointer arguments, each item a call #release_of names."""
-    return "".join(f" {x};" for x in frees)
+def owner_of(marshal):
+    """The owner holding the block the marshalling `marshal` of a pointer argument answers:
+    CopyOwned for a BlobTo<stem> copy, the binding's own block (#image_marshallers), and MeosOwned
+    for every other one, a value a MEOS function returns (#GeometryToGSerialized, MakeText,
+    GeogFromGeometry). Each releases it at the end of its scope (meos_owned.hpp)."""
+    return "CopyOwned" if marshal.lstrip("( ").startswith("BlobTo") else "MeosOwned"
 
 def shape_bound_tail(f):
     """(Temporal *, varying, <bound literals and per-call settings...>) -> Temporal *.
@@ -2885,18 +2874,16 @@ def emit_body_bound_tail(f, kind, vary, tail, sig):
     L = [f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{",
          "    EnsureMeosThreadInitialized();"]
     _row_frame_open(L, len(sig) + 1, "string_t")
-    L += [f"            Temporal *t = BlobToTemporal({_row_get('string_t', 0)});",
+    L += [f"            auto t = BlobToTemporal({_row_get('string_t', 0)});",
           f"            {cpp2} a2 = {_row_get(cpp2, 1)};"]
-    call, frees = _emit_tail_rows(L, tail)
+    call = _emit_tail_rows(L, tail)
     tailargs = "".join(", " + a for a in call)
     lead = expr2 % "a2"
     if cleanup:
         L += [f"            auto p2 = {lead};",
-              f"            Temporal *r = {name}(t, p2{tailargs});",
-              f"            free(t); {cleanup}(p2);{_frees(frees)}"]
+              f"            Temporal *r = {name}(t, p2{tailargs});"]
     else:
-        L += [f"            Temporal *r = {name}(t, {lead}{tailargs});",
-              f"            free(t);{_frees(frees)}"]
+        L += [f"            Temporal *r = {name}(t, {lead}{tailargs});"]
     L += ["            return TemporalToBlobN(result, r, mask, idx);"]
     return _close_body(L)
 
@@ -3013,13 +3000,11 @@ def emit_body_text_array(f, kind, tail, sig, sfx=""):
         ctype, blob_in, blob_out = (("Set", "BlobToSet", "SetToBlobN") if kind == "set"
                                     else ("Temporal", "BlobToTemporal", "TemporalToBlobN"))
     _row_frame_open(L, len(sig) + 1, "string_t")
-    L += [f"            {ctype} *t = {blob_in}({_row_get('string_t', 0)});",
-          "            int n = 0;",
-          f"            text **elems = ListToTextArr(child, {_row_get('list_entry_t', 1)}, &n);"]
-    call, frees = _emit_tail_rows(L, tail)
+    L += [f"            auto t = {blob_in}({_row_get('string_t', 0)});",
+          f"            auto elems = ListToTextArr(child, {_row_get('list_entry_t', 1)});"]
+    call = _emit_tail_rows(L, tail)
     tailargs = "".join(", " + a for a in call)
-    L += [f"            {ctype} *r = {name}(t, elems, n{tailargs});",
-          f"            free(t); FreeTextArr(elems, n);{_frees(frees)}",
+    L += [f"            {ctype} *r = {name}(t, elems.data(), (int) elems.size(){tailargs});",
           f"            return {blob_out}(result, r, mask, idx);"]
     return _close_body(L)
 
@@ -3118,12 +3103,11 @@ def emit_cont_outparam(f, tail, cloc, cpp, out):
           f"        for (idx_t c = 0; c < {n}; c++)",
           "            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }",
           "        if (!valid) { outv.SetInvalid(i); continue; }",
-          f"        {cb} *x0 = {CONT_BLOBTO[cb]}(in0[i]);",
+          f"        auto x0 = {CONT_BLOBTO[cb]}(in0[i]);",
           f"        {cloc} o = ({cloc}) 0;"]
     call = ", ".join(["x0"] + [m.replace("a2", f"in{k}[i]") for k, (_d, _c, m) in enumerate(tail, start=1)]
                      + ["&o"])
     L += [f"        bool ok = {name}({call});",
-          "        free(x0);",
           "        if (!ok) { outv.SetInvalid(i); continue; }",
           f"        out[i] = {give};"]
     if geo:
@@ -3147,25 +3131,23 @@ def emit_body_outparam(f, dret, kind, vary, tail, sig, out_canon):
         give = "return %s;" % (OUTPARAM_TAKE.get(norm(out_canon), f"({cpp}) %s") % "o")
         empty = f"return {cpp}();"
     _row_frame_open(L, len(sig) + 1, rett)
-    L += [f"            Temporal *t = BlobToTemporal({_row_get('string_t', 0)});"]
+    L += [f"            auto t = BlobToTemporal({_row_get('string_t', 0)});"]
     if vary:
         _dt, cpp2, expr2, cleanup = vary
         lead = expr2 % "a2"
         L += [f"            {cpp2} a2 = {_row_get(cpp2, 1)};"]
     else:
         lead, cleanup = None, ""
-    call, frees = _emit_tail_rows(L, tail, col=(2 if vary else 1))
+    call = _emit_tail_rows(L, tail, col=(2 if vary else 1))
     tailargs = "".join(", " + a for a in call)
     L += [f"            {decl}"]
     if vary and cleanup:
         L += [f"            auto p2 = {lead};",
-              f"            bool ok = {name}(t, p2{tailargs}, &o);",
-              f"            free(t); {cleanup}(p2);{_frees(frees)}"]
+              f"            bool ok = {name}(t, p2{tailargs}, &o);"]
     elif vary:
-        L += [f"            bool ok = {name}(t, {lead}{tailargs}, &o);",
-              f"            free(t);{_frees(frees)}"]
+        L += [f"            bool ok = {name}(t, {lead}{tailargs}, &o);"]
     else:
-        L += [f"            bool ok = {name}(t{tailargs}, &o);", f"            free(t);{_frees(frees)}"]
+        L += [f"            bool ok = {name}(t{tailargs}, &o);"]
     L += [f"            if (! ok) {{ mask.SetInvalid(idx); {empty} }}",
           f"            {give}"]
     return _close_body(L)
@@ -3209,29 +3191,29 @@ def emit_binary_tt(f, kind, rev=False, dflt=None):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t1 = BlobToTemporal(in1);\n            Temporal *t2 = BlobToTemporal(in2);\n"
-                f"            Temporal *r = (Temporal *) {call};\n            free(t1); free(t2);\n"
+                f"            auto t1 = BlobToTemporal(in1);\n            auto t2 = BlobToTemporal(in2);\n"
+                f"            Temporal *r = (Temporal *) {call};\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     if kind == "geo":               # (Temporal,Temporal) -> owned GSERIALIZED -> DuckDB GEOMETRY
         return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &state, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t1 = BlobToTemporal(in1);\n            Temporal *t2 = BlobToTemporal(in2);\n"
-                f"            GSERIALIZED *r = {call};\n            free(t1); free(t2);\n"
+                f"            auto t1 = BlobToTemporal(in1);\n            auto t2 = BlobToTemporal(in2);\n"
+                f"            GSERIALIZED *r = {call};\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(r, state, result);\n"
                 f"            {RELEASE}(r);\n"
                 f"            return out;\n        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
-    inner = f"{ctype} r = {call};\n            free(t1); free(t2);\n            {ret}"
+    inner = f"{ctype} r = {call};\n            {ret}"
     return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::{ex}<string_t, string_t, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t in1, string_t in2{prm}){ann} {{\n"
-            f"            Temporal *t1 = BlobToTemporal(in1);\n"
-            f"            Temporal *t2 = BlobToTemporal(in2);\n"
+            f"            auto t1 = BlobToTemporal(in1);\n"
+            f"            auto t2 = BlobToTemporal(in2);\n"
             f"            {inner}\n"
             f"        }});\n}}\n")
 
@@ -3266,19 +3248,19 @@ def emit_binary_tt_scalar(f, kind, arg3):
                 f"    TernaryExecutor::ExecuteWithNulls<string_t, string_t, {cpp3}, string_t>("
                 f"args.data[0], args.data[1], args.data[2], result, args.size(),\n"
                 f"        [&](string_t in1, string_t in2, {cpp3} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t1 = BlobToTemporal(in1);\n            Temporal *t2 = BlobToTemporal(in2);\n"
-                f"            Temporal *r = {name}(t1, t2, {e3});\n            free(t1); free(t2);\n"
+                f"            auto t1 = BlobToTemporal(in1);\n            auto t2 = BlobToTemporal(in2);\n"
+                f"            Temporal *r = {name}(t1, t2, {e3});\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
-    inner = f"{ctype} r = {name}(t1, t2, {e3});\n            free(t1); free(t2);\n            {ret}"
+    inner = f"{ctype} r = {name}(t1, t2, {e3});\n            {ret}"
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    TernaryExecutor::{ex}<string_t, string_t, {cpp3}, {rett}>("
             f"args.data[0], args.data[1], args.data[2], result, args.size(),\n"
             f"        [&](string_t in1, string_t in2, {cpp3} a2{prm}){ann} {{\n"
-            f"            Temporal *t1 = BlobToTemporal(in1);\n"
-            f"            Temporal *t2 = BlobToTemporal(in2);\n"
+            f"            auto t1 = BlobToTemporal(in1);\n"
+            f"            auto t2 = BlobToTemporal(in2);\n"
             f"            {inner}\n"
             f"        }});\n}}\n")
 
@@ -3357,13 +3339,11 @@ def emit_geo_temporal(f, kind, geo_first, has_dbl, suffix=""):
     # coercion is the binding's job; the SRID likewise comes from the sibling temporal.
     # A geometry whose type states a CRS is read in its SRID, which MEOS tests against the
     # temporal's (GeometryCrsSrid); one stating none takes the temporal's
-    marshal = ("            Temporal *t = BlobToTemporal(in_t);\n"
-               "            GSERIALIZED *gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));\n"
+    marshal = ("            auto t = BlobToTemporal(in_t);\n"
+               "            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));\n"
                "            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {\n"
-               "                GSERIALIZED *gs_geog = geom_to_geog(gs);\n"
-               f"                {RELEASE}(gs); gs = gs_geog;\n"
+               "                gs.reset(geom_to_geog(gs));\n"
                "            }\n")
-    freeing = f"            free(t); {RELEASE}(gs);\n"
     if has_dbl:               # (Temporal,geometry,double) or (geometry,Temporal,double)
         exec_head = ("TernaryExecutor::ExecuteWithNulls<string_t, string_t, double, {ret}>("
                      "args.data[0], args.data[1], args.data[2], result, args.size(),")
@@ -3377,11 +3357,11 @@ def emit_geo_temporal(f, kind, geo_first, has_dbl, suffix=""):
     state = ""
     if kind == "temporal":    # -> Temporal tbool (NULL-safe pointer return)
         head = exec_head.format(ret="string_t"); rett = "string_t"
-        body = (f"            Temporal *r = (Temporal *) {call};\n{freeing}"
+        body = (f"            Temporal *r = (Temporal *) {call};\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n")
     elif kind == "geo":       # -> owned GSERIALIZED -> DuckDB GEOMETRY, as #emit_body marshals it
         head = exec_head.format(ret="string_t"); rett = "string_t"; state = "state"
-        body = (f"            GSERIALIZED *r = {call};\n{freeing}"
+        body = (f"            GSERIALIZED *r = {call};\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(r, state, result);\n"
                 f"            {RELEASE}(r);\n"
@@ -3392,10 +3372,10 @@ def emit_geo_temporal(f, kind, geo_first, has_dbl, suffix=""):
         guard = no_answer_test(f)
         test = (f"            if ({guard}) {{ mask.SetInvalid(idx); return {rett}(); }}\n"
                 if guard else "")
-        body = f"            {ctype} r = {call};\n{freeing}{test}            return {rexpr};\n"
+        body = f"            {ctype} r = {call};\n{test}            return {rexpr};\n"
     else:                     # ea int -> nullable BOOLEAN (hand semantics: ret<0 -> SQL NULL)
         head = exec_head.format(ret="bool"); rett = "bool"
-        body = (f"            int r = {call};\n{freeing}"
+        body = (f"            int r = {call};\n"
                 f"            if (r < 0) {{ mask.SetInvalid(idx); return false; }}\n"
                 f"            return r != 0;\n")
     return (f"static void Gen_{name}{suffix}(DataChunk &args, ExpressionState &{state}, Vector &result) {{\n"
@@ -3510,11 +3490,11 @@ f"static unique_ptr<GlobalTableFunctionState> PathInit_{name}(ClientContext &con
 f"    EnsureMeosThreadInitialized(context);\n"
 f"    auto &bind = input.bind_data->Cast<PathBind_{name}>();\n"
 f"    auto state = make_uniq<PathState_{name}>();\n"
-f"    Temporal *t1 = BlobToTemporal(bind.a);\n"
-f"    Temporal *t2 = BlobToTemporal(bind.b);\n"
+f"    auto t1 = BlobToTemporal(bind.a);\n"
+f"    auto t2 = BlobToTemporal(bind.b);\n"
 f"    int count = 0;\n"
 f"    {rb} *path = {name}(t1, t2, {'bind.c, ' if flag else ''}&count);\n"
-f"    free(t1); free(t2);\n"
+f""
 f"    if (path) {{\n{reserve}"
 f"        for (int k = 0; k < count; k++) {{\n{fill}        }}\n"
 f"        {RELEASE}(path);\n    }}\n"
@@ -3622,12 +3602,10 @@ f"    auto &child2 = ListVector::GetEntry(lv2); child2.Flatten(ListVector::GetLi
 f"    BinaryExecutor::{ex}<list_entry_t, list_entry_t, double>(\n"
 f"        lv1, lv2, result, args.size(),\n"
 f"        [&](list_entry_t le1, list_entry_t le2{prm}) -> double {{\n"
-f"            int n1, n2;\n"
 f"            RefuseNullElement(child2, le2);\n"
-f"            const Temporal **a1 = ListToTemporalArr(child1, le1, &n1);\n"
-f"            const Temporal **a2 = ListToTemporalArr(child2, le2, &n2);\n"
-f"            double r = {name}(a1, n1, a2, n2);\n"
-f"            FreeTemporalArr(a1, n1); FreeTemporalArr(a2, n2);\n"
+f"            auto a1 = ListToTemporalArr(child1, le1);\n"
+f"            auto a2 = ListToTemporalArr(child2, le2);\n"
+f"            double r = {name}(a1.data(), (int) a1.size(), a2.data(), (int) a2.size());\n"
 f"            {ret}\n"
 f"        }});\n}}\n")
 
@@ -3674,10 +3652,8 @@ f"    auto &lv = args.data[0];\n"
 f"    auto &child = ListVector::GetEntry(lv); child.Flatten(ListVector::GetListSize(lv));\n"
 f"    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(lv, result, args.size(),\n"
 f"        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-f"            int n;\n"
-f"            const Temporal **a = ListToTemporalArr(child, le, &n);\n"
-f"            Temporal *r = {name}((Temporal **) a, n);\n"
-f"            FreeTemporalArr(a, n);\n"
+f"            auto a = ListToTemporalArr(child, le);\n"
+f"            Temporal *r = {name}((Temporal **) a.data(), (int) a.size());\n"
 f"            return TemporalToBlobN(result, r, mask, idx);\n"
 f"        }});\n}}\n")
 
@@ -3708,23 +3684,17 @@ def span_operand(f, p, k):
     return (SPAN_TYPES[d], "string_t", "BlobToSpan(a2)") if d in SPAN_TYPES else None
 
 def hoist_span_operands(args, indent):
-    """The arguments of a call with each span operand decoded into a local and freed after the
-    call, as #emit_nary_scalars decodes and frees its first operand x0: (the lines declaring the
-    locals, the arguments, the lines freeing them). `args` holds each argument's marshal
-    expression already read at the row."""
-    decl, call, free_ = [], [], []
-    # a geometry and a temporal value are decoded and freed the same way (#shape_nary_scalars)
-    owned = (("BlobToSpan(", "Span"), ("GeometryToGSerialized(", "GSERIALIZED"),
-             ("BlobToTemporal(", "Temporal"))
+    """The arguments of a call with each span, geometry and temporal operand decoded into a local
+    that owns it: (the lines declaring the locals, the arguments). `args` holds each argument's
+    marshal expression already read at the row."""
+    decl, call = [], []
     for k, a in enumerate(args):
-        ct = next((c for pre, c in owned if a.startswith(pre)), None)
-        if ct is not None:
-            decl.append(f"{indent}{ct} *p{k} = {a};")
+        if a.startswith(("BlobToSpan(", "GeometryToGSerialized(", "BlobToTemporal(")):
+            decl.append(f"{indent}auto p{k} = {a};")
             call.append(f"p{k}")
-            free_.append(f"{indent}{release_of(a)}(p{k});")
         else:
             call.append(a)
-    return decl, call, free_
+    return decl, call
 
 def shape_container_make(f):
     """A retired group's public constructor of a set, a span, a span set or a box: ('scalars', [the
@@ -3806,14 +3776,12 @@ def emit_value_array_make(f, kind, b0, rb):
     read = ("GeometryToGSerialized(cd[le.offset + j], crs0)" if b0 == "GSERIALIZED"
             else PTR_IN[b0][1] % "cd[le.offset + j]")
     if kind == "ptrarr":
-        decl = f"{b0} **arr = ({b0} **) malloc(sizeof({b0} *) * (n > 0 ? n : 1));"
-        put = f"arr[j] = {read};"
-        release = f"for (int j = 0; j < got; j++) {release_of(read)}(arr[j]); "
+        decl = f"{owner_of(read)}Array<{b0}> arr;\n            arr.reserve(n + 1);"
+        put = f"arr.push_back({read});"
         cast = "(%s) " % f["params"][0]["canonical"]
     else:
-        decl = f"{b0} *arr = ({b0} *) malloc(sizeof({b0}) * (n > 0 ? n : 1));"
-        put = f"{b0} *v = {read};\n                arr[j] = *v;\n                {release_of(read)}(v);"
-        release = ""
+        decl = f"vector<{b0}> arr;\n            arr.reserve(n + 1);"
+        put = f"arr.push_back(*{read}.get());"
         cast = ""
     return (
 f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
@@ -3825,17 +3793,15 @@ f"    auto &cv = FlatVector::Validity(child);\n"
 + (f"    const int32_t crs0 = GeometryCrsSrid(lv.GetType());\n" if b0 == "GSERIALIZED" else "") +
 f"    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(lv, result, args.size(),\n"
 f"        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-f"            int n = (int) le.length, got = 0;\n"
+f"            int n = (int) le.length;\n"
 f"            {decl}\n"
-f"            for (int j = 0; j < n; j++, got++) {{\n"
+f"            for (int j = 0; j < n; j++) {{\n"
 f"                if (!cv.RowIsValid(le.offset + j)) {{\n"
-f"                    {release}free(arr);\n"
 f"                    throw InvalidInputException(\"null array element not allowed in this context\");\n"
 f"                }}\n"
 f"                {put}\n"
 f"            }}\n"
-f"            {rb} *r = {name}({cast}arr, n);\n"
-f"            {release}free(arr);\n"
+f"            {rb} *r = {name}({cast}arr.data(), n);\n"
 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
 f"            return {writer};\n"
 f"        }});\n}}\n")
@@ -3902,9 +3868,9 @@ def emit_container_make(f, kind, info, rb, k=None):
         sql = {c: j for j, c in enumerate(at)}
         call = [info[c][2].replace("a2", f"in{sql[c]}[i]") if sql[c] < k
                 else forward_literal(ps[c], defs[sql[c]]) for c in range(n)]
-        decl, call, free_ = hoist_span_operands(call, "        ")
+        decl, call = hoist_span_operands(call, "        ")
         L += decl
-        L += [f"        {rb} *r = {name}({', '.join(call)});"] + free_
+        L += [f"        {rb} *r = {name}({', '.join(call)});"]
         L += ["        if (!r) { outv.SetInvalid(i); continue; }",
               f"        out[i] = {writer};",
               "    }",
@@ -3915,13 +3881,13 @@ def emit_container_make(f, kind, info, rb, k=None):
     elem, conv = info if kind == "basearr" else ("Span", None)
     cpp = "string_t" if kind == "spanarr" else conv[1]
     if kind == "spanarr":
-        put = ("if (a2.GetSize() != sizeof(Span)) { free(arr); "
+        put = ("if (a2.GetSize() != sizeof(Span)) { "
                "throw InvalidInputException(\"Invalid span in the input array\"); }\n"
-               "                memcpy(&arr[j], a2.GetData(), sizeof(Span));")
+               "                arr.emplace_back();\n"
+               "                memcpy(&arr.back(), a2.GetData(), sizeof(Span));")
     else:
-        put = f"arr[j] = {conv[2]};"
-    free_elems = (f"for (int j = 0; j < got; j++) {release_of(conv[2])}(arr[j]); "
-                  if elem == "text *" else "")
+        put = f"arr.push_back({conv[2]});"
+    holder = "MeosOwnedArray<text>" if elem == "text *" else f"vector<{elem}>"
     return (
 f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
 f"    EnsureMeosThreadInitialized();\n"
@@ -3931,18 +3897,16 @@ f"    auto cd = FlatVector::GetData<{cpp}>(child);\n"
 f"    auto &cv = FlatVector::Validity(child);\n"
 f"    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(lv, result, args.size(),\n"
 f"        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-f"            int n = (int) le.length, got = 0;\n"
-f"            {elem} *arr = ({elem} *) malloc(sizeof({elem}) * (n > 0 ? n : 1));\n"
-f"            for (int j = 0; j < n; j++, got++) {{\n"
+f"            int n = (int) le.length;\n"
+f"            {holder} arr;\n            arr.reserve(n + 1);\n"
+f"            for (int j = 0; j < n; j++) {{\n"
 f"                if (!cv.RowIsValid(le.offset + j)) {{\n"
-f"                    {free_elems}free(arr);\n"
 f"                    throw InvalidInputException(\"null array element not allowed in this context\");\n"
 f"                }}\n"
 f"                auto a2 = cd[le.offset + j];\n"
 f"                {put}\n"
 f"            }}\n"
-f"            {rb} *r = {name}(arr, n);\n"
-f"            {free_elems}free(arr);\n"
+f"            {rb} *r = {name}(arr.data(), n);\n"
 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
 f"            return {writer};\n"
 f"        }});\n}}\n")
@@ -4058,9 +4022,9 @@ def emit_unnest(f, name, dt, write, ctype):
         "            input.data[0].ToUnifiedFormat(input.size(), in);",
         "            auto r = in.sel->get_index(st.row);",
         "            if (in.validity.RowIsValid(r)) {",
-        "                Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(in)[r]);",
+        "                auto t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(in)[r]);",
         f"                st.times = {n}(t, &st.values, &st.count);",
-        "                free(t);",
+        "                ",
         "                if (!st.times) st.count = 0;",
         "            }",
         "            st.loaded = true;",
@@ -4191,9 +4155,9 @@ def emit_set_unnest(f, name, dt, ctype, write):
         "            input.data[0].ToUnifiedFormat(input.size(), in);",
         "            auto r = in.sel->get_index(st.row);",
         "            if (in.validity.RowIsValid(r)) {",
-        "                Set *s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);",
+        "                auto s = BlobToSet(UnifiedVectorFormat::GetData<string_t>(in)[r]);",
         f"                st.values = {n}(s, &st.count);",
-        "                free(s);",
+        "                ",
         "                if (!st.values) st.count = 0;",
         "            }",
         "            st.loaded = true;",
@@ -4313,8 +4277,8 @@ def emit_box_tiles(f, tag, s, ins, bound, k):
          f"    auto &b = input.bind_data->Cast<{S}Bind>();",
          f"    auto st = make_uniq<{S}State>();",
          "    std::string a0 = StringValue::Get(b.in[0]);",
-         f"    {b0} *x0 = {blobto}(string_t(a0.data(), (uint32_t) a0.size()));"]
-    geos, call = [], []
+         f"    auto x0 = {blobto}(string_t(a0.data(), (uint32_t) a0.size()));"]
+    call = []
     byname = {p["name"]: i for i, p in enumerate(ins)}
     for p in ps:
         nm = p["name"]
@@ -4329,12 +4293,12 @@ def emit_box_tiles(f, tag, s, ins, bound, k):
             sr = "x0->srid" if srid else "0"
             if i < k:
                 L.append(f"    std::string {g}_blob = StringValue::Get(b.in[{i}]);")
-                L.append(f"    GSERIALIZED *{g} = GeometryToGSerialized(string_t({g}_blob.data(), "
+                L.append(f"    auto {g} = GeometryToGSerialized(string_t({g}_blob.data(), "
                          f"(uint32_t) {g}_blob.size()), {sr});")
             else:
                 lit = str(defs[i]).strip().strip("'")
-                L.append(f"    GSERIALIZED *{g} = geom_in(\"{lit}\", -1);")
-            geos.append(g); call.append(g); continue
+                L.append(f"    MeosOwned<GSERIALIZED> {g}(geom_in(\"{lit}\", -1));")
+            call.append(g); continue
         if i < k:
             L.append(f"    auto c{i} = [&]() {{ auto &v = b.in[{i}]; return {expr}; }};")
             call.append(f"c{i}()")
@@ -4344,7 +4308,6 @@ def emit_box_tiles(f, tag, s, ins, bound, k):
                 raise ValueError(f"{name}: no literal for {nm}")
             call.append(lit)
     L += [f"    st->tiles = {name}({', '.join(call)}, &st->count);",
-          f"    free(x0);" + "".join(f" {RELEASE}({g});" for g in geos),
           "    if (!st->tiles) st->count = 0;",
           "    return std::move(st);",
           "}",
@@ -4486,8 +4449,8 @@ def emit_split(f, S, s, ins, bound, bins):
     n = len(ins)
     types = ", ".join([m[0] for _c, m in bins] + ["info.ttype"])
     # the arguments of the call, read from the formats `u` at the positions `r`
-    reads = ["Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
-    call, frees = ["t"], []
+    reads = ["auto t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
+    call = ["t"]
     for p in [q for q in f["params"] if q["name"] != lf and q["name"] not in outs][1:]:
         nm = p["name"]
         if nm in bound:
@@ -4498,7 +4461,7 @@ def emit_split(f, S, s, ins, bound, bins):
         e = expr.replace("a2", f"UnifiedVectorFormat::GetData<{cpp}>(u[{i}])[r[{i}]]")
         if defs[i] is not None:
             if freed and args[i] in ("geometry", "geography"):
-                d = '%s("%s", -1)' % ("geog_in" if args[i] == "geography" else "geom_in",
+                d = 'MeosOwned<GSERIALIZED>(%s("%s", -1))' % ("geog_in" if args[i] == "geography" else "geom_in",
                                       str(defs[i]).strip().strip("'"))
             else:
                 d = forward_literal(p, defs[i])
@@ -4506,8 +4469,7 @@ def emit_split(f, S, s, ins, bound, bins):
                     raise ValueError(f"{name}: no literal for {nm}")
             e = f"(k > {i} ? {e} : {d})"
         if freed:
-            reads.append(f"auto *g{i} = {e};")
-            frees.append(f"{release_of(expr)}(g{i})")
+            reads.append(f"auto g{i} = {e};")
             call.append(f"g{i}")
         else:
             call.append(e)
@@ -4565,7 +4527,6 @@ def emit_split(f, S, s, ins, bound, bins):
               "        try {"]
         L += [f"            {x}" for x in reads]
         L += [f"            Set *s = {rows}({', '.join(call)});",
-              "            free(t);" + _frees(frees),
               "            data->rows = s ? set_num_values(s) : 0;",
               f"            {RELEASE}(s);",
               "        } catch (const InvalidInputException &) {",
@@ -4611,7 +4572,6 @@ def emit_split(f, S, s, ins, bound, bins):
     L += [f"                {x}" for x in reads]
     call += [f"&st.b{slot[o]}" for o in outs] + ["&st.count"]
     L += [f"                st.parts = {name}({', '.join(call)});",
-          "                free(t);" + _frees(frees),
           "                if (!st.parts) st.count = 0;",
           "            }",
           "            st.loaded = true;",
@@ -4771,8 +4731,8 @@ def emit_row_out(f, tag, s, ins, ms):
           "            valid = valid && u[c].validity.RowIsValid(r[c]);",
           "        }",
           f"        if (!valid) {{ valid_out.SetInvalid(i);{empty} continue; }}",
-          "        Temporal *t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
-    call, frees = ["t"], []
+          "        auto t = BlobToTemporal(UnifiedVectorFormat::GetData<string_t>(u[0])[r[0]]);"]
+    call = ["t"]
     for i, p in enumerate(ins[1:], 1):
         _dt, cpp, expr, freed = _row_arg(p, args[i])
         e = expr.replace("a2", f"UnifiedVectorFormat::GetData<{cpp}>(u[{i}])[r[{i}]]")
@@ -4782,8 +4742,7 @@ def emit_row_out(f, tag, s, ins, ms):
                 raise ValueError(f"{name}: no literal for {p['name']}")
             e = f"(k > {i} ? {e} : {d})"
         if freed:
-            L.append(f"        auto *x{i} = {e};")
-            frees.append(f"{release_of(expr)}(x{i})")
+            L.append(f"        auto x{i} = {e};")
             call.append(f"x{i}")
         else:
             call.append(e)
@@ -4799,7 +4758,6 @@ def emit_row_out(f, tag, s, ins, ms):
     found = (f"        bool found = {name}({', '.join(call)});" if "return" not in tgt else
              f"        {tgt['return']}o_return = {name}({', '.join(call)}); bool found = o_return != nullptr;")
     L += [found,
-          "        free(t);" + _frees(frees),
           "        if (!found" + "".join(f" || !o_{c['from']}" for c, m in ms if m[2] == "geo") + ") {",
           "            valid_out.SetInvalid(i);" + "".join(f" {RELEASE}(o_{o});" for o in outs if o in tgt) + empty,
           "            continue;",
@@ -4928,14 +4886,12 @@ def emit_box_scalars(f, first, tag, s, ins, bound, k, ret):
           "        }",
           "        string_t a0 = FlatVector::GetData<string_t>(args.data[0])[i];"]
     if first == "temporal":
-        L += ["        Temporal *x0 = BlobToTemporal(a0);",
+        L += ["        auto x0 = BlobToTemporal(a0);",
               "        int32_t srid0 = tspatial_srid(x0);"]
-        free_x0 = "free(x0);"
     else:
-        L += ["        GSERIALIZED *x0 = GeometryToGSerialized(a0, crs_any);",
+        L += ["        auto x0 = GeometryToGSerialized(a0, crs_any);",
               "        int32_t srid0 = crs_any;"]
-        free_x0 = f"{RELEASE}(x0);"
-    call, geos = ["x0"], []
+    call = ["x0"]
     for p in ps[1:]:
         nm = p["name"]
         if nm in bound:
@@ -4946,12 +4902,11 @@ def emit_box_scalars(f, first, tag, s, ins, bound, k, ret):
         if bb == "GSERIALIZED":
             g = f"g{i}"
             if i < k:
-                L.append(f"        GSERIALIZED *{g} = GeometryToGSerialized("
+                L.append(f"        auto {g} = GeometryToGSerialized("
                          f"FlatVector::GetData<string_t>(args.data[{i}])[i], crs{i} ? crs{i} : srid0);")
             else:
                 lit = str(defs[i]).strip().strip("'")
-                L.append(f"        GSERIALIZED *{g} = geom_in(\"{lit}\", -1);")
-            geos.append(g)
+                L.append(f"        MeosOwned<GSERIALIZED> {g}(geom_in(\"{lit}\", -1));")
             call.append(g)
             continue
         if i >= k:
@@ -4962,11 +4917,9 @@ def emit_box_scalars(f, first, tag, s, ins, bound, k, ret):
         else:
             _dt, cpp, expr, _freed = _split_arg(p, s["args"][i])
             call.append(expr.replace("a2", f"FlatVector::GetData<{cpp}>(args.data[{i}])[i]"))
-    frees = free_x0 + "".join(f" {RELEASE}({g});" for g in geos)
     if ret == "list":
         L += ["        int count = 0;",
               f"        STBox *arr = {name}({', '.join(call)}, &count);",
-              f"        {frees}",
               "        int n = (arr && count > 0) ? count : 0;",
               "        ListVector::Reserve(result, off + n);",
               "        ListVector::SetListSize(result, off + n);",
@@ -4981,7 +4934,6 @@ def emit_box_scalars(f, first, tag, s, ins, bound, k, ret):
               f"        {RELEASE}(arr);"]
     else:
         L += [f"        STBox *r = {name}({', '.join(call)});",
-              f"        {frees}",
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = %s;" % (PTR_RET["STBox"][1] % "r")]   # frees r
     L += ["    }", "}", ""]
@@ -5176,46 +5128,40 @@ def emit_nary_scalars(f, first, tail, ret, dval=None):
           f"        for (idx_t c = 0; c < {n}; c++)",
           "            if (!FlatVector::Validity(args.data[c]).RowIsValid(i)) { valid = false; break; }",
           "        if (!valid) { outv.SetInvalid(i); continue; }"]
-    free_x0 = ["        free(x0);"]
     if first == "temporal":
-        L.append("        Temporal *x0 = BlobToTemporal(in0[i]);")
+        L.append("        auto x0 = BlobToTemporal(in0[i]);")
     elif first.startswith("cont:"):
         cb = first.split(":", 1)[1]
-        L.append(f"        {cb} *x0 = {CONT_BLOBTO[cb]}(in0[i]);")
+        L.append(f"        auto x0 = {CONT_BLOBTO[cb]}(in0[i]);")
     elif first == "geoarr":
         # the geometries of the list, a NULL one refused with PostgreSQL's message as
         # #shape_sig_call refuses it, and no geometry answering NULL as the SQL function does
         # (count == 0)
         L += ["        const list_entry_t le0 = in0[i];",
-              "        GSERIALIZED **x0 = (GSERIALIZED **) malloc(sizeof(GSERIALIZED *) * (le0.length + 1));",
-              "        int n0 = 0;",
+              "        if (le0.length == 0) { outv.SetInvalid(i); continue; }",
+              "        MeosOwnedArray<GSERIALIZED> x0;",
+              "        x0.reserve(le0.length);",
               "        for (idx_t j = 0; j < le0.length; j++) {",
-              "            if (!ch0v.RowIsValid(le0.offset + j)) {",
-              f"                for (int e = 0; e < n0; e++) {RELEASE}(x0[e]);",
-              "                free(x0);",
+              "            if (!ch0v.RowIsValid(le0.offset + j))",
               "                throw InvalidInputException(\"null array element not allowed in "
               "this context\");",
-              "            }",
-              "            x0[n0++] = GeometryToGSerialized(ch0d[le0.offset + j], crs_any);",
-              "        }",
-              "        if (n0 == 0) { free(x0); outv.SetInvalid(i); continue; }"]
-        free_x0 = [f"        for (int j = 0; j < n0; j++) {RELEASE}(x0[j]);", "        free(x0);"]
+              "            x0.push_back(GeometryToGSerialized(ch0d[le0.offset + j], crs_any));",
+              "        }"]
     else:
-        L.append("        GSERIALIZED *x0 = GeometryToGSerialized(in0[i], crs_any);")
-        free_x0 = [f"        {RELEASE}(x0);"]
-    decl, args_, free_ = hoist_span_operands(
-        ["x0"] + (["n0"] if first == "geoarr" else [])
+        L.append("        auto x0 = GeometryToGSerialized(in0[i], crs_any);")
+    decl, args_ = hoist_span_operands(
+        (["x0.data()", "(int) x0.size()"] if first == "geoarr" else ["x0"])
         + [m.replace("a2", f"in{k}[i]") for k, (_d, _c, m) in enumerate(tail, start=1)]
         + ([dval] if dval is not None else []), "        ")
     L += decl
     call = ", ".join(args_)
     if ret.startswith("cont:"):
         cb = ret.split(":", 1)[1]
-        L += [f"        {cb} *r = {name}({call});"] + free_ + free_x0 + [
+        L += [f"        {cb} *r = {name}({call});"] + [
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = %s;" % (PTR_RET[cb][1] % "r")]
     elif ret == "temporal":
-        L += [f"        Temporal *r = (Temporal *) {name}({call});"] + free_ + free_x0 + [
+        L += [f"        Temporal *r = (Temporal *) {name}({call});"] + [
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = TemporalToBlob(result, r);"]
     elif ret == "text":
@@ -5225,25 +5171,25 @@ def emit_nary_scalars(f, first, tail, ret, dval=None):
         sized = (ps_ and "const" not in ps_[-1]["canonical"]
                  and norm(ps_[-1]["canonical"]) == "size_t *")
         call_ = call + (", UnreadSize()" if sized else "")
-        L += [f"        char *r = {name}({call_});"] + free_ + free_x0 + [
+        L += [f"        char *r = {name}({call_});"] + [
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = StringVector::AddString(result, r);",
               f"        {RELEASE}(r);"]
     elif ret == "scalar":
         guard = no_answer_test(f)
-        L += [f"        {sct} r = {name}({call});"] + free_ + free_x0
+        L += [f"        {sct} r = {name}({call});"]
         if guard:
             L.append(f"        if ({guard}) {{ outv.SetInvalid(i); continue; }}")
         L.append(f"        out[i] = {sexpr};")
     elif ret == "geo:out":
         # the geometry handed back through the last parameter, NULL where the call finds none
         L += ["        GSERIALIZED *r = NULL;",
-              f"        bool found = {name}({call}, &r);"] + free_ + free_x0 + [
+              f"        bool found = {name}({call}, &r);"] + [
               "        if (!found || !r) { outv.SetInvalid(i); continue; }",
               "        out[i] = GSerializedToGeometry(r, state, result);",
               f"        {RELEASE}(r);"]
     else:
-        L += [f"        GSERIALIZED *r = {name}({call});"] + free_ + free_x0 + [
+        L += [f"        GSERIALIZED *r = {name}({call});"] + [
               "        if (!r) { outv.SetInvalid(i); continue; }",
               "        out[i] = GSerializedToGeometry(r, state, result);",
               f"        {RELEASE}(r);"]
@@ -5280,11 +5226,10 @@ f"    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());\n"
 f"    const int32_t crs_any = crs0 ? crs0 : crs1;\n"
 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, {ecpp}>(args.data[0], args.data[1], result, args.size(),\n"
 f"        [&](string_t in1, string_t in2, ValidityMask &mask, idx_t idx) -> {ecpp} {{\n"
-f"            GSERIALIZED *g1 = GeometryToGSerialized(in1, crs0 ? crs0 : crs_any);\n"
-f"            GSERIALIZED *g2 = GeometryToGSerialized(in2, crs1 ? crs1 : crs_any);\n"
+f"            auto g1 = GeometryToGSerialized(in1, crs0 ? crs0 : crs_any);\n"
+f"            auto g2 = GeometryToGSerialized(in2, crs1 ? crs1 : crs_any);\n"
 f"            {ctype} v;\n"
 f"            bool ok = {name}(g1, g2, &v);\n"
-f"            {RELEASE}(g1); {RELEASE}(g2);\n"
 f"            if (!ok) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
 f"            return ({ecpp}) v;\n"
 f"        }});\n}}\n")
@@ -5348,14 +5293,12 @@ f"    for (idx_t r = 0; r < row_count; r++) {{\n"
 f"        if (!v1.RowIsValid(r) || !v2.RowIsValid(r){dist_null}) {{\n"
 f"            result_validity.SetInvalid(r); list_entries[r] = list_entry_t{{off, 0}}; continue;\n"
 f"        }}\n"
-f"        int n1, n2;\n"
 f"        RefuseNullElement(child2, le2[r]);\n"
-f"        const Temporal **a1 = ListToTemporalArr(child1, le1[r], &n1);\n"
-f"        const Temporal **a2 = ListToTemporalArr(child2, le2[r], &n2);\n"
+f"        auto a1 = ListToTemporalArr(child1, le1[r]);\n"
+f"        auto a2 = ListToTemporalArr(child2, le2[r]);\n"
 f"        int cnt = 0;\n"
 f"{per_decl}"
-f"        int *res = {name}(a1, n1, a2, n2, {dist_arg}&cnt{per_arg});\n"
-f"        FreeTemporalArr(a1, n1); FreeTemporalArr(a2, n2);\n"
+f"        int *res = {name}(a1.data(), (int) a1.size(), a2.data(), (int) a2.size(), {dist_arg}&cnt{per_arg});\n"
 f"        int n = (res && cnt > 0) ? cnt : 0;\n"
 f"        ListVector::Reserve(result, off + n);\n"
 f"        ListVector::SetListSize(result, off + n);\n"
@@ -5578,8 +5521,7 @@ def output_cast_executor(name, cpp, read, owned, vals):
             f"    UnaryExecutor::ExecuteWithNulls<{cpp}, string_t>(args.data[0], result, args.size(),\n"
             f"        [&]({cpp} in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
             f"            auto v = {read};\n"
-            f"            SizedString r = ::{name}({call});\n"
-            + (f"            {release_of(read)}(v);\n" if owned else "")
+            f"            SizedString r = {name}({call});\n"
             + "            if (!r) { mask.SetInvalid(idx); return string_t(); }\n"
             "            return TakeCString(result, r);\n"
             "        });\n}\n")
@@ -5712,9 +5654,9 @@ def host_text_casts():
                         % (acc, ex, t))
         if writer:
             if c in CELL_TYPEDEF:
-                cpp, read, owned = "uint64_t", "in", False
+                cpp, read = "uint64_t", "in"
             else:
-                cpp, read, owned = "string_t", PTR_IN[c][1] % "in", True
+                cpp, read = "string_t", PTR_IN[c][1] % "in"
             ex = "Gen_cast_out_%s%s" % (writer, "".join("_" + re.sub(r"\W", "_", v) for v in wargs))
             call = ", ".join(("v",) + wargs)
             sized = " ".join((C_PARAMS.get(writer) or [""])[-1].split()) == "size_t *"
@@ -5725,7 +5667,6 @@ def host_text_casts():
                     f"            auto v = {read};\n"
                     + (f"            SizedString r = SizedCall(::{writer}, {call});\n" if sized else
                        f"            SizedString r = ::{writer}({call});\n")
-                    + (f"            {release_of(read)}(v);\n" if owned else "")
                     + "            if (!r) { mask.SetInvalid(idx); return string_t(); }\n"
                     "            return TakeCString(result, r);\n"
                     "        });\n}\n")
@@ -5876,13 +5817,11 @@ def emit_array(f, ec, ib, tail=()):
     if ib == "cell":
         # a by-value cell id, read as the uint64 a cell type carries in DuckDB
         read_in = "        uint64_t in = FlatVector::GetData<uint64_t>(in_vec)[i];\n"
-        free_in = ""
     else:
-        cbase, blobto = ARRAY_IN[ib]
+        _cbase, blobto = ARRAY_IN[ib]
         decode = f"{blobto}(blob, 0)" if ib == "GSERIALIZED" else f"{blobto}(blob)"
         read_in = (f"        string_t blob = FlatVector::GetData<string_t>(in_vec)[i];\n"
-                   f"        {cbase} *in = {decode};\n")
-        free_in = f"        {release_of(decode)}(in);\n"
+                   f"        auto in = {decode};\n")
     _lt, ccpp, marsh = ARRAY_ELEM[ec]
     retc = spelt(f["returnType"]["canonical"])         # e.g. "TimestampTz *", "text **", "Span *"
     # One vector per scalar after the container, read per row through its #scalar_arg_for triple
@@ -5900,9 +5839,8 @@ def emit_array(f, ec, ib, tail=()):
     n_null = "".join(f" || {v}_vec.GetValue(i).IsNull()" for v in nm)
     if box:
         n_read = (f"        string_t q_blob = FlatVector::GetData<string_t>(q_vec)[i];\n"
-                  f"        {box} *q_arg = {CONT_BLOBTO[box]}(q_blob);\n")
+                  f"        auto q_arg = {CONT_BLOBTO[box]}(q_blob);\n")
         call_args = "in, q_arg, &count"
-        free_in += "        free(q_arg);\n"
     else:
         n_read = "".join(f"        {cpp} {v}_arg = FlatVector::GetData<{cpp}>({v}_vec)[i];\n"
                          for v, (_dt, cpp, _m) in zip(nm, targs))
@@ -5924,7 +5862,6 @@ f"{read_in}"
 f"{n_read}"
 f"        int count = 0;\n"
 f"        {retc} arr = {name}({call_args});\n"
-f"{free_in}"
 f"        int n = (arr && count > 0) ? count : 0;\n"
 f"        ListVector::Reserve(result, off + n);\n"
 f"        ListVector::SetListSize(result, off + n);\n"
@@ -6005,13 +5942,12 @@ def emit_temporal_box(f, kind, rev=False):
     _dt, cpp, ecpp = box_ret3(f, ret)   # paired with the registration by construction
     call = f"{name}(t, bx)" if side == "tb_r" else f"{name}(bx, t)"
     read_tb = (side == "tb_r") != rev   # the temporal sits on the first vector
-    marshal = (f"            Temporal *t = BlobToTemporal(a);\n            {box} *bx = {blobto}(b);\n"
+    marshal = (f"            auto t = BlobToTemporal(a);\n            auto bx = {blobto}(b);\n"
                if read_tb else
-               f"            {box} *bx = {blobto}(a);\n            Temporal *t = BlobToTemporal(b);\n")
-    frees = "free(t); free(bx);" if read_tb else "free(bx); free(t);"
+               f"            auto bx = {blobto}(a);\n            auto t = BlobToTemporal(b);\n")
     sfx = "_rev" if rev else ""
     if not sentinel:
-        body = (f"{marshal}            {cpp} r = {call};\n            {frees}\n"
+        body = (f"{marshal}            {cpp} r = {call};\n"
                 f"            return ({ecpp}) r;")
         return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
@@ -6019,7 +5955,7 @@ def emit_temporal_box(f, kind, rev=False):
                 f"        [&](string_t a, string_t b) {{\n{body}\n        }});\n}}\n")
     # The test of #no_answer_test reads the type MEOS RETURNS; the conversion to the declared type
     # happens after it, never before it.
-    body = (f"{marshal}            {cpp} r = {call};\n            {frees}\n"
+    body = (f"{marshal}            {cpp} r = {call};\n"
             f"            if ({no_answer_test(f)}) {{ mask.SetInvalid(idx); return {ecpp}(); }}\n"
             f"            return ({ecpp}) r;")
     return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
@@ -6086,11 +6022,11 @@ def emit_temporal_span(f, kind):
         lam_args = "string_t a, string_t b)"
         executor = "Execute"
     if side == "ts_r":   # (Temporal, Container)
-        body = (f"            Temporal *t = BlobToTemporal(a);\n            {cont} *cc = {blob}(b);\n"
-                f"            {ret_c}{name}(t, cc);\n            free(t); free(cc);\n            {ret_s}")
+        body = (f"            auto t = BlobToTemporal(a);\n            auto cc = {blob}(b);\n"
+                f"            {ret_c}{name}(t, cc);\n            {ret_s}")
     else:                # (Container, Temporal)
-        body = (f"            {cont} *cc = {blob}(a);\n            Temporal *t = BlobToTemporal(b);\n"
-                f"            {ret_c}{name}(cc, t);\n            free(cc); free(t);\n            {ret_s}")
+        body = (f"            auto cc = {blob}(a);\n            auto t = BlobToTemporal(b);\n"
+                f"            {ret_c}{name}(cc, t);\n            {ret_s}")
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::{executor}<string_t, string_t, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
@@ -6151,7 +6087,7 @@ def emit_temporal_to_container(f, rb):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n            {rb} *r = {name}(t);\n            free(t);\n"
+            f"            auto t = BlobToTemporal(in);\n            {rb} *r = {name}(t);\n"
             f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
             f"            return {toblob};\n        }});\n}}\n")
 
@@ -6191,25 +6127,24 @@ def shape_scalar_first(f):
 def emit_scalar_first(f, kind, arg1):
     name = f["name"]; _dt, cpp1, marsh = arg1; marsh = marsh.replace("a2", "a1")
     is_text = (marsh == "__TEXT__")
-    pre = "text *a1t = MakeText(a1);\n            " if is_text else ""
+    pre = "auto a1t = MakeText(a1);\n            " if is_text else ""
     call1 = "a1t" if is_text else marsh
-    post = f"{RELEASE}(a1t); " if is_text else ""
     if kind == "temporal":          # (scalar,Temporal) -> Temporal (NULL-safe pointer return)
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<{cpp1}, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&]({cpp1} a1, string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            Temporal *t = BlobToTemporal(in);\n"
-                f"            {pre}Temporal *r = {name}({call1}, t);\n            {post}free(t);\n"
+                f"            auto t = BlobToTemporal(in);\n"
+                f"            {pre}Temporal *r = {name}({call1}, t);\n"
                 f"            return TemporalToBlobN(result, r, mask, idx);\n        }});\n}}\n")
     ctype, rett, _rx = scalar_emit3(f)
     ex, prm, ann, ret = scalar_exec(f, rett, _rx)
-    inner = f"{pre}{ctype} r = {name}({call1}, t);\n            {post}free(t);\n            {ret}"
+    inner = f"{pre}{ctype} r = {name}({call1}, t);\n            {ret}"
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::{ex}<{cpp1}, string_t, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&]({cpp1} a1, string_t in{prm}){ann} {{\n"
-            f"            Temporal *t = BlobToTemporal(in);\n"
+            f"            auto t = BlobToTemporal(in);\n"
             f"            {inner}\n"
             f"        }});\n}}\n")
 
@@ -6426,25 +6361,23 @@ def emit_span(f, kind, C=SPAN_C):
     if kind.startswith("b_mix:"):   # (Span,SpanSet)/(SpanSet,Span) -> bool
         t0, t1 = kind.split(':', 1)[1].split('_')     # "span"/"spanset" in operand order
         BT = {"span": "BlobToSpan", "spanset": "BlobToSpanSet"}
-        CT = {"span": "Span", "spanset": "SpanSet"}
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b) {{\n"
-                f"            {CT[t0]} *x = {BT[t0]}(a);\n            {CT[t1]} *y = {BT[t1]}(b);\n"
-                f"            bool r = {name}(x, y);\n            free(x); free(y);\n"
+                f"            auto x = {BT[t0]}(a);\n            auto y = {BT[t1]}(b);\n"
+                f"            bool r = {name}(x, y);\n"
                 f"            return r;\n        }});\n}}\n")
     if kind.startswith("b_cont:"):  # (Span|SpanSet, Span|SpanSet) -> Span|SpanSet of another type
         ops, rbase = kind.split(':')[1:]
         t0, t1 = ops.split('_')
         BT = {"span": "BlobToSpan", "spanset": "BlobToSpanSet"}
-        CT = {"span": "Span", "spanset": "SpanSet"}
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {CT[t0]} *x = {BT[t0]}(a);\n            {CT[t1]} *y = {BT[t1]}(b);\n"
-                f"            {rbase} *r = {name}(x, y);\n            free(x); free(y);\n"
+                f"            auto x = {BT[t0]}(a);\n            auto y = {BT[t1]}(b);\n"
+                f"            {rbase} *r = {name}(x, y);\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            return {RET_CONT_TOBLOB[rbase]}(result, r);\n        }});\n}}\n")
     if kind.startswith("setsc:"):   # (X, scalar) -> bool
@@ -6453,7 +6386,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, bool>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            {cb} *s = {bt}(a);\n            bool r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = {bt}(a);\n            bool r = {name}(s, {marsh});\n"
                 f"            return r;\n        }});\n}}\n")
     if kind.startswith("scset:"):   # (scalar, X) -> bool
         _dt, cpp1, marsh = SCALAR_ARG[kind.split(':')[1]]; marsh = marsh.replace("a2", "a1")
@@ -6461,14 +6394,14 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<{cpp1}, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&]({cpp1} a1, string_t b) {{\n"
-                f"            {cb} *s = {bt}(b);\n            bool r = {name}({marsh}, s);\n            free(s);\n"
+                f"            auto s = {bt}(b);\n            bool r = {name}({marsh}, s);\n"
                 f"            return r;\n        }});\n}}\n")
     if kind == "u_span":            # (X) -> X (pointer return; MEOS NULL = empty -> SQL NULL)
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {cb} *s = {bt}(in);\n            {cb} *r = {name}(s);\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            {cb} *r = {name}(s);\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            return {tb}(result, r);\n        }});\n}}\n")
     if kind.startswith("u_scalar:"):  # (X) -> scalar (by-value, time-converted, or owned Interval*)
@@ -6480,7 +6413,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::{meth}<string_t, {rett}>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in{extra}){ann} {{\n"
-                f"            {cb} *s = {bt}(in);\n            {cct} r = {name}(s);\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            {cct} r = {name}(s);\n"
                 f"            {ret_stmt}\n        }});\n}}\n")
     if kind.startswith("u2sc:") or kind.startswith("u2sc_d:"):
         # (X, by-value scalar) -> by-value scalar (area(stbox, boolean)), the counterpart of the
@@ -6495,21 +6428,21 @@ def emit_span(f, kind, C=SPAN_C):
                     f"    EnsureMeosThreadInitialized();\n"
                     f"    UnaryExecutor::{meth}<string_t, {rett}>(args.data[0], result, args.size(),\n"
                     f"        [&](string_t in{extra}){ann} {{\n"
-                    f"            {cb} *s = {bt}(in);\n            {cct} r = {name}(s, {dflt});\n"
-                    f"            free(s);\n            {ret_stmt}\n        }});\n}}\n")
+                    f"            auto s = {bt}(in);\n            {cct} r = {name}(s, {dflt});\n"
+                    f"            {ret_stmt}\n        }});\n}}\n")
         _dt, cpp2, marsh = SCALAR_ARG[ab]
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::{meth}<string_t, {cpp2}, {rett}>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2{extra}){ann} {{\n"
-                f"            {cb} *s = {bt}(in);\n            {cct} r = {name}(s, {marsh});\n"
-                f"            free(s);\n            {ret_stmt}\n        }});\n}}\n")
+                f"            auto s = {bt}(in);\n            {cct} r = {name}(s, {marsh});\n"
+                f"            {ret_stmt}\n        }});\n}}\n")
     if kind == "u_geo":             # (X) -> owned geometry (geometry(stbox)), as #emit_body_unary
         return (f"static void Gen_{name}(DataChunk &args, ExpressionState &state, Vector &result) {{\n"
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {cb} *s = {bt}(in);\n            GSERIALIZED *r = {name}(s);\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            GSERIALIZED *r = {name}(s);\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            string_t out = GSerializedToGeometry(r, state, result);\n"
                 f"            {RELEASE}(r);\n"
@@ -6531,8 +6464,8 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<{t0}, {t1}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&]({t0} {a0}, {t1} {a1}, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {cb} *s = {bt}({cont_arg});\n"
-                f"            {rbase} *r = {call};\n            free(s);\n"
+                f"            auto s = {bt}({cont_arg});\n"
+                f"            {rbase} *r = {call};\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            return {rtb}(result, r);\n        }});\n}}\n")
     if kind.startswith("u2text:"):  # (X, by-value scalar) -> owned C string (asText/asEWKT)
@@ -6541,7 +6474,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, {cpp2} a2) {{\n"
-                f"            {cb} *s = {bt}(a);\n            SizedString r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = {bt}(a);\n            SizedString r = {name}(s, {marsh});\n"
                 f"            return TakeCString(result, r);\n        }});\n}}\n")
     if kind.startswith("u2text_d:"):  # the same, with the scalar bound to its SQL DEFAULT
         dflt = kind.split(':', 1)[1]
@@ -6549,7 +6482,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::Execute<string_t, string_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t a) {{\n"
-                f"            {cb} *s = {bt}(a);\n            SizedString r = {name}(s, {dflt});\n            free(s);\n"
+                f"            auto s = {bt}(a);\n            SizedString r = {name}(s, {dflt});\n"
                 f"            return TakeCString(result, r);\n        }});\n}}\n")
     if kind.startswith("u2iv_d:"):  # the same, with the scalar bound to its SQL DEFAULT
         dflt = kind.split(':', 2)[2]
@@ -6557,7 +6490,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    UnaryExecutor::Execute<string_t, interval_t>(args.data[0], result, args.size(),\n"
                 f"        [&](string_t in) {{\n"
-                f"            {cb} *s = {bt}(in);\n            MeosInterval *r = {name}(s, {dflt});\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            MeosInterval *r = {name}(s, {dflt});\n"
                 f"            return TakeInterval(r);\n        }});\n}}\n")
     if kind.startswith("u2iv:"):    # (X, by-value scalar) -> owned Interval (duration(spanset,bool))
         _dt, cpp2, marsh = SCALAR_ARG[kind.split(':')[1]]
@@ -6565,7 +6498,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, interval_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2) {{\n"
-                f"            {cb} *s = {bt}(in);\n            MeosInterval *r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            MeosInterval *r = {name}(s, {marsh});\n"
                 f"            return TakeInterval(r);\n        }});\n}}\n")
     if kind.startswith("bsc:"):     # (X, by-value uint64 seed) -> uint64 hash (X_hash_extended)
         _dt, cpp2, marsh = SCALAR_ARG[kind.split(':')[1]]
@@ -6573,7 +6506,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::Execute<string_t, {cpp2}, uint64_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2) {{\n"
-                f"            {cb} *s = {bt}(in);\n            uint64_t r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            uint64_t r = {name}(s, {marsh});\n"
                 f"            return r;\n        }});\n}}\n")
     if kind.startswith("csc:"):     # (X, by-value scalar param) -> X (round(floatspan, integer))
         _dt, cpp2, marsh = SCALAR_ARG[kind.split(':')[1]]
@@ -6581,7 +6514,7 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, {cpp2}, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in, {cpp2} a2, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {cb} *s = {bt}(in);\n            {cb} *r = {name}(s, {marsh});\n            free(s);\n"
+                f"            auto s = {bt}(in);\n            {cb} *r = {name}(s, {marsh});\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            return {tb}(result, r);\n        }});\n}}\n")
     if kind == "b_span":            # (X,X) -> X (pointer return; MEOS NULL = empty -> SQL NULL)
@@ -6589,16 +6522,16 @@ def emit_span(f, kind, C=SPAN_C):
                 f"    EnsureMeosThreadInitialized();\n"
                 f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t a, string_t b, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-                f"            {cb} *s1 = {bt}(a);\n            {cb} *s2 = {bt}(b);\n"
-                f"            {cb} *r = {name}(s1, s2);\n            free(s1); free(s2);\n"
+                f"            auto s1 = {bt}(a);\n            auto s2 = {bt}(b);\n"
+                f"            {cb} *r = {name}(s1, s2);\n"
                 f"            if (!r) {{ mask.SetInvalid(idx); return string_t(); }}\n"
                 f"            return {tb}(result, r);\n        }});\n}}\n")
     return (f"static void Gen_{name}(DataChunk &args, ExpressionState &, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::Execute<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t a, string_t b) {{\n"
-            f"            {cb} *s1 = {bt}(a);\n            {cb} *s2 = {bt}(b);\n"
-            f"            bool r = {name}(s1, s2);\n            free(s1); free(s2);\n            return r;\n"
+            f"            auto s1 = {bt}(a);\n            auto s2 = {bt}(b);\n"
+            f"            bool r = {name}(s1, s2);\n            return r;\n"
             f"        }});\n}}\n")
 
 # ---------------- CONTAINER SCALARS: a number between two containers ----------------
@@ -6682,13 +6615,12 @@ def emit_container_scalar(f, ops, rev):
     held = [1, 0] if rev else [0, 1]        # held[v] = the C operand vector v carries
     vt = lambda k, b: "string_t" if k == "C" else SCALAR_ARG[b][1]
     t0, t1 = vt(*ops[held[0]]), vt(*ops[held[1]])
-    decls, call, frees = [], [], []
+    decls, call = [], []
     for i, (k, b) in enumerate(ops):
         v = held.index(i)
         if k == "C":
-            decls.append(f"            {b} *x{i} = {CONT_BLOBTO[b]}(a{v});\n")
+            decls.append(f"            auto x{i} = {CONT_BLOBTO[b]}(a{v});\n")
             call.append(f"x{i}")
-            frees.append(f"free(x{i});")
         else:
             call.append(SCALAR_ARG[b][2].replace("a2", f"a{v}"))
     sfx = "_rev" if rev else ""
@@ -6698,7 +6630,6 @@ def emit_container_scalar(f, ops, rev):
             f"        [&]({t0} a0, {t1} a1) {{\n"
             + "".join(decls) +
             f"            {ct} r = {name}({', '.join(call)});\n"
-            f"            {' '.join(frees)}\n"
             f"            return {rexpr};\n        }});\n}}\n")
 
 # ---- canonical names only — NO coexistence prefix, ever ----
@@ -7303,9 +7234,9 @@ _CTOR_BODY = {
     "    EnsureMeosThreadInitialized();\n"
     "    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
     "        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            Temporal *t = BlobToTemporal(in);\n"
+    "            auto t = BlobToTemporal(in);\n"
     "            Temporal *r = (Temporal *) temporal_as_tinstant(t);\n"
-    "            free(t);\n"
+    ""
     "            return TemporalToBlobN(result, r, mask, idx);\n"
     "        }});\n"
     "}}\n",
@@ -7325,13 +7256,12 @@ _CTOR_BODY = {
     "    if (args.ColumnCount() > 3) {{ auto &c = args.data[3]; c.Flatten(rc); Value v = c.GetValue(0); if (!v.IsNull()) upper_inc = v.GetValue<bool>(); }}\n"
     "    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(arr, result, rc,\n"
     "        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            int n = 0;\n"
-    "            const Temporal **a = ListToTemporalArr(child, le, &n);\n"
+    "            auto a = ListToTemporalArr(child, le);\n"
+    "            const int n = (int) a.size();\n"
     "            interpType ip = interp != INTERP_NONE ? interp :\n"
     "                (n > 0 && temptype_supports_linear((MeosType) a[0]->temptype) ? LINEAR : STEP);\n"
-    "            TSequence *seq = tsequence_make((TInstant **) a, n, lower_inc, upper_inc, ip, true);\n"
+    "            TSequence *seq = tsequence_make((TInstant **) a.data(), n, lower_inc, upper_inc, ip, true);\n"
     "            string_t out = TemporalToBlobN(result, (Temporal *) seq, mask, idx);\n"
-    "            FreeTemporalArr(a, n);\n"
     "            return out;\n"
     "        }});\n"
     "}}\n",
@@ -7344,11 +7274,10 @@ _CTOR_BODY = {
     "    child.Flatten(ListVector::GetListSize(arr));\n"
     "    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(arr, result, rc,\n"
     "        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            int n = 0;\n"
-    "            const Temporal **a = ListToTemporalArr(child, le, &n);\n"
-    "            TSequenceSet *ss = tsequenceset_make((TSequence **) a, n, true);\n"
+    "            auto a = ListToTemporalArr(child, le);\n"
+    "            const int n = (int) a.size();\n"
+    "            TSequenceSet *ss = tsequenceset_make((TSequence **) a.data(), n, true);\n"
     "            string_t out = TemporalToBlobN(result, (Temporal *) ss, mask, idx);\n"
-    "            FreeTemporalArr(a, n);\n"
     "            return out;\n"
     "        }});\n"
     "}}\n",
@@ -7372,13 +7301,12 @@ _CTOR_BODY = {
     "    const MeosInterval *maxt = has_maxt ? &maxt_val : NULL;\n"
     "    UnaryExecutor::ExecuteWithNulls<list_entry_t, string_t>(arr, result, rc,\n"
     "        [&](list_entry_t le, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            int n = 0;\n"
-    "            const Temporal **a = ListToTemporalArr(child, le, &n);\n"
+    "            auto a = ListToTemporalArr(child, le);\n"
+    "            const int n = (int) a.size();\n"
     "            interpType ip = interp != INTERP_NONE ? interp :\n"
     "                (n > 0 && temptype_supports_linear((MeosType) a[0]->temptype) ? LINEAR : STEP);\n"
-    "            TSequenceSet *ss = tsequenceset_make_gaps((TInstant **) a, n, ip, maxt, maxdist);\n"
+    "            TSequenceSet *ss = tsequenceset_make_gaps((TInstant **) a.data(), n, ip, maxt, maxdist);\n"
     "            string_t out = TemporalToBlobN(result, (Temporal *) ss, mask, idx);\n"
-    "            FreeTemporalArr(a, n);\n"
     "            return out;\n"
     "        }});\n"
     "}}\n",
@@ -7401,9 +7329,9 @@ _CTOR_TRANSFORM = (
     "    if (args.ColumnCount() > 1) {{ auto &c = args.data[1]; c.Flatten(args.size()); Value v = c.GetValue(0); if (!v.IsNull()) interp = interptype_from_string(v.ToString().c_str()); }}\n"
     "    UnaryExecutor::ExecuteWithNulls<string_t, string_t>(args.data[0], result, args.size(),\n"
     "        [&](string_t in, ValidityMask &mask, idx_t idx) -> string_t {{\n"
-    "            Temporal *t = BlobToTemporal(in);\n"
+    "            auto t = BlobToTemporal(in);\n"
     "            Temporal *r = (Temporal *) {meos}(t, interp);\n"
-    "            free(t);\n"
+    ""
     "            return TemporalToBlobN(result, r, mask, idx);\n"
     "        }});\n"
     "}}\n")
@@ -7545,10 +7473,6 @@ def emit_temporal_from_base(f, value, time_, has_interp):
     L.append(f"        auto v1 = {time_[1].replace('a2', 'in1[i]')};")
     call = ["v0", "v1"] + (["interp"] if has_interp else [])
     L.append(f"        Temporal *r = (Temporal *) {name}({', '.join(call)});")
-    if value[3]:
-        L.append(f"        {release_of(value[2])}(v0);")
-    if time_[2]:
-        L.append(f"        {release_of(time_[1])}(v1);")
     L += ["        if (!r) { outv.SetInvalid(i); continue; }",
           "        out[i] = TemporalToBlob(result, r);",
           "    }",
@@ -7686,10 +7610,10 @@ def emit_container_wkb(f, kind, cont):
         rty, give = "uint8_t", "StringVector::AddStringOrBlob(result, (const char *) w, sz)"
     else:
         rty, give = "char", "StringVector::AddString(result, w)"
-    body = ("                {cont} *x = {blobto}(in);\n"
+    body = ("                auto x = {blobto}(in);\n"
             "                size_t sz = 0;\n"
             "                {rty} *w = {fn}(x, {variant}, &sz);\n"
-            "                free(x);\n"
+            ""
             "                if (!w) {{ mask.SetInvalid(idx); return string_t(); }}\n"
             "                string_t out = {give};\n"
             f"                {RELEASE}(w);\n"
@@ -7819,9 +7743,8 @@ def emit_cell_prefilter(f, kind, geog):
                 f"{crs}"
                 f"    BinaryExecutor::Execute<string_t, int32_t, string_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in_g, int32_t res) {{\n"
-                f"            GSERIALIZED *gs = {gs};\n"
+                f"            auto gs = {gs};\n"
                 f"            Set *r = {name}(gs, res);\n"
-                f"            {RELEASE}(gs);\n"
                 f"            return SetToBlob(result, r);\n"
                 f"        }});\n}}\n")
     if kind == "geo2scalar":   # (geometry or geography, int) -> cell (UBIGINT)
@@ -7830,9 +7753,8 @@ def emit_cell_prefilter(f, kind, geog):
                 f"{crs}"
                 f"    BinaryExecutor::Execute<string_t, int32_t, uint64_t>(args.data[0], args.data[1], result, args.size(),\n"
                 f"        [&](string_t in_g, int32_t res) {{\n"
-                f"            GSERIALIZED *gs = {gs};\n"
+                f"            auto gs = {gs};\n"
                 f"            uint64_t r = {name}(gs, res);\n"
-                f"            {RELEASE}(gs);\n"
                 f"            return r;\n"
                 f"        }});\n}}\n")
     # (cell set, temporal cell) or its mirror -> int tri-state -> nullable BOOLEAN
@@ -7842,10 +7764,10 @@ def emit_cell_prefilter(f, kind, geog):
             f"    EnsureMeosThreadInitialized();\n"
             f"    BinaryExecutor::ExecuteWithNulls<string_t, string_t, bool>(args.data[0], args.data[1], result, args.size(),\n"
             f"        [&](string_t {first}, string_t {second}, ValidityMask &mask, idx_t idx) {{\n"
-            f"            Set *s = BlobToSet(in_s);\n"
-            f"            Temporal *t = BlobToTemporal(in_t);\n"
+            f"            auto s = BlobToSet(in_s);\n"
+            f"            auto t = BlobToTemporal(in_t);\n"
             f"            int r = {name}({call});\n"
-            f"            free(s); free(t);\n"
+            f""
             f"            if (r < 0) {{ mask.SetInvalid(idx); return false; }}\n"
             f"            return r != 0;\n"
             f"        }});\n}}\n")
@@ -7881,8 +7803,7 @@ def emit_baseval_scalar(f, bb, rb):
             f"    EnsureMeosThreadInitialized();\n"
             f"    UnaryExecutor::{ex}<string_t, {rett}>(args.data[0], result, args.size(),\n"
             f"        [&](string_t in{prm}){ann} {{\n"
-            f"            {bb} *v = {marshal};\n            {cct} r = {name}(v);\n"
-            f"            {release_of(marshal)}(v);\n"
+            f"            auto v = {marshal};\n            {cct} r = {name}(v);\n"
             f"            {ret}\n        }});\n}}\n")
 
 # ---------------- STATIC cell surface: h3index / quadbin / s2cell with no temporal operand ----------------
@@ -7936,11 +7857,11 @@ def no_srid_eform(line):
     return bool(r) and r.group(1) in NO_SRID_TYPES
 
 def static_cell_arg(p, sqlt, i, wide=False):
-    """(DuckDB type, executor C++ type, MEOS-call expression, pre-call lines, post-call lines) for
+    """(DuckDB type, executor C++ type, MEOS-call expression, pre-call lines) for
     argument `i`, whose C parameter is `p` and whose declared SQL type is `sqlt`; None if unmappable.
     With `wide`, as #shape_static_retired reads them, a text, a geometry or geography and a base
     value behind a pointer are read as #base_operand reads the base value of a constructor, into a
-    local freed after the call."""
+    local that owns it."""
     b, n, v = base(p["canonical"]), norm(p["canonical"]), "a%d" % i
     if wide and n.count("*") == 1 and b not in ("Set", "Span", "SpanSet", "char"):
         bo = base_operand(p, sqlt)
@@ -7948,31 +7869,30 @@ def static_cell_arg(p, sqlt, i, wide=False):
             return None
         dt, _cpp, marsh, _freed = bo
         loc = "p%d" % i
-        return (dt, "string_t", loc, "%s *%s = %s;\n            "
-                % (b, loc, marsh.replace("a2", v).replace("CRS", "crs%d" % i)),
-                "%s(%s); " % (release_of(marsh), loc))
+        return (dt, "string_t", loc, "auto %s = %s;\n            "
+                % (loc, marsh.replace("a2", v).replace("CRS", "crs%d" % i)))
     if b in CELL_UINT and "*" not in n:
         if sqlt in CELL_SQL:
-            return (CELL_SQL[sqlt], "uint64_t", v, "", "")
+            return (CELL_SQL[sqlt], "uint64_t", v, "")
         if b in SCALAR_ARG:                  # the *_hash_extended seed, a native UBIGINT
             dt, cpp, _ = SCALAR_ARG[b]
-            return (dt, cpp, v, "", "")
+            return (dt, cpp, v, "")
         return None
     if "*" not in n and b in SCALAR_ARG:
         dt, cpp, ex = SCALAR_ARG[b]
-        return (dt, cpp, ex.replace("a2", v), "", "")
+        return (dt, cpp, ex.replace("a2", v), "")
     if "*" not in n and b == "uint32_t" and sqlt in SQL_SCALAR_RET:
         # A resolution or tile coordinate: MEOS takes it unsigned, MobilityDB declares it `integer`.
-        return (SQL_SCALAR_RET[sqlt], "int32_t", "static_cast<uint32_t>(%s)" % v, "", "")
+        return (SQL_SCALAR_RET[sqlt], "int32_t", "static_cast<uint32_t>(%s)" % v, "")
     if b == "char" and n.count("*") == 1 and sqlt == "text":
-        return ("LogicalType::VARCHAR", "string_t", "%s.GetString().c_str()" % v, "", "")
+        return ("LogicalType::VARCHAR", "string_t", "%s.GetString().c_str()" % v, "")
     if b in ("Set", "Span") and n.endswith("*"):
         acc = SET_SIG_ACC.get(sqlt) if b == "Set" else SQL_BASE_TO_DUCK.get(sqlt)
         if not acc:
             return None
         loc = "p%d" % i
         return (acc, "string_t", loc,
-                "%s *%s = %s;\n            " % (b, loc, PTR_IN[b][1] % v), "free(%s); " % loc)
+                "auto %s = %s;\n            " % (loc, PTR_IN[b][1] % v))
     return None
 
 def static_cell_ret(f, sqlr):
@@ -8101,7 +8021,7 @@ def emit_static_cell(f, args, ret, sfx="", dval=None):
     tps = ", ".join(a[1] for a in args)
     vecs = ", ".join("args.data[%d]" % i for i in range(n))
     params = ", ".join("%s a%d" % (a[1], i) for i, a in enumerate(args))
-    pre, post = "".join(a[3] for a in args), "".join(a[4] for a in args)
+    pre = "".join(a[3] for a in args)
     call = ", ".join([a[2] for a in args] + ([dval] if dval is not None else []))
     state = "state" if "GSerializedToGeometry" in rlines else ""
     if nulls:
@@ -8116,8 +8036,7 @@ def emit_static_cell(f, args, ret, sfx="", dval=None):
     return (f"static void Gen_{name}{sfx}(DataChunk &args, ExpressionState &{state}, Vector &result) {{\n"
             f"    EnsureMeosThreadInitialized();\n{crs}{head}"
             f"            {pre}{cct} r = {name}({call});\n"
-            + (f"            {post}\n" if post else "")
-            + f"            {rlines}\n        }});\n}}\n")
+            f"            {rlines}\n        }});\n}}\n")
 
 # ---------------- Calls placed by the catalog: one body per declared signature ----------------
 # A public function of a retired group that no shape above emits is called the way its PostgreSQL
@@ -8195,7 +8114,7 @@ def sig_call_block(byname, layout, t, k):
             cexpr[layout[key]] = ex
     return dict(kind="block", dt="LogicalType::LIST(LogicalType::LIST(%s))" % dt,
                 cpp="list_entry_t", elem_cpp=cpp, decl=decl, body=body, pre=decl + body,
-                post=[], cexpr=cexpr)
+                cexpr=cexpr)
 
 def sig_call_struct_rows(byname, layout, t, k):
     """The marshalling of SQL argument `k`, an array of rows of the structure the C parameter its
@@ -8247,13 +8166,13 @@ def sig_call_struct_rows(byname, layout, t, k):
             "context\");"] +
            ["    " + x for x in reads] + ["}"])
     return dict(kind="structlist", dt="LogicalType::LIST(LogicalType::STRUCT({%s}))"
-                % ", ".join(members), cpp="list_entry_t", fields=fields, pre=pre, post=[],
+                % ", ".join(members), cpp="list_entry_t", fields=fields, pre=pre,
                 cexpr={vp["name"]: "v%d.data()" % k, cnt: "(int) le%d.length" % k})
 
 def sig_call_arg(f, p, t, k, arrays, lenp):
     """The marshalling of SQL argument `k`, declared as SQL type `t`, into C parameter `p` (and, for
     a pointer and length pair, into the length parameter `lenp`): a dict with the DuckDB type `dt`,
-    the C++ type of its vector `cpp`, the lines decoding it `pre`, the C expressions of the
+    the C++ type of its vector `cpp`, the lines decoding it `pre` into locals that own it, the C expressions of the
     parameters it fills `cexpr` (name -> expression), the lines freeing what it decoded `post`, and
     its `kind`; None if no marshalling reaches it."""
     b, n, v = base(p["canonical"]), norm(p["canonical"]), "in%d[i]" % k
@@ -8264,7 +8183,7 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         if lenp is None:
             return None
         if elem == "uint8_t" and t == "bytea":
-            return dict(kind="bytes", dt="LogicalType::BLOB", cpp="string_t", pre=[], post=[],
+            return dict(kind="bytes", dt="LogicalType::BLOB", cpp="string_t", pre=[],
                         cexpr={p["name"]: "(const uint8_t *) %s.GetData()" % v,
                                lenp["name"]: "(%s) %s.GetSize()" % (ln, v)})
         # a list of texts (the path or the keys of jsonbExtractPathText and jsonbExistsAny), read
@@ -8272,10 +8191,9 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         if elem == "text *" and t == "text[]":
             return dict(kind="textlist", dt="LogicalType::LIST(LogicalType::VARCHAR)",
                         cpp="list_entry_t",
-                        pre=["int ne%d = 0;" % k,
-                             "text **v%d = ListToTextArr(ch%d, %s, &ne%d);" % (k, k, v, k)],
-                        post=["FreeTextArr(v%d, ne%d);" % (k, k)],
-                        cexpr={p["name"]: "v%d" % k, lenp["name"]: "(%s) ne%d" % (ln, k)})
+                        pre=["auto v%d = ListToTextArr(ch%d, %s);" % (k, k, v)],
+                        cexpr={p["name"]: "v%d.data()" % k,
+                               lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         eb = base(elem)
         acc = BASE_LOGICAL.get(t[:-2]) if t.endswith("[]") else None
         if eb in BASEVAL_PTR_IN and elem.endswith("*") and acc and PTR_IN[eb][0] == acc:
@@ -8283,18 +8201,17 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
             # of temporal values below refuses it; an empty list still hands MEOS an allocated
             # array, as PostgreSQL does, so MEOS answers for its count, not for a NULL pointer
             pre = ["const list_entry_t le%d = %s;" % (k, v),
-                   "vector<%s *> v%d;" % (eb, k),
+                   "%sArray<%s> v%d;" % (owner_of(PTR_IN[eb][1]), eb, k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
                    "for (idx_t j = 0; j < le%d.length; j++) {" % k,
                    "    if (!ch%dv.RowIsValid(le%d.offset + j)) {" % (k, k),
-                   "        for (auto *e : v%d) free(e);" % k,
                    "        throw InvalidInputException(\"null array element not allowed in "
                    "this context\");",
                    "    }",
                    "    v%d.push_back(%s);" % (k, PTR_IN[eb][1] % ("ch%dd[le%d.offset + j]" % (k, k))),
                    "}"]
             return dict(kind="list", dt="LogicalType::LIST(%s)" % acc, cpp="list_entry_t", pre=pre,
-                        post=["for (auto *e : v%d) free(e);" % k],
+                       
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of temporal values (tspatialarr_as_text over tgeompoint[]) or of geometries
@@ -8311,11 +8228,10 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
             read = ("GeometryToGSerialized(ch%dd[le%d.offset + j], crs%d)" % (k, k, k) if geo
                     else "BlobToTemporal(ch%dd[le%d.offset + j])" % (k, k))
             pre = ["const list_entry_t le%d = %s;" % (k, v),
-                   "vector<%s *> v%d;" % ("GSERIALIZED" if geo else "Temporal", k),
+                   "%sArray<%s> v%d;" % (owner_of(read), "GSERIALIZED" if geo else "Temporal", k),
                    "v%d.reserve(le%d.length + 1);" % (k, k),
                    "for (idx_t j = 0; j < le%d.length; j++) {" % k,
                    "    if (!ch%dv.RowIsValid(le%d.offset + j)) {" % (k, k),
-                   "        for (auto *e : v%%d) %s(e);" % release_of(read) % k,
                    "        throw InvalidInputException(\"null array element not allowed in "
                    "this context\");",
                    "    }",
@@ -8323,7 +8239,7 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                    "}"]
             return dict(kind="list", cpp="list_entry_t", pre=pre, crs=geo,
                         dt="LogicalType::LIST(%s)" % ("MobilityDuckGeometryType()" if geo else tacc),
-                        post=["for (auto *e : v%%d) %s(e);" % release_of(read) % k],
+                       
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of boxes or spans handed over as the C array of their values (stboxarr_round, the
@@ -8343,7 +8259,7 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                    "    v%d.push_back(e);" % k,
                    "}"]
             return dict(kind="list", dt="LogicalType::LIST(%s)" % bacc, cpp="list_entry_t", pre=pre,
-                        post=[],
+                       
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         # a list of numbers or booleans, the SQL type of its elements the one BOUND_TAIL_SQL
@@ -8364,7 +8280,7 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
                    "    v%d.push_back(ch%dd[le%d.offset + j]);" % (k, k, k),
                    "}"]
             return dict(kind="list", dt="LogicalType::LIST(%s)" % dt, cpp="list_entry_t",
-                        elem_cpp=cpp, pre=pre, post=[],
+                        elem_cpp=cpp, pre=pre,
                         cexpr={p["name"]: "(%s) v%d.data()" % (p["cType"], k),
                                lenp["name"]: "(%s) v%d.size()" % (ln, k)})
         return None
@@ -8375,8 +8291,8 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         # a subtype parameter (asGeoPoseStreamElement's `const TInstant *inst`) takes the value cast to it,
         # as MobilityDB's wrapper passes it; MEOS tests the subtype and refuses another
         return dict(kind="ptr", dt=acc, cpp="string_t",
-                    pre=["Temporal *p%d = BlobToTemporal(%s);" % (k, v)], post=["free(p%d);" % k],
-                    cexpr={p["name"]: "p%d" % k if b == "Temporal" else "(%s *) p%d" % (b, k)})
+                    pre=["auto p%d = BlobToTemporal(%s);" % (k, v)],
+                    cexpr={p["name"]: "p%d" % k if b == "Temporal" else "(%s *) p%d.get()" % (b, k)})
     if n.count("*") == 1 and b in PTR_IN:
         # or the SQL type the pointer's own DuckDB type is named after (jsonpath for JsonPath,
         # TJsonbTypes::jsonpath()), a type no base, span or set map carries
@@ -8386,21 +8302,21 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         if not acc or (b in BASEVAL_PTR_IN and PTR_IN[b][0] != acc):
             return None
         return dict(kind="ptr", dt=acc, cpp="string_t",
-                    pre=["%s *p%d = %s;" % (b, k, PTR_IN[b][1] % v)], post=["free(p%d);" % k],
+                    pre=["auto p%d = %s;" % (k, PTR_IN[b][1] % v)],
                     cexpr={p["name"]: "p%d" % k})
     if b == "GSERIALIZED" and n.count("*") == 1 and t == "geometry":
         # a DuckDB geometry, read with the SRID of the value the call reads it against, which
         # #shape_sig_call puts in place of SRID (#SIG_SRID_OF)
         return dict(kind="geo", dt="MobilityDuckGeometryType()", cpp="string_t",
-                    pre=["GSERIALIZED *p%d = GeometryToGSerialized(%s, SRID);" % (k, v)],
-                    post=[f"{RELEASE}(p%d);" % k], cexpr={p["name"]: "p%d" % k})
+                    pre=["auto p%d = GeometryToGSerialized(%s, SRID);" % (k, v)],
+                    cexpr={p["name"]: "p%d" % k})
     if b == "char" and n.count("*") == 1 and t == "text":
         return dict(kind="cstr", dt="LogicalType::VARCHAR", cpp="string_t",
-                    pre=["std::string s%d = %s.GetString();" % (k, v)], post=[],
+                    pre=["std::string s%d = %s.GetString();" % (k, v)],
                     cexpr={p["name"]: "s%d.c_str()" % k})
     if b == "text" and n.count("*") == 1 and t == "text":
         return dict(kind="ptr", dt="LogicalType::VARCHAR", cpp="string_t",
-                    pre=["text *p%d = MakeText(%s);" % (k, v)], post=[f"{RELEASE}(p%d);" % k],
+                    pre=["auto p%d = MakeText(%s);" % (k, v)],
                     cexpr={p["name"]: "p%d" % k})
     sr = struct_row(t) if n.count("*") == 1 else None
     if sr and sr[0] == b:
@@ -8409,34 +8325,34 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         pre = ["%s s%d{};" % (b, k)] + [
             "if (sf%d_%dv.RowIsValid(i)) s%d.%s = sf%d_%d[i];" % (k, j, k, fl, k, j)
             for j, (fl, _cpp) in enumerate(sr[2])]
-        return dict(kind="struct", dt=sr[1], cpp=None, fields=sr[2], pre=pre, post=[],
+        return dict(kind="struct", dt=sr[1], cpp=None, fields=sr[2], pre=pre,
                     cexpr={p["name"]: "&s%d" % k})
     # an interval MEOS reads through a pointer (timestamptz_shift), passed for the one call
     if b == "Interval" and n.count("*") == 1 and t == "interval":
-        return dict(kind="byval", dt="LogicalType::INTERVAL", cpp="interval_t", pre=[], post=[],
+        return dict(kind="byval", dt="LogicalType::INTERVAL", cpp="interval_t", pre=[],
                     cexpr={p["name"]: "MeosIntervalArg(%s)" % v})
     if "*" in n:
         return None
     if b in CELL_UINT and t in CELL_SQL:
-        return dict(kind="byval", dt=CELL_SQL[t], cpp="uint64_t", pre=[], post=[],
+        return dict(kind="byval", dt=CELL_SQL[t], cpp="uint64_t", pre=[],
                     cexpr={p["name"]: v})
     if b in ENUM_READER and t == "text":
-        return dict(kind="byval", dt="LogicalType::VARCHAR", cpp="string_t", pre=[], post=[],
+        return dict(kind="byval", dt="LogicalType::VARCHAR", cpp="string_t", pre=[],
                     cexpr={p["name"]: "%s(%s.GetString().c_str())" % (ENUM_READER[b], v)})
     # An unsigned 64-bit parameter a signature declares bigint, as a Raquet file stores the
     # QUADBIN cell of a block: registered as the bigint the signature names and passed as its
     # 64 bits, as MobilityDB's wrapper passes `(Quadbin) PG_GETARG_INT64` (raquetFromRow)
     if b == "uint64_t" and t == "bigint":
-        return dict(kind="byval", dt="LogicalType::BIGINT", cpp="int64_t", pre=[], post=[],
+        return dict(kind="byval", dt="LogicalType::BIGINT", cpp="int64_t", pre=[],
                     cexpr={p["name"]: "(uint64_t) %s" % v})
     if b in SCALAR_ARG and SQL_SCALAR_RET.get(t) == SCALAR_ARG[b][0]:
         dt, cpp, ex = SCALAR_ARG[b]
-        return dict(kind="byval", dt=dt, cpp=cpp, pre=[], post=[],
+        return dict(kind="byval", dt=dt, cpp=cpp, pre=[],
                     cexpr={p["name"]: ex.replace("a2", v)})
     # an unsigned 32-bit parameter a signature declares integer, as the scalar shapes read one
     # (#static_cell_arg): the pcid of meos_pc_schema_register_dims
     if b == "uint32_t" and t == "integer":
-        return dict(kind="byval", dt="LogicalType::INTEGER", cpp="int32_t", pre=[], post=[],
+        return dict(kind="byval", dt="LogicalType::INTEGER", cpp="int32_t", pre=[],
                     cexpr={p["name"]: "static_cast<uint32_t>(%s)" % v})
     return None
 
@@ -9115,9 +9031,7 @@ def shape_sig_call(f):
             if srcs and base(byname[order[srcs[0]]]["canonical"]) in GEODETIC_FLAGS:
                 args[k]["pre"] += [
                     "if (MEOS_FLAGS_GET_GEODETIC(p%d->flags)) {" % srcs[0],
-                    "    GSERIALIZED *geog%d = geom_to_geog(p%d);" % (k, k),
-                    f"    {RELEASE}(p%d);" % k,
-                    "    p%d = geog%d;" % (k, k), "}"]
+                    "    p%d.reset(geom_to_geog(p%d));" % (k, k), "}"]
         for k, binds in present.items():
             lits = {cn: sig_call_literal(byname[cn], lit) for cn, lit in binds.items()
                     if cn in byname}
@@ -9137,7 +9051,7 @@ def shape_sig_call(f):
                     and set(binds) == set(args[k]["cexpr"])
                     and all(str(lit).strip().upper() == "NULL" for lit in binds.values())):
                 lhs, rhs = args[k]["pre"][0].rstrip(";").split(" = ", 1)
-                empty = "nullptr" if args[k]["kind"] == "ptr" else "std::string()"
+                empty = ("decltype(%s)()" % rhs if args[k]["kind"] == "ptr" else "std::string()")
                 args[k] = dict(args[k], pre=["%s = n%d ? %s : %s;" % (lhs, k, empty, rhs)])
                 nb[k] = {cn: "nullptr" for cn in binds}
                 continue
@@ -9151,25 +9065,25 @@ def shape_sig_call(f):
                 if len(lits) != len(binds) or None in lits.values():
                     nb = None
                     break
-                decl = [x for x in args[k]["pre"] if x.startswith("vector<")]
-                body = [x for x in args[k]["pre"] if not x.startswith("vector<")]
+                held = ("vector<", "CopyOwnedArray<", "MeosOwnedArray<")
+                decl = [x for x in args[k]["pre"] if x.startswith(held)]
+                body = [x for x in args[k]["pre"] if not x.startswith(held)]
                 args[k] = dict(args[k], pre=decl + ["if (!n%d) {" % k] +
                                ["    " + x for x in body] + ["}"])
                 nb[k] = lits
                 continue
             # a list of texts the wrapper passes as NULL (the creation options of asGDALRaster,
             # asTIFF, asPNG and asJPEG): a NULL array has no elements, so its length is 0 whether
-            # or not the catalog binds it, and the NULL row reads no list; FreeTextArr releases
-            # the NULL array of length 0 as it releases any other
+            # or not the catalog binds it, and the NULL row reads no list
             if (k < len(args) and args[k]["kind"] == "textlist"
                     and set(binds) <= set(args[k]["cexpr"])
                     and all(str(binds[cn]).strip().upper() == "NULL"
                             for cn in binds if "**" in byname[cn]["canonical"])
                     and all(str(binds[cn]).strip() == "0"
                             for cn in binds if "**" not in byname[cn]["canonical"])):
-                decl, read = args[k]["pre"]
-                lhs, rhs = read.rstrip(";").split(" = ", 1)
-                args[k] = dict(args[k], pre=[decl, "%s = n%d ? nullptr : %s;" % (lhs, k, rhs)])
+                lhs, rhs = args[k]["pre"][0].rstrip(";").split(" = ", 1)
+                args[k] = dict(args[k], pre=[
+                    "%s = n%d ? MeosOwnedArray<text>() : %s;" % (lhs, k, rhs)])
                 nb[k] = {cn: ("nullptr" if "**" in byname[cn]["canonical"] else "0")
                          for cn in args[k]["cexpr"]}
                 continue
@@ -9339,19 +9253,19 @@ def emit_sig_call(f, plan, sfx, nargs, omitted):
             L.append(f"        if (!FlatVector::Validity(args.data[{k}]).RowIsValid(i)) {{ {null}; continue; }}")
     cexpr = dict(bound)
     cexpr.update(omitted)
-    pre, post = [], []
+    pre = []
     # a geometry read in the SRID of another value of the call is read after it
     for a in sorted(args, key=lambda a: bool(a.get("late"))):
         pre += a["pre"]
     for k, a in enumerate(args):
-        post += a["post"]
         for cn, ex in a["cexpr"].items():
+            if k in nb and a["kind"] == "ptr" and not ex.endswith(".get()"):
+                ex += ".get()"
             cexpr[cn] = ("(n%d ? %s : %s)" % (k, nb[k][cn], ex)) if k in nb else ex
     cexpr.update(outx)
     call = "%s(%s)" % (name, ", ".join(cexpr[p["name"]] for p in f.get("params") or []))
     L += ["        " + x for x in pre]
     L += ["        " + x.replace("CALL", call) for x in rcall]
-    L += ["        " + x for x in post]
     L += ["        " + x for x in rwrite]
     L += ["    }",
           "    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);",
@@ -10749,7 +10663,7 @@ def gen_cpp(fns, out_path, aliases=None):
            "namespace duckdb {\nnamespace {\n"
            "// Array-of-temporal (LIST(blob)) INPUT marshalling for the NxN set-set functions\n"
            "// (minDistance(tgeo[],tgeo[]) etc.). Reads a DuckDB LIST row's child BLOBs into a fresh\n"
-           "// Temporal** (each element malloc'd by BlobToTemporal); the caller frees via FreeTemporalArr.\n"
+           "// array of Temporal * that owns each element.\n"
            "// A list holding a NULL element is refused as MobilityDB refuses the array, before anything\n"
            "// is allocated: a function over two lists tests the second before it reads the first.\n"
            "inline void RefuseNullElement(Vector &child, list_entry_t le) {\n"
@@ -10757,50 +10671,42 @@ def gen_cpp(fns, out_path, aliases=None):
            "    for (idx_t i = 0; i < le.length; i++)\n"
            "        if (!valid.RowIsValid(le.offset + i))\n"
            "            throw InvalidInputException(\"null array element not allowed in this context\");\n}\n"
-           "inline const Temporal **ListToTemporalArr(Vector &child, list_entry_t le, int *count) {\n"
+           "inline CopyOwnedArray<const Temporal> ListToTemporalArr(Vector &child, list_entry_t le) {\n"
            "    RefuseNullElement(child, le);\n"
            "    auto data = FlatVector::GetData<string_t>(child);\n"
-           "    int n = (int) le.length;\n"
-           "    const Temporal **arr = (const Temporal **) malloc(sizeof(Temporal *) * (n > 0 ? n : 1));\n"
-           "    for (idx_t i = 0; i < le.length; i++) arr[i] = BlobToTemporal(data[le.offset + i]);\n"
-           "    *count = n;\n    return arr;\n}\n"
-           "inline void FreeTemporalArr(const Temporal **arr, int n) {\n"
-           "    for (int i = 0; i < n; i++) free((void *) arr[i]);\n    free((void *) arr);\n}\n"
-           ""
-           "// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text; caller frees. A\n"
-           "// VARCHAR holding a NUL byte is refused, as PostgreSQL refuses one in a text.\n"
-           "inline text *MakeText(string_t s) {\n"
+           "    CopyOwnedArray<const Temporal> arr;\n"
+           "    arr.reserve(le.length + 1);\n"
+           "    for (idx_t i = 0; i < le.length; i++) arr.push_back(BlobToTemporal(data[le.offset + i]));\n"
+           "    return arr;\n}\n"
+           "// A MEOS text* from a DuckDB VARCHAR, through MEOS's cstring_to_text. A VARCHAR holding a\n"
+           "// NUL byte is refused, as PostgreSQL refuses one in a text.\n"
+           "inline MeosOwned<text> MakeText(string_t s) {\n"
            "    const std::string str(s.GetData(), s.GetSize());\n"
            "    if (str.find('\\0') != std::string::npos)\n"
            "        throw InvalidInputException(\"invalid byte sequence for encoding \\\"UTF8\\\": 0x00\");\n"
-           "    return cstring_to_text(str.c_str());\n}\n"
+           "    return MeosOwned<text>(cstring_to_text(str.c_str()));\n}\n"
            "// A geography from a DuckDB GEOMETRY, read as geodetic in the default SRID as MobilityDB\n"
-           "// reads a geography literal; caller frees.\n"
-           "inline GSERIALIZED *GeogFromGeometry(string_t blob) {\n"
-           "    GSERIALIZED *gs = GeometryToGSerialized(blob, 0);\n"
-           "    GSERIALIZED *geog = geom_to_geog(gs);\n"
-           f"    {RELEASE}(gs);\n    return geog;\n}}\n"
-           "// text** from a DuckDB LIST(VARCHAR); the caller frees via FreeTextArr. A NULL\n"
-           "// element is a NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.\n"
-           "inline text **ListToTextArr(Vector &child, list_entry_t le, int *count) {\n"
+           "// reads a geography literal.\n"
+           "inline MeosOwned<GSERIALIZED> GeogFromGeometry(string_t blob) {\n"
+           "    auto gs = GeometryToGSerialized(blob, 0);\n"
+           "    return MeosOwned<GSERIALIZED>(geom_to_geog(gs));\n}\n"
+           "// An array of text * from a DuckDB LIST(VARCHAR), owning each element. A NULL element is a\n"
+           "// NULL text*, the NULL of the SQL array MEOS reads as PostgreSQL does.\n"
+           "inline MeosOwnedArray<text> ListToTextArr(Vector &child, list_entry_t le) {\n"
            "    auto data = FlatVector::GetData<string_t>(child);\n"
            "    auto &valid = FlatVector::Validity(child);\n"
-           "    int n = (int) le.length;\n"
-           "    text **arr = (text **) malloc(sizeof(text *) * (n > 0 ? n : 1));\n"
+           "    MeosOwnedArray<text> arr;\n"
+           "    arr.reserve(le.length + 1);\n"
            "    for (idx_t i = 0; i < le.length; i++)\n"
-           "        arr[i] = valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i]) : nullptr;\n"
-           "    *count = n;\n    return arr;\n}\n"
-           "inline void FreeTextArr(text **arr, int n) {\n"
-           f"    for (int i = 0; i < n; i++) {RELEASE}(arr[i]);\n    free(arr);\n}}\n"
+           "        arr.push_back(valid.RowIsValid(le.offset + i) ? MakeText(data[le.offset + i])\n"
+           "                                                      : MeosOwned<text>());\n"
+           "    return arr;\n}\n"
            "// A text, a SQL literal (a parameter's DEFAULT 'use_json_null') or the value of an argument,\n"
            "// passed as the `const text *` a MEOS function reads, released at the end of the call's\n"
            "// full expression, as MeosIntervalLiteral passes an interval one.\n"
            "struct MeosTextLiteral {\n"
-           "    text *p;\n"
+           "    MeosOwned<text> p;\n"
            "    explicit MeosTextLiteral(string_t s) : p(MakeText(s)) {}\n"
-           f"    ~MeosTextLiteral() {{ {RELEASE}(p); }}\n"
-           "    MeosTextLiteral(const MeosTextLiteral &) = delete;\n"
-           "    MeosTextLiteral &operator=(const MeosTextLiteral &) = delete;\n"
            "    operator const text *() const { return p; }\n"
            "};\n"
            "// Convert an owned MEOS Interval* to a DuckDB interval_t and free it.\n"
@@ -10824,7 +10730,7 @@ def gen_cpp(fns, out_path, aliases=None):
            "// A type support writer of MEOS called at the arity the shapes call it, the size it\n"
            "// states read into the SizedString (#SIZED_CALL of the generator).\n"
            "template <typename... P, typename... A>\n"
-           "inline SizedString SizedCall(char *(*f)(P...), A... a) {\n"
+           "inline SizedString SizedCall(char *(*f)(P...), const A &... a) {\n"
            "    size_t size = 0;\n    char *s = f(a..., &size);\n"
            "    return SizedString(s, size);\n}\n\n"
            )
@@ -11631,6 +11537,22 @@ using MeosInterval = ::Interval;
 using MeosTimestamp = ::Timestamp;
 """
 
+OWNER_HELPERS = """namespace duckdb {
+
+/* The release of a value MEOS returns */
+struct MeosRelease {
+    static void Call(void *p) { ::%s(p); }
+};
+
+/* A value MEOS returns, and a copy the binding makes of a stored value */
+template <class T> using MeosOwned = meos_cpp::Owned<T, MeosRelease>;
+template <class T> using CopyOwned = meos_cpp::Owned<T>;
+template <class T> using MeosOwnedArray = meos_cpp::OwnedArray<T, MeosRelease>;
+template <class T> using CopyOwnedArray = meos_cpp::OwnedArray<T>;
+
+} // namespace duckdb
+""" % RELEASE
+
 def gen_meos_declarations(catalog, out_path):
     """The MEOS surface every unit reaches, from the catalog alone, as #gen_index_search_ops emits
     the index search: rule 3 of MobilityDB's generation plan. Every header the catalog states, the
@@ -11658,7 +11580,8 @@ def gen_meos_declarations(catalog, out_path):
     lines = ["// GENERATED by tools/codegen_duck_udfs.py from the MEOS-API catalog — DO NOT EDIT.",
              "#pragma once", "", "#include <cstddef>", "#include <cstdint>", "", 'extern "C" {']
     lines += [f"#include <{h}>" for h in heads]
-    lines += [""] + decls + ["}", "", DECLARATION_HELPERS]
+    lines += [""] + decls + ["}", "", '#include "mobilityduck/meos_owned.hpp"', "",
+                             DECLARATION_HELPERS, OWNER_HELPERS]
     open(out_path, "w").write(MDB_LICENSE + "\n".join(lines))
     return len(heads), len(decls)
 
@@ -11773,7 +11696,7 @@ def _agg_literal(p, lit):
 
 
 def _agg_input(p, sql, k):
-    """How SQL argument k of type `sql` reaches the C parameter p: (fields, decode, call, free)
+    """How SQL argument k of type `sql` reaches the C parameter p: (fields, decode, call)
     with `v` the column value in decode, or None."""
     canon, b = norm(p["canonical"]), base(p["canonical"])
     a = "row.a%d" % k
@@ -11781,26 +11704,25 @@ def _agg_input(p, sql, k):
         if b in PTR_IN and AGG_SQL_PHYSICAL.get(sql) is None:
             dec = PTR_IN[b][1] % "v"
             ft = "Temporal" if PTR_IN[b][0] == "MD_TEMPORAL" else b
-            call = a if ft == b else "(const %s *) %s" % (b, a)
-            return ["%s *a%d;" % (ft, k)], "%s = %s;" % (a, dec), call, "%s(%s);" % (release_of(dec), a)
+            call = a if ft == b else "(const %s *) %s.get()" % (b, a)
+            return ["%s<%s> a%d;" % (owner_of(dec), ft, k)], "%s = %s;" % (a, dec), call
         if b == "GSERIALIZED" and sql == "geometry":
-            return (["GSERIALIZED *a%d;" % k], "%s = GeometryToGSerialized(v, 0);" % a, a,
-                    f"{RELEASE}(%s);" % a)
+            return ["MeosOwned<GSERIALIZED> a%d;" % k], "%s = GeometryToGSerialized(v, 0);" % a, a
         if b == "text" and sql == "text":
-            return ["text *a%d;" % k], "%s = MakeText(v);" % a, a, f"{RELEASE}(%s);" % a
+            return ["MeosOwned<text> a%d;" % k], "%s = MakeText(v);" % a, a
         if b == "char" and sql == "text":
-            return ["char *a%d;" % k], "%s = strdup(v.GetString().c_str());" % a, a, "free(%s);" % a
+            return ["CopyOwned<char> a%d;" % k], "%s.reset(strdup(v.GetString().c_str()));" % a, a
         if b == "Interval" and sql == "interval":
             return (["MeosInterval a%d;" % k, "bool a%d_set;" % k],
                     "%s = IntervaltToInterval(v); %s_set = true;" % (a, a),
-                    "(%s_set ? &%s : nullptr)" % (a, a), "")
+                    "(%s_set ? &%s : nullptr)" % (a, a))
         return None
     if b in ENUM_READER and sql == "text":
         return (["%s a%d;" % (b, k)], "%s = %s(v.GetString().c_str());" % (a, ENUM_READER[b]),
-                a, "")
+                a)
     if b in AGG_BYVALUE and sql in AGG_SQL_PHYSICAL:
         ft, e = AGG_BYVALUE[b]
-        return ["%s a%d;" % (ft, k)], "%s = %s;" % (a, e), a, ""
+        return ["%s a%d;" % (ft, k)], "%s = %s;" % (a, e), a
     return None
 
 
@@ -11840,17 +11762,15 @@ def _agg_ops(n, a, fns_by_name):
                 return None, "bound %s" % bound[p["name"]]
     nullable = set((tf.get("shape") or {}).get("nullable") or [])
     null_binds = sig.get("nullDefaultBinds") or {}
-    fields, checks, decodes, frees = [], [], [], []
+    fields, checks, decodes = [], [], []
     for k, (i, sql) in enumerate(zip(walk, args)):
         p = vis[i]
         got = _agg_input(p, sql, k)
         if got is None:
             return None, "argument %s/%s" % (sql, norm(p["canonical"]))
-        fl, dec, c, fr = got
+        fl, dec, c = got
         fields += fl
         call[i] = c
-        if fr:
-            frees.append(fr)
         phys = AGG_SQL_PHYSICAL.get(sql, "string_t")
         checks.append("        idx_t j%d = fmt[%d].sel->get_index(i);\n"
                       "        bool n%d = !fmt[%d].validity.RowIsValid(j%d);" % (k, k, k, k, k))
@@ -11899,10 +11819,7 @@ def _agg_ops(n, a, fns_by_name):
          *checks, *decodes, "        return true;", "    }",
          "    static void *Transition(void *s, Row &row) {",
          "        return %s(%s(s)%s);" % (tf["name"], cast(tf, 0), "".join(", " + c for c in call)),
-         "    }",
-         "    static void Free(Row &row) {",
-         *("        %s" % fr for fr in frees),
-         "        (void) row;", "    }"]
+         "    }"]
     if roles["combine"]:
         cf = fns_by_name[roles["combine"]]
         L += ["    static void *Combine(void *a, void *b) {",

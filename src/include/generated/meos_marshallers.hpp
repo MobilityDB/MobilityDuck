@@ -52,11 +52,11 @@ inline string_t TemporalToBlobN(Vector &result, Temporal *v, ValidityMask &mask,
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return TemporalToBlob(result, v);
 }
-inline Temporal *BlobToTemporal(string_t blob) {
+inline CopyOwned<Temporal> BlobToTemporal(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Temporal *>(copy);
+    return CopyOwned<Temporal>(reinterpret_cast<Temporal *>(copy));
 }
 // Set: its memory image (set_copy / set_mem_size), as the catalog's sqlTypes state it.
 inline string_t SetToBlob(Vector &result, Set *v) {
@@ -68,11 +68,11 @@ inline string_t SetToBlobN(Vector &result, Set *v, ValidityMask &mask, idx_t idx
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return SetToBlob(result, v);
 }
-inline Set *BlobToSet(string_t blob) {
+inline CopyOwned<Set> BlobToSet(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Set *>(copy);
+    return CopyOwned<Set>(reinterpret_cast<Set *>(copy));
 }
 // Span: its memory image (span_copy / 24 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(Span) == 24, "the catalog lays a Span in 24 bytes");
@@ -85,7 +85,7 @@ inline string_t SpanToBlobN(Vector &result, Span *v, ValidityMask &mask, idx_t i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return SpanToBlob(result, v);
 }
-inline Span *BlobToSpan(string_t blob) {
+inline CopyOwned<Span> BlobToSpan(string_t blob) {
     if (blob.GetSize() != sizeof(Span)) {
         throw InvalidInputException("A Span value is 24 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -93,7 +93,7 @@ inline Span *BlobToSpan(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Span *>(copy);
+    return CopyOwned<Span>(reinterpret_cast<Span *>(copy));
 }
 // SpanSet: its memory image (spanset_copy / spanset_mem_size), as the catalog's sqlTypes state it.
 inline string_t SpanSetToBlob(Vector &result, SpanSet *v) {
@@ -105,11 +105,11 @@ inline string_t SpanSetToBlobN(Vector &result, SpanSet *v, ValidityMask &mask, i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return SpanSetToBlob(result, v);
 }
-inline SpanSet *BlobToSpanSet(string_t blob) {
+inline CopyOwned<SpanSet> BlobToSpanSet(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<SpanSet *>(copy);
+    return CopyOwned<SpanSet>(reinterpret_cast<SpanSet *>(copy));
 }
 // STBox: its memory image (stbox_copy / 80 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(STBox) == 80, "the catalog lays a STBox in 80 bytes");
@@ -122,7 +122,7 @@ inline string_t StboxToBlobN(Vector &result, STBox *v, ValidityMask &mask, idx_t
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return StboxToBlob(result, v);
 }
-inline STBox *BlobToStbox(string_t blob) {
+inline CopyOwned<STBox> BlobToStbox(string_t blob) {
     if (blob.GetSize() != sizeof(STBox)) {
         throw InvalidInputException("A STBox value is 80 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -130,7 +130,7 @@ inline STBox *BlobToStbox(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<STBox *>(copy);
+    return CopyOwned<STBox>(reinterpret_cast<STBox *>(copy));
 }
 // TPCBox: its memory image (tpcbox_copy / 88 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(TPCBox) == 88, "the catalog lays a TPCBox in 88 bytes");
@@ -143,7 +143,7 @@ inline string_t TpcboxToBlobN(Vector &result, TPCBox *v, ValidityMask &mask, idx
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return TpcboxToBlob(result, v);
 }
-inline TPCBox *BlobToTpcbox(string_t blob) {
+inline CopyOwned<TPCBox> BlobToTpcbox(string_t blob) {
     if (blob.GetSize() != sizeof(TPCBox)) {
         throw InvalidInputException("A TPCBox value is 88 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -151,7 +151,7 @@ inline TPCBox *BlobToTpcbox(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<TPCBox *>(copy);
+    return CopyOwned<TPCBox>(reinterpret_cast<TPCBox *>(copy));
 }
 // TBox: its memory image (tbox_copy / 56 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(TBox) == 56, "the catalog lays a TBox in 56 bytes");
@@ -164,7 +164,7 @@ inline string_t TboxToBlobN(Vector &result, TBox *v, ValidityMask &mask, idx_t i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return TboxToBlob(result, v);
 }
-inline TBox *BlobToTbox(string_t blob) {
+inline CopyOwned<TBox> BlobToTbox(string_t blob) {
     if (blob.GetSize() != sizeof(TBox)) {
         throw InvalidInputException("A TBox value is 56 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -172,7 +172,7 @@ inline TBox *BlobToTbox(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<TBox *>(copy);
+    return CopyOwned<TBox>(reinterpret_cast<TBox *>(copy));
 }
 // Cbuffer: its memory image (cbuffer_copy / cbuffer_mem_size), as the catalog's sqlTypes state it.
 inline string_t CbufferToBlob(Vector &result, Cbuffer *v) {
@@ -184,11 +184,11 @@ inline string_t CbufferToBlobN(Vector &result, Cbuffer *v, ValidityMask &mask, i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return CbufferToBlob(result, v);
 }
-inline Cbuffer *BlobToCbuffer(string_t blob) {
+inline CopyOwned<Cbuffer> BlobToCbuffer(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Cbuffer *>(copy);
+    return CopyOwned<Cbuffer>(reinterpret_cast<Cbuffer *>(copy));
 }
 // Jsonb: its memory image (jsonb_copy / jsonb_mem_size), as the catalog's sqlTypes state it.
 inline string_t JsonbToBlob(Vector &result, Jsonb *v) {
@@ -200,11 +200,11 @@ inline string_t JsonbToBlobN(Vector &result, Jsonb *v, ValidityMask &mask, idx_t
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return JsonbToBlob(result, v);
 }
-inline Jsonb *BlobToJsonb(string_t blob) {
+inline CopyOwned<Jsonb> BlobToJsonb(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Jsonb *>(copy);
+    return CopyOwned<Jsonb>(reinterpret_cast<Jsonb *>(copy));
 }
 // JsonPath: its memory image (jsonpath_copy / jsonpath_mem_size), as the catalog's sqlTypes state it.
 inline string_t JsonpathToBlob(Vector &result, JsonPath *v) {
@@ -216,11 +216,11 @@ inline string_t JsonpathToBlobN(Vector &result, JsonPath *v, ValidityMask &mask,
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return JsonpathToBlob(result, v);
 }
-inline JsonPath *BlobToJsonpath(string_t blob) {
+inline CopyOwned<JsonPath> BlobToJsonpath(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<JsonPath *>(copy);
+    return CopyOwned<JsonPath>(reinterpret_cast<JsonPath *>(copy));
 }
 // Pcpoint: its memory image (pcpoint_copy / pcpoint_mem_size), as the catalog's sqlTypes state it.
 inline string_t PcpointToBlob(Vector &result, Pcpoint *v) {
@@ -232,11 +232,11 @@ inline string_t PcpointToBlobN(Vector &result, Pcpoint *v, ValidityMask &mask, i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return PcpointToBlob(result, v);
 }
-inline Pcpoint *BlobToPcpoint(string_t blob) {
+inline CopyOwned<Pcpoint> BlobToPcpoint(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Pcpoint *>(copy);
+    return CopyOwned<Pcpoint>(reinterpret_cast<Pcpoint *>(copy));
 }
 // Pcpatch: its memory image (pcpatch_copy / pcpatch_mem_size), as the catalog's sqlTypes state it.
 inline string_t PcpatchToBlob(Vector &result, Pcpatch *v) {
@@ -248,11 +248,11 @@ inline string_t PcpatchToBlobN(Vector &result, Pcpatch *v, ValidityMask &mask, i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return PcpatchToBlob(result, v);
 }
-inline Pcpatch *BlobToPcpatch(string_t blob) {
+inline CopyOwned<Pcpatch> BlobToPcpatch(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Pcpatch *>(copy);
+    return CopyOwned<Pcpatch>(reinterpret_cast<Pcpatch *>(copy));
 }
 // Npoint: its memory image (npoint_copy / 16 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(Npoint) == 16, "the catalog lays a Npoint in 16 bytes");
@@ -265,7 +265,7 @@ inline string_t NpointToBlobN(Vector &result, Npoint *v, ValidityMask &mask, idx
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return NpointToBlob(result, v);
 }
-inline Npoint *BlobToNpoint(string_t blob) {
+inline CopyOwned<Npoint> BlobToNpoint(string_t blob) {
     if (blob.GetSize() != sizeof(Npoint)) {
         throw InvalidInputException("A Npoint value is 16 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -273,7 +273,7 @@ inline Npoint *BlobToNpoint(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Npoint *>(copy);
+    return CopyOwned<Npoint>(reinterpret_cast<Npoint *>(copy));
 }
 // Pose: its memory image (pose_copy / pose_mem_size), as the catalog's sqlTypes state it.
 inline string_t PoseToBlob(Vector &result, Pose *v) {
@@ -285,11 +285,11 @@ inline string_t PoseToBlobN(Vector &result, Pose *v, ValidityMask &mask, idx_t i
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return PoseToBlob(result, v);
 }
-inline Pose *BlobToPose(string_t blob) {
+inline CopyOwned<Pose> BlobToPose(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Pose *>(copy);
+    return CopyOwned<Pose>(reinterpret_cast<Pose *>(copy));
 }
 // PoseChain: its memory image (posechain_copy / posechain_mem_size), as the catalog's sqlTypes state it.
 inline string_t PosechainToBlob(Vector &result, PoseChain *v) {
@@ -301,11 +301,11 @@ inline string_t PosechainToBlobN(Vector &result, PoseChain *v, ValidityMask &mas
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return PosechainToBlob(result, v);
 }
-inline PoseChain *BlobToPosechain(string_t blob) {
+inline CopyOwned<PoseChain> BlobToPosechain(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<PoseChain *>(copy);
+    return CopyOwned<PoseChain>(reinterpret_cast<PoseChain *>(copy));
 }
 // Nsegment: its memory image (nsegment_copy / 24 bytes), as the catalog's sqlTypes state it.
 static_assert(sizeof(Nsegment) == 24, "the catalog lays a Nsegment in 24 bytes");
@@ -318,7 +318,7 @@ inline string_t NsegmentToBlobN(Vector &result, Nsegment *v, ValidityMask &mask,
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return NsegmentToBlob(result, v);
 }
-inline Nsegment *BlobToNsegment(string_t blob) {
+inline CopyOwned<Nsegment> BlobToNsegment(string_t blob) {
     if (blob.GetSize() != sizeof(Nsegment)) {
         throw InvalidInputException("A Nsegment value is 24 bytes, and this one holds " +
             std::to_string(blob.GetSize()));
@@ -326,7 +326,7 @@ inline Nsegment *BlobToNsegment(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Nsegment *>(copy);
+    return CopyOwned<Nsegment>(reinterpret_cast<Nsegment *>(copy));
 }
 // Raquet: its memory image (raquet_copy / raquet_mem_size), as the catalog's sqlTypes state it.
 inline string_t RaquetToBlob(Vector &result, Raquet *v) {
@@ -338,11 +338,11 @@ inline string_t RaquetToBlobN(Vector &result, Raquet *v, ValidityMask &mask, idx
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return RaquetToBlob(result, v);
 }
-inline Raquet *BlobToRaquet(string_t blob) {
+inline CopyOwned<Raquet> BlobToRaquet(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Raquet *>(copy);
+    return CopyOwned<Raquet>(reinterpret_cast<Raquet *>(copy));
 }
 // Raster: its memory image (raster_copy / raster_mem_size), as the catalog's sqlTypes state it.
 inline string_t RasterToBlob(Vector &result, Raster *v) {
@@ -354,11 +354,11 @@ inline string_t RasterToBlobN(Vector &result, Raster *v, ValidityMask &mask, idx
     if (!v) { mask.SetInvalid(idx); return string_t(); }
     return RasterToBlob(result, v);
 }
-inline Raster *BlobToRaster(string_t blob) {
+inline CopyOwned<Raster> BlobToRaster(string_t blob) {
     size_t sz = blob.GetSize();
     uint8_t *copy = (uint8_t *)malloc(sz);
     memcpy(copy, blob.GetData(), sz);
-    return reinterpret_cast<Raster *>(copy);
+    return CopyOwned<Raster>(reinterpret_cast<Raster *>(copy));
 }
 
 } // namespace duckdb
