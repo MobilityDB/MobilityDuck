@@ -108,6 +108,10 @@ eNotEqual(tgeography, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
 eTouches(geography, tgeogpoint)	no DuckDB type: geography: etouches_geo_tpoint
 eTouches(tgeogpoint, geography)	no DuckDB type: geography: etouches_tpoint_geo
 geoPoseFrames	ret:GeoPoseFrame *: geopose_frames
+geoStats	aggregate not emitted: geo_stats_transfn
+geoStatsHistogram	arg:NDStats *: geo_stats_histogram
+geoStatsJoinsel	arg:NDStats *: geo_stats_joinsel
+geoStatsSel	arg:NDStats *: geo_stats_sel
 geoToS2Cell(geography, integer)	no DuckDB type: geography: geo_to_s2cell_cell
 geoToS2Set(geography, integer)	no DuckDB type: geography: geo_to_s2cell_set
 geoUnion(geography[])	no DuckDB type: geography[]: geog_array_union
@@ -125,6 +129,7 @@ geographyFromHexWKB	not emitted: geog_from_hexewkb
 geographyFromText	not emitted: geog_from_ewkt
 getValues(geogset)	ret:GSERIALIZED **: geoset_values
 intersects(geography, geography)	no DuckDB type: geography: geo_intersects
+intspanStatsBounds	arg:SpanStats *: span_stats_bounds
 isEmpty(geography)	no DuckDB type: geography: geo_is_empty
 length(geography)	no DuckDB type: geography: geo_length
 length(geography, boolean)	no DuckDB type: geography: geo_length
@@ -171,6 +176,7 @@ nearestApproachInstant(tpose, geography)	no DuckDB type: geography: nai_tpose_ge
 nearestApproachInstant(tposechain, geography)	no DuckDB type: geography: nai_tposechain_geo
 perimeter(geography)	no DuckDB type: geography: geo_perimeter
 perimeter(geography, boolean)	no DuckDB type: geography: geo_perimeter
+points(tpcpatch)	ret:Pcpoint **: tpcpatch_points
 round(geography)	no DuckDB type: geography: geo_round
 round(geography, integer)	no DuckDB type: geography: geo_round
 segmentize(geography, float)	no DuckDB type: geography: geo_segmentize
@@ -230,6 +236,10 @@ spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz)	no DuckDB ty
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean)	no DuckDB type: geography: tgeo_space_time_split
 spaceTimeSplit(tgeogpoint, float, interval, geography, timestamptz, boolean, boolean, text)	no DuckDB type: geography: tgeo_space_time_split
+spanStats	aggregate not emitted: span_stats_transfn
+spanStatsJoinsel	arg:SpanStats *: span_stats_joinsel
+spanStatsLengths	ret:double *: span_stats_lengths
+spanStatsSel	arg:SpanStats *: span_stats_sel
 splitEachNStboxes(geography, integer)	no DuckDB type: geography: geo_split_each_n_stboxes
 splitNStboxes(geography, integer)	no DuckDB type: geography: geo_split_n_stboxes
 stbox(box2d)	no DuckDB type: box2d: gbox_to_stbox
@@ -278,6 +288,11 @@ tNotEqual(tgeography, geography)	no DuckDB type: geography: tne_tgeo_geo
 tTouches(geography, tgeogpoint)	no DuckDB type: geography: ttouches_geo_tgeo
 tTouches(tgeogpoint, geography)	no DuckDB type: geography: ttouches_tgeo_geo
 tbox(numeric)	no DuckDB type: numeric: float_to_tbox
+temporalStats	aggregate not emitted: temporal_stats_transfn
+temporalStatsJoinsel	arg:TemporalStats *: temporal_stats_joinsel
+temporalStatsSel	arg:TemporalStats *: temporal_stats_sel
+temporalStatsTime	ret:SpanStats *: temporal_stats_time
+temporalStatsValue	ret:SpanStats *: temporal_stats_value
 tgeogpoint(geography(Point), timestamptz)	no DuckDB type: geography(Point): tpointinst_make
 tgeogpoint(geography)	no DuckDB type: geography: geomeas_to_tpoint
 tgeogpoint(geography, tstzset)	no DuckDB type: geography: tpointseq_from_base_tstzset
@@ -296,3 +311,7 @@ transform(geography, integer)	no DuckDB type: geography: geo_transform
 transformPipeline(geography, text)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer)	no DuckDB type: geography: geo_transform_pipeline
 transformPipeline(geography, text, integer, boolean)	no DuckDB type: geography: geo_transform_pipeline
+tspatialStats	aggregate not emitted: tspatial_stats_transfn
+tspatialStatsHistogram	arg:NDStats *: tspatial_stats_histogram
+tspatialStatsJoinsel	arg:NDStats *: tspatial_stats_joinsel
+tspatialStatsSel	arg:NDStats *: tspatial_stats_sel

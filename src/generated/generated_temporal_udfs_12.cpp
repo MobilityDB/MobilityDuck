@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -1496,6 +1508,44 @@ static void Gen_tgeometry_to_tcbuffer_s0(DataChunk &args, ExpressionState &, Vec
 
 
 // ===== @ingroup meos_cbuffer_set_dist =====
+static void Gen_distance_set_cbuffer(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToSet(in0[i]);
+        auto p1 = BlobToCbuffer(in1[i]);
+        double r = distance_set_cbuffer(p0, p1);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_set_cbuffer_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToCbuffer(in0[i]);
+        auto p1 = BlobToSet(in1[i]);
+        double r = distance_set_cbuffer(p1, p0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_cbufferset_cbufferset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -3459,6 +3509,36 @@ static void Gen_tpcpatch_minus_value(DataChunk &args, ExpressionState &, Vector 
         });
 }
 
+static void Gen_tpcpatch_at_geometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tpcpatch_at_geometry(t, gs);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
+static void Gen_tpcpatch_minus_geometry(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const int32_t crs_g = GeometryCrsSrid(args.data[1].GetType());
+    BinaryExecutor::ExecuteWithNulls<string_t, string_t, string_t>(args.data[0], args.data[1], result, args.size(),
+        [&](string_t in_t, string_t in_g, ValidityMask &mask, idx_t idx) -> string_t {
+            auto t = BlobToTemporal(in_t);
+            auto gs = GeometryToGSerialized(in_g, crs_g ? crs_g : tspatial_srid(t));
+            if (MEOS_FLAGS_GET_GEODETIC(t->flags)) {
+                gs.reset(geom_to_geog(gs));
+            }
+            Temporal *r = (Temporal *) tpcpatch_minus_geometry(t, gs);
+            return TemporalToBlobN(result, r, mask, idx);
+        });
+}
+
 static void Gen_tpcpoint_at_tpcbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -3965,6 +4045,44 @@ static void Gen_poseset_values(DataChunk &args, ExpressionState &, Vector &resul
 
 
 // ===== @ingroup meos_pose_set_dist =====
+static void Gen_distance_set_pose(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToSet(in0[i]);
+        auto p1 = BlobToPose(in1[i]);
+        double r = distance_set_pose(p0, p1);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_set_pose_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToPose(in0[i]);
+        auto p1 = BlobToSet(in1[i]);
+        double r = distance_set_pose(p1, p0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_poseset_poseset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -5653,6 +5771,258 @@ static void Gen_raster_value_count_v17(DataChunk &args, ExpressionState &, Vecto
         ListVector::SetListSize(result, off + cnt);
         out[i] = list_entry_t{off, idx_t(cnt)};
         if (r) meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto in4 = FlatVector::GetData<double>(args.data[4]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value(p0, in1[i], in2[i], in3[i], in4[i]);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value(p0, in1[i], in2[i], in3[i], 0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value_exclude_nodata(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value_exclude_nodata(p0, in1[i], in2[i], in3[i]);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value_exclude_nodata_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value_exclude_nodata(p0, in1[i], in2[i], 0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value_band_exclude_nodata(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value_band_exclude_nodata(p0, in1[i], in2[i]);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_count_value_band_exclude_nodata_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<uint32_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        uint32_t r = raster_value_count_value_band_exclude_nodata(p0, in1[i], 0);
+        out[i] = r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto in4 = FlatVector::GetData<double>(args.data[4]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value(p0, in1[i], in2[i], in3[i], in4[i]);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value(p0, in1[i], in2[i], in3[i], 0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value_exclude_nodata(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto in3 = FlatVector::GetData<double>(args.data[3]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value_exclude_nodata(p0, in1[i], in2[i], in3[i]);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value_exclude_nodata_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<int32_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value_exclude_nodata(p0, in1[i], in2[i], 0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value_band_exclude_nodata(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto in2 = FlatVector::GetData<double>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value_band_exclude_nodata(p0, in1[i], in2[i]);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_raster_value_percent_value_band_exclude_nodata_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<double>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToRaster(in0[i]);
+        double r = raster_value_percent_value_band_exclude_nodata(p0, in1[i], 0);
+        out[i] = (double) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
@@ -7462,6 +7832,10 @@ void RegisterGenerated_meos_cbuffer_conversion(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_cbuffer_set_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::cbufferset(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_set_cbuffer));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::cbufferset(), CbufferTypes::cbuffer()}, LogicalType::DOUBLE, Gen_distance_set_cbuffer));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {CbufferTypes::cbuffer(), SetTypes::cbufferset()}, LogicalType::DOUBLE, Gen_distance_set_cbuffer_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {CbufferTypes::cbuffer(), SetTypes::cbufferset()}, LogicalType::DOUBLE, Gen_distance_set_cbuffer_v1));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::cbufferset(), SetTypes::cbufferset()}, LogicalType::DOUBLE, Gen_distance_cbufferset_cbufferset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::cbufferset(), SetTypes::cbufferset()}, LogicalType::DOUBLE, Gen_distance_cbufferset_cbufferset));
 }
@@ -7714,6 +8088,8 @@ void RegisterGenerated_meos_pointcloud_restrict(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("minusValue", {TPcpointTypes::tpcpoint(), TPcpointTypes::pcpoint()}, TPcpointTypes::tpcpoint(), Gen_tpcpoint_minus_value));
     RegisterMeosFunction(loader, ScalarFunction("atValue", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::pcpatch()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatch_at_value));
     RegisterMeosFunction(loader, ScalarFunction("minusValue", {TPcpatchTypes::tpcpatch(), TPcpatchTypes::pcpatch()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatch_minus_value));
+    RegisterMeosFunction(loader, ScalarFunction("atGeometry", {TPcpatchTypes::tpcpatch(), MobilityDuckGeometryType()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatch_at_geometry));
+    RegisterMeosFunction(loader, ScalarFunction("minusGeometry", {TPcpatchTypes::tpcpatch(), MobilityDuckGeometryType()}, TPcpatchTypes::tpcpatch(), Gen_tpcpatch_minus_geometry));
     RegisterMeosFunction(loader, ScalarFunction("atTpcbox", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox(), LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_tpcpoint_at_tpcbox));
     RegisterMeosFunction(loader, ScalarFunction("atTpcbox", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox()}, TPcpointTypes::tpcpoint(), Gen_tpcpoint_at_tpcbox_v1));
     RegisterMeosFunction(loader, ScalarFunction("minusTpcbox", {TPcpointTypes::tpcpoint(), TpcboxType::tpcbox(), LogicalType::BOOLEAN}, TPcpointTypes::tpcpoint(), Gen_tpcpoint_minus_tpcbox));
@@ -7747,6 +8123,10 @@ void RegisterGenerated_meos_pose_set_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pose_set_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::poseset(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_set_pose));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::poseset(), PoseTypes::pose()}, LogicalType::DOUBLE, Gen_distance_set_pose));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {PoseTypes::pose(), SetTypes::poseset()}, LogicalType::DOUBLE, Gen_distance_set_pose_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {PoseTypes::pose(), SetTypes::poseset()}, LogicalType::DOUBLE, Gen_distance_set_pose_v1));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::poseset(), SetTypes::poseset()}, LogicalType::DOUBLE, Gen_distance_poseset_poseset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::poseset(), SetTypes::poseset()}, LogicalType::DOUBLE, Gen_distance_poseset_poseset));
 }
@@ -7832,6 +8212,18 @@ void RegisterGenerated_meos_raster_base_accessor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::LIST(LogicalType::DOUBLE)}, LogicalType::LIST(LogicalType::STRUCT({{"value", LogicalType(LogicalType::DOUBLE)}, {"percent", LogicalType(LogicalType::DOUBLE)}})), Gen_raster_value_count_v15));
     RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::LIST(LogicalType::DOUBLE), LogicalType::DOUBLE}, LogicalType::LIST(LogicalType::STRUCT({{"value", LogicalType(LogicalType::DOUBLE)}, {"percent", LogicalType(LogicalType::DOUBLE)}})), Gen_raster_value_count_v16));
     RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::LIST(LogicalType::DOUBLE)}, LogicalType::LIST(LogicalType::STRUCT({{"value", LogicalType(LogicalType::DOUBLE)}, {"percent", LogicalType(LogicalType::DOUBLE)}})), Gen_raster_value_count_v17));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN, LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN, LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value_v1));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value_exclude_nodata));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value_exclude_nodata_v1));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value_band_exclude_nodata));
+    RegisterMeosFunction(loader, ScalarFunction("valueCount", {RasterTypes::raster(), LogicalType::DOUBLE}, LogicalType::UINTEGER, Gen_raster_value_count_value_band_exclude_nodata_v1));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN, LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::BOOLEAN, LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value_v1));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value_exclude_nodata));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::INTEGER, LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value_exclude_nodata_v1));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::DOUBLE, LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value_band_exclude_nodata));
+    RegisterMeosFunction(loader, ScalarFunction("valuePercent", {RasterTypes::raster(), LogicalType::DOUBLE}, LogicalType::DOUBLE, Gen_raster_value_percent_value_band_exclude_nodata_v1));
     RegisterMeosFunction(loader, ScalarFunction("rasterTileValueQuadbin", {TgeompointType::tgeompoint(), LogicalType::BLOB, LogicalType::INTEGER, LogicalType::INTEGER, QuadbinTypes::quadbin(), LogicalType::VARCHAR, LogicalType::DOUBLE, LogicalType::BOOLEAN}, TemporalTypes::tfloat(), Gen_raster_tile_value_quadbin));
     RegisterMeosFunction(loader, ScalarFunction("bandPixelType", {RasterTypes::raster(), LogicalType::INTEGER}, LogicalType::VARCHAR, Gen_raster_band_pixel_type));
     RegisterMeosFunction(loader, ScalarFunction("bandPixelType", {RasterTypes::raster()}, LogicalType::VARCHAR, Gen_raster_band_pixel_type_d));

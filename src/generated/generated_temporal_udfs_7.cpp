@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -2563,6 +2575,44 @@ static void Gen_tnpoint_from_mfjson(DataChunk &args, ExpressionState &, Vector &
 
 
 // ===== @ingroup meos_npoint_set_dist =====
+static void Gen_distance_set_npoint(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToSet(in0[i]);
+        auto p1 = BlobToNpoint(in1[i]);
+        double r = distance_set_npoint(p0, p1);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_distance_set_npoint_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToNpoint(in0[i]);
+        auto p1 = BlobToSet(in1[i]);
+        double r = distance_set_npoint(p1, p0);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_distance_npointset_npointset(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -2784,6 +2834,26 @@ static void Gen_pcpatch_point_n(DataChunk &args, ExpressionState &, Vector &resu
 
 
 // ===== @ingroup meos_pointcloud_base_srid =====
+static void Gen_pcpoint_srid(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<string_t, int32_t>(args.data[0], result, args.size(),
+        [&](string_t in) {
+            auto v = BlobToPcpoint(in);
+            int32_t r = pcpoint_srid(v);
+            return r;
+        });
+}
+
+static void Gen_pcpatch_srid(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    UnaryExecutor::Execute<string_t, int32_t>(args.data[0], result, args.size(),
+        [&](string_t in) {
+            auto v = BlobToPcpatch(in);
+            int32_t r = pcpatch_srid(v);
+            return r;
+        });
+}
+
 static void Gen_pcpoint_transform(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -2912,6 +2982,29 @@ static void Gen_eintersects_tpcpoint_geo(DataChunk &args, ExpressionState &, Vec
             p1.reset(geom_to_geog(p1));
         }
         bool r = eintersects_tpcpoint_geo(p0, p1);
+        out[i] = (bool) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_eintersects_tpcpatch_geo(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    const int32_t crs1 = GeometryCrsSrid(args.data[1].GetType());
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = GeometryToGSerialized(in1[i], crs1 ? crs1 : tspatial_srid(p0));
+        if (MEOS_FLAGS_GET_GEODETIC(p0->flags)) {
+            p1.reset(geom_to_geog(p1));
+        }
+        bool r = eintersects_tpcpatch_geo(p0, p1);
         out[i] = (bool) r;
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
@@ -3850,6 +3943,10 @@ void RegisterGenerated_meos_npoint_inout(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_npoint_set_dist(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::npointset(), NpointTypes::npoint()}, LogicalType::DOUBLE, Gen_distance_set_npoint));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::npointset(), NpointTypes::npoint()}, LogicalType::DOUBLE, Gen_distance_set_npoint));
+    RegisterMeosFunction(loader, ScalarFunction("setDistance", {NpointTypes::npoint(), SetTypes::npointset()}, LogicalType::DOUBLE, Gen_distance_set_npoint_v1));
+    RegisterMeosFunction(loader, ScalarFunction("<->", {NpointTypes::npoint(), SetTypes::npointset()}, LogicalType::DOUBLE, Gen_distance_set_npoint_v1));
     RegisterMeosFunction(loader, ScalarFunction("setDistance", {SetTypes::npointset(), SetTypes::npointset()}, LogicalType::DOUBLE, Gen_distance_npointset_npointset));
     RegisterMeosFunction(loader, ScalarFunction("<->", {SetTypes::npointset(), SetTypes::npointset()}, LogicalType::DOUBLE, Gen_distance_npointset_npointset));
 }
@@ -3870,6 +3967,8 @@ void RegisterGenerated_meos_pointcloud_base_accessor(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pointcloud_base_srid(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("SRID", {TPcpointTypes::pcpoint()}, LogicalType::INTEGER, Gen_pcpoint_srid));
+    RegisterMeosFunction(loader, ScalarFunction("SRID", {TPcpatchTypes::pcpatch()}, LogicalType::INTEGER, Gen_pcpatch_srid));
     RegisterMeosFunction(loader, ScalarFunction("transform", {TPcpointTypes::pcpoint(), LogicalType::INTEGER}, TPcpointTypes::pcpoint(), Gen_pcpoint_transform));
     RegisterMeosFunction(loader, ScalarFunction("transform", {TPcpatchTypes::pcpatch(), LogicalType::INTEGER}, TPcpatchTypes::pcpatch(), Gen_pcpatch_transform));
 }
@@ -3883,6 +3982,7 @@ void RegisterGenerated_meos_pointcloud_box_conversion(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_pointcloud_ever(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("eIntersects", {TPcpointTypes::tpcpoint(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_eintersects_tpcpoint_geo));
+    RegisterMeosFunction(loader, ScalarFunction("eIntersects", {TPcpatchTypes::tpcpatch(), MobilityDuckGeometryType()}, LogicalType::BOOLEAN, Gen_eintersects_tpcpatch_geo));
 }
 
 void RegisterGenerated_meos_pose_base_inout(ExtensionLoader &loader) {

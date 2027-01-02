@@ -275,7 +275,7 @@ SELECT 'all' AS form, round(v.value, 6) AS value, v.count FROM counts, unnest(va
 UNION ALL SELECT 'nodata kept', round(v.value, 6), v.count
   FROM counts, unnest(valueCount(r, 1, false)) t(v)
 UNION ALL SELECT 'tenths', round(v.value, 6), v.count
-  FROM counts, unnest(valueCount(r, 1, true, NULL, 0.1)) t(v)
+  FROM counts, unnest(valueCount(r, 1, true, NULL::DOUBLE[], 0.1)) t(v)
 UNION ALL SELECT 'searched', round(v.value, 6), v.count
   FROM counts, unnest(valueCount(r, [2.0, 7.0])) t(v)
 ORDER BY 1, 2;

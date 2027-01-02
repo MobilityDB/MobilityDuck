@@ -1196,6 +1196,18 @@ inline Pixel * raster_pixel_as_points_band_exclude_nodata(const Raster * p0, int
 inline BandStats * raster_summary_stats_band_exclude_nodata(const Raster * p0) {
     return ::raster_summary_stats(p0, 1, true);
 }
+inline uint32 raster_value_count_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_count_value(p0, p1, true, p2, p3);
+}
+inline uint32 raster_value_count_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_count_value(p0, 1, true, p1, p2);
+}
+inline double raster_value_percent_value_exclude_nodata(const Raster * p0, int p1, double p2, double p3) {
+    return ::raster_value_percent_value(p0, p1, true, p2, p3);
+}
+inline double raster_value_percent_value_band_exclude_nodata(const Raster * p0, double p1, double p2) {
+    return ::raster_value_percent_value(p0, 1, true, p1, p2);
+}
 inline Raster * raster_map_algebra_distancex_distancey(const Raster * p0, int p1, const char * p2, const char * p3, const char * p4, const Raster * p5) {
     return ::raster_map_algebra(p0, p1, p2, p3, p4, p5, 0, 0);
 }
@@ -1346,6 +1358,90 @@ static void Gen_tcellindex_at_stbox_v1(DataChunk &args, ExpressionState &, Vecto
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_tcellindex_at_stbox_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_at_stbox(p0, p1, in2[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_at_stbox_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_at_stbox(p0, p1, true);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_at_stbox_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_at_stbox(p0, p1, in2[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_at_stbox_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_at_stbox(p0, p1, true);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_tcellindex_minus_stbox(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -1388,7 +1484,131 @@ static void Gen_tcellindex_minus_stbox_v1(DataChunk &args, ExpressionState &, Ve
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_tcellindex_minus_stbox_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_minus_stbox(p0, p1, in2[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_minus_stbox_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_minus_stbox(p0, p1, true);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_minus_stbox_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<bool>(args.data[2]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_minus_stbox(p0, p1, in2[i]);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_tcellindex_minus_stbox_v5(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        Temporal *r = (Temporal *) tcellindex_minus_stbox(p0, p1, true);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_ever_overlaps_tcellindex_stbox(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        int r = ever_overlaps_tcellindex_stbox(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_tcellindex_stbox_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        int r = ever_overlaps_tcellindex_stbox(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_tcellindex_stbox_v2(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -1428,6 +1648,46 @@ static void Gen_always_overlaps_tcellindex_stbox(DataChunk &args, ExpressionStat
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_always_overlaps_tcellindex_stbox_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        int r = always_overlaps_tcellindex_stbox(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_tcellindex_stbox_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p1 = BlobToStbox(in1[i]);
+        int r = always_overlaps_tcellindex_stbox(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_ever_overlaps_stbox_tcellindex(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
@@ -1448,7 +1708,87 @@ static void Gen_ever_overlaps_stbox_tcellindex(DataChunk &args, ExpressionState 
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_ever_overlaps_stbox_tcellindex_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToStbox(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
+        int r = ever_overlaps_stbox_tcellindex(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_ever_overlaps_stbox_tcellindex_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToStbox(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
+        int r = ever_overlaps_stbox_tcellindex(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 static void Gen_always_overlaps_stbox_tcellindex(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToStbox(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
+        int r = always_overlaps_stbox_tcellindex(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_stbox_tcellindex_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto out = FlatVector::GetData<bool>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToStbox(in0[i]);
+        auto p1 = BlobToTemporal(in1[i]);
+        int r = always_overlaps_stbox_tcellindex(p0, p1);
+        if (r < 0) { outv.SetInvalid(i); continue; }
+        out[i] = (r != 0);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_always_overlaps_stbox_tcellindex_v2(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 2; c++) args.data[c].Flatten(rows);
@@ -10407,16 +10747,40 @@ void RegisterGenerated_meos_cellindex(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("<->", {QuadbinTypes::tquadbin(), QuadbinTypes::tquadbin()}, TemporalTypes::tbigint(), Gen_tquadbin_grid_distance));
     RegisterMeosFunction(loader, ScalarFunction("atStbox", {QuadbinTypes::tquadbin(), StboxType::stbox(), LogicalType::BOOLEAN}, QuadbinTypes::tquadbin(), Gen_tcellindex_at_stbox));
     RegisterMeosFunction(loader, ScalarFunction("atStbox", {QuadbinTypes::tquadbin(), StboxType::stbox()}, QuadbinTypes::tquadbin(), Gen_tcellindex_at_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("atStbox", {H3indexTypes::th3index(), StboxType::stbox(), LogicalType::BOOLEAN}, H3indexTypes::th3index(), Gen_tcellindex_at_stbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("atStbox", {H3indexTypes::th3index(), StboxType::stbox()}, H3indexTypes::th3index(), Gen_tcellindex_at_stbox_v3));
+    RegisterMeosFunction(loader, ScalarFunction("atStbox", {S2cellTypes::ts2cell(), StboxType::stbox(), LogicalType::BOOLEAN}, S2cellTypes::ts2cell(), Gen_tcellindex_at_stbox_v4));
+    RegisterMeosFunction(loader, ScalarFunction("atStbox", {S2cellTypes::ts2cell(), StboxType::stbox()}, S2cellTypes::ts2cell(), Gen_tcellindex_at_stbox_v5));
     RegisterMeosFunction(loader, ScalarFunction("minusStbox", {QuadbinTypes::tquadbin(), StboxType::stbox(), LogicalType::BOOLEAN}, QuadbinTypes::tquadbin(), Gen_tcellindex_minus_stbox));
     RegisterMeosFunction(loader, ScalarFunction("minusStbox", {QuadbinTypes::tquadbin(), StboxType::stbox()}, QuadbinTypes::tquadbin(), Gen_tcellindex_minus_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("minusStbox", {H3indexTypes::th3index(), StboxType::stbox(), LogicalType::BOOLEAN}, H3indexTypes::th3index(), Gen_tcellindex_minus_stbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("minusStbox", {H3indexTypes::th3index(), StboxType::stbox()}, H3indexTypes::th3index(), Gen_tcellindex_minus_stbox_v3));
+    RegisterMeosFunction(loader, ScalarFunction("minusStbox", {S2cellTypes::ts2cell(), StboxType::stbox(), LogicalType::BOOLEAN}, S2cellTypes::ts2cell(), Gen_tcellindex_minus_stbox_v4));
+    RegisterMeosFunction(loader, ScalarFunction("minusStbox", {S2cellTypes::ts2cell(), StboxType::stbox()}, S2cellTypes::ts2cell(), Gen_tcellindex_minus_stbox_v5));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {QuadbinTypes::tquadbin(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {QuadbinTypes::tquadbin(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {H3indexTypes::th3index(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {H3indexTypes::th3index(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {S2cellTypes::ts2cell(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {S2cellTypes::ts2cell(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_ever_overlaps_tcellindex_stbox_v2));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {QuadbinTypes::tquadbin(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {QuadbinTypes::tquadbin(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {H3indexTypes::th3index(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {H3indexTypes::th3index(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox_v1));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {S2cellTypes::ts2cell(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox_v2));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {S2cellTypes::ts2cell(), StboxType::stbox()}, LogicalType::BOOLEAN, Gen_always_overlaps_tcellindex_stbox_v2));
     RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {StboxType::stbox(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex));
     RegisterMeosFunction(loader, ScalarFunction("?&&", {StboxType::stbox(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {StboxType::stbox(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex_v1));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {StboxType::stbox(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex_v1));
+    RegisterMeosFunction(loader, ScalarFunction("eOverlaps", {StboxType::stbox(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex_v2));
+    RegisterMeosFunction(loader, ScalarFunction("?&&", {StboxType::stbox(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_ever_overlaps_stbox_tcellindex_v2));
     RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {StboxType::stbox(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex));
     RegisterMeosFunction(loader, ScalarFunction("%&&", {StboxType::stbox(), QuadbinTypes::tquadbin()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {StboxType::stbox(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex_v1));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {StboxType::stbox(), H3indexTypes::th3index()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex_v1));
+    RegisterMeosFunction(loader, ScalarFunction("aOverlaps", {StboxType::stbox(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex_v2));
+    RegisterMeosFunction(loader, ScalarFunction("%&&", {StboxType::stbox(), S2cellTypes::ts2cell()}, LogicalType::BOOLEAN, Gen_always_overlaps_stbox_tcellindex_v2));
 }
 
 void RegisterGenerated_meos_geo_accessor(ExtensionLoader &loader) {
