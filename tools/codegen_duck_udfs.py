@@ -8169,6 +8169,15 @@ def sig_call_struct_rows(byname, layout, t, k):
                 % ", ".join(members), cpp="list_entry_t", fields=fields, pre=pre,
                 cexpr={vp["name"]: "v%d.data()" % k, cnt: "(int) le%d.length" % k})
 
+def byte_form(c, sql, *keys):
+    """The functions the catalog states for the C type `c` of a parameter or a result whose SQL type
+    `sql` is the bytes of a structure with no SQL type (`bytes`: the statistics a bytea holds), by
+    the names `keys` (decoder, encoder, free), as #_arg and #_ret of JMEOS read them
+    (tools/codegen_jvm.py); None if it states none."""
+    form = c.get("bytes") or {}
+    fns = [form.get(key) for key in keys]
+    return fns if sql == "bytea" and all(fns) else None
+
 def sig_call_arg(f, p, t, k, arrays, lenp):
     """The marshalling of SQL argument `k`, declared as SQL type `t`, into C parameter `p` (and, for
     a pointer and length pair, into the length parameter `lenp`): a dict with the DuckDB type `dt`,
@@ -8304,6 +8313,13 @@ def sig_call_arg(f, p, t, k, arrays, lenp):
         return dict(kind="ptr", dt=acc, cpp="string_t",
                     pre=["auto p%d = %s;" % (k, PTR_IN[b][1] % v)],
                     cexpr={p["name"]: "p%d" % k})
+    form = byte_form(p, t, "decoder", "free") if n.count("*") == 1 else None
+    if form:
+        # the structure the bytes hold, freed by its own function, which frees what it points at
+        return dict(kind="ptr", dt="LogicalType::BLOB", cpp="string_t",
+                    pre=["auto p%d = std::shared_ptr<%s>(%s((const uint8_t *) %s.GetData(), %s.GetSize()), %s);"
+                         % (k, b, form[0], v, v, form[1])],
+                    cexpr={p["name"]: "p%d.get()" % k})
     if b == "GSERIALIZED" and n.count("*") == 1 and t == "geometry":
         # a DuckDB geometry, read with the SRID of the value the call reads it against, which
         # #shape_sig_call puts in place of SRID (#SIG_SRID_OF)
@@ -8560,6 +8576,20 @@ def set_elem(t, celem):
         return (acc, PTR_RET[b][1].split("(", 1)[0])
     return None
 
+def value_elem(t, celem):
+    """(DuckDB type, C++ type of its vector, expression over the element `%s` and the vector `%s`) of
+    an element of C type `celem` an array holds by value, in a column of SQL type `t`: a number, a
+    timestamp, or a box or a span as its bytes; None for another element."""
+    elem = norm(celem)
+    if elem in ELEMENT_C and ROW_COLUMN.get(t, (None, None))[1] == ELEMENT_C[elem]:
+        return ROW_COLUMN[t] + ("%s",)
+    if elem == "TimestampTz" and t == "timestamptz":
+        return ("LogicalType::TIMESTAMP_TZ", "timestamp_tz_t", "TakeTimestamp(%s)")
+    if (elem in BOX_BYVAL or elem == "Span") and SQL_CONTAINER_ACC.get(t):
+        return (SQL_CONTAINER_ACC[t], "string_t", "StringVector::AddStringOrBlob(VEC, (const char *) "
+                "&%%s, sizeof(%s))" % elem)
+    return None
+
 def sig_call_set(f, s, outs):
     """(DuckDB type, C++ type of the result vector, the call and result lines, out-parameter
     expressions) for a set-returning signature whose rows are the elements of the C array the
@@ -8568,14 +8598,15 @@ def sig_call_set(f, s, outs):
     jsonbObjectKeys), or a LIST(STRUCT(columns)) of its rows (jsonbEach), a query UNNESTs into
     the rows as it UNNESTs those of #sig_call_rows. A NULL element is a NULL value, as MobilityDB's
     jsonb_srf_next returns it (the value of jsonbEachText for a JSON null); each element is freed
-    by its writer (#set_elem), the arrays by free, and a NULL array answers no row. None when an
-    element is of a type no writer takes."""
+    by its writer (#set_elem), the arrays by free, and a NULL array answers no row. An array may
+    hold its elements by value (#value_elem), as the boxes and the values of geoStatsHistogram.
+    None when an element is of a type no writer takes."""
     shp = f.get("shape") or {}
     ar = shp.get("arrayReturn") or {}
     lf = (ar.get("lengthFrom") or {}).get("name")
     oa = [a["param"] for a in shp.get("outputArrays") or []]
     rn = norm(f["returnType"]["canonical"])
-    if not lf or sorted(p["name"] for p in outs) != sorted([lf] + oa) or not rn.endswith("**"):
+    if not lf or sorted(p["name"] for p in outs) != sorted([lf] + oa) or not rn.endswith("*"):
         return None
     byname = {p["name"]: p for p in outs}
     single = not s.get("columns")
@@ -8589,19 +8620,27 @@ def sig_call_set(f, s, outs):
             celem, var = (ar.get("element") or {}).get("canonical") or "", "r"
         elif src in oa:
             on = norm(byname[src]["canonical"])
-            if not on.endswith("***"):
+            if not on.endswith("**"):
                 return None
             celem, var = on[:-2].strip(), "o%d" % c
+            celem = norm(celem)
             rcall.append("%s *%s = NULL;" % (celem, var))
             outx[src] = "&%s" % var
             frees.append(f"{RELEASE}(%s);" % var)
         else:
             return None
+        vec = "ent" if single else "*ents[%d]" % c
+        val = value_elem(col.get("type"), celem)
+        if val:
+            el = val[:1]
+            members.append('{"%s", LogicalType(%s)}' % (col.get("name"), val[0]))
+            writes.append("    FlatVector::GetData<%s>(%s)[off + j] = %s;"
+                          % (val[1], vec, val[2].replace("VEC", vec) % ("%s[j]" % var)))
+            continue
         el = set_elem(col.get("type"), celem)
         if el is None:
             return None
         dt, writer = el
-        vec = "ent" if single else "*ents[%d]" % c
         members.append('{"%s", LogicalType(%s)}' % (col.get("name"), dt))
         writes += ["    if (%s[j]) FlatVector::GetData<string_t>(%s)[off + j] = %s(%s, %s[j]);"
                    % (var, vec, writer, vec, var),
@@ -8763,6 +8802,9 @@ def sig_call_counted(f, s, outs, cexpr):
                   ["    FlatVector::GetData<int32_t>(ent)[off + j] = int32_t(r[j]);"])
     elif marker is not None:
         return None
+    elif elem in ELEMENT_C and sqle and value_elem(sqle, elem):
+        dt, cpp, _ = value_elem(sqle, elem)
+        writes = ["    FlatVector::GetData<%s>(ent)[off + j] = r[j];" % cpp]
     elif elem == "bool" and s.get("ret") == "boolean[]":
         dt = "LogicalType::BOOLEAN"
         writes = ["    FlatVector::GetData<bool>(ent)[off + j] = r[j];"]
@@ -8862,6 +8904,10 @@ def sig_call_ret(f, s, outs, cexpr=None):
                 ["auto &cols = StructVector::GetEntries(result);",
                  "if (!r%s) {" % nothing] + ["    " + x for x in empty] +
                 [f"    {RELEASE}(r);", "    continue;", "}"] + writes + [f"{RELEASE}(r);"], {})
+    form = byte_form(f["returnType"], sqlr, "encoder", "free") if rn.count("*") == 1 else None
+    if form:
+        return ("LogicalType::BLOB", "string_t", ["%s *r = CALL;" % rb],
+                ["if (!r) { %s }" % null, *byte_form_lines(rb, form, "r", "i")], {})
     if rn.endswith("*") and "const" not in rc:
         if rb in TEMPORAL_PTR_RET:
             acc = SIG_TEMPORAL_ACC.get(sqlr)
@@ -8906,6 +8952,13 @@ def sig_call_ret(f, s, outs, cexpr=None):
         return (dt, rett, ["%s r = CALL;" % cct],
                 (["if (%s) { %s }" % (guard, null)] if guard else []) + ["out[i] = %s;" % rexpr], {})
     return None
+
+def byte_form_lines(c, form, r, i, out="out"):
+    """The lines writing the structure `r` of C type `c` to row `i` of the string vector data `out`
+    as the bytes its encoder answers, the structure freed by its own function."""
+    return ["std::shared_ptr<%s> held(%s, %s);" % (c, r, form[1]), "size_t size = 0;",
+            "MeosOwned<uint8_t> bytes(%s(held.get(), &size));" % form[0],
+            "%s[%s] = StringVector::AddStringOrBlob(result, (const char *) bytes.get(), size);" % (out, i)]
 
 # The public functions declaring each SQL signature, (name, argument types) -> count, filled on
 # first use from FN_BY_NAME.
@@ -11684,8 +11737,10 @@ AGG_WRITE = {**{b: e for b, (_, e) in PTR_RET.items()}, "TPCBox": "TpcboxToBlob(
 
 
 def _agg_literal(p, lit):
-    """The C++ literal of a bound or defaulted parameter, or None."""
+    """The C++ literal of a bound or defaulted parameter, a MEOS macro read through
+    MACRO_VALUES, or None."""
     b = base(p["canonical"])
+    lit = str(MACRO_VALUES.get(lit, lit))
     if lit.strip().upper() == "NULL":
         return "nullptr" if "*" in norm(p["canonical"]) else None
     if b in ENUM_MEMBERS:
@@ -11732,9 +11787,11 @@ def _agg_ops(n, a, fns_by_name):
     args, ret, stype = a.get("args") or [], a["ret"], a["stype"]
     if not args:
         return None, "no argument"
-    sr = None if ret in AGG_SQL_TYPE else struct_row(ret)
+    ff = fns_by_name.get(roles["final"]) if roles["final"] else None
+    form = byte_form(ff["returnType"], ret, "encoder", "free") if ff else None
+    sr = None if ret in AGG_SQL_TYPE or form else struct_row(ret)
     for t in args + [ret]:
-        if t not in AGG_SQL_TYPE and not (t == ret and sr):
+        if t not in AGG_SQL_TYPE and not (t == ret and (sr or form)):
             return None, "type %s" % t
     if any(r and r not in fns_by_name for r in roles.values()):
         return None, "role not in the catalog"
@@ -11798,14 +11855,13 @@ def _agg_ops(n, a, fns_by_name):
             decodes.append("        { auto &v = %s; %s }" % (get, dec))
         else:
             decodes.append("        if (n%d) { %s } else { auto &v = %s; %s }" % (k, null, get, dec))
-    ff = fns_by_name.get(roles["final"]) if roles["final"] else None
     # A final the catalog states frees or replaces its state consumes it; any other keeps it,
     # and the state is released after the final, as PyMEOS-CFFI and JMEOS read the same field
     keeps = bool(ff and ff.get("params") and ff["params"][0].get("ownership") not in ("freed", "replaced"))
     res_c = base((ff or tf)["returnType"]["canonical"])
     # A final answering a truth value (raster_same_alignment_finalfn) hands no value of MEOS back
     flag = bool(ff) and norm(ff["returnType"]["canonical"]) == "bool" and ret == "boolean"
-    if not flag and ((sr[0] != res_c) if sr else (res_c not in AGG_WRITE)):
+    if not flag and not form and ((sr[0] != res_c) if sr else (res_c not in AGG_WRITE)):
         return None, "result %s" % res_c
     cast = lambda fn, i: "static_cast<%s>" % norm(fn["params"][i]["canonical"])  # noqa: E731
     name = "AggOps_%d" % n
@@ -11876,6 +11932,11 @@ def _agg_ops(n, a, fns_by_name):
     elif flag:
         L += ["    static void Write(Vector &result, idx_t i, void *r) {",
               "        FlatVector::GetData<bool>(result)[i] = *static_cast<bool *>(r);", "    }"]
+    elif form:
+        L += ["    static void Write(Vector &result, idx_t i, void *r) {",
+              *("        %s" % w for w in byte_form_lines(
+                  res_c, form, "static_cast<%s *>(r)" % res_c, "i",
+                  "FlatVector::GetData<string_t>(result)")), "    }"]
     else:
         L += ["    static void Write(Vector &result, idx_t i, void *r) {",
               "        FlatVector::GetData<string_t>(result)[i] = %s;"
@@ -11884,10 +11945,12 @@ def _agg_ops(n, a, fns_by_name):
     # structure a counting final answers in place of none
     L += ["    static void Drop(void *) {", "    }", "};", ""] if flag else [
           "    static void Drop(void *r) {",
-          f"        if (r != Empty()) {RELEASE}(r);" if ff and counts else f"        {RELEASE}(r);",
+          f"        if (r != Empty()) {RELEASE}(r);" if ff and counts else
+          "        %s(static_cast<%s *>(r));" % (form[1], res_c) if form else f"        {RELEASE}(r);",
           "    }", "};", ""]
     reg = "MeosAggregate<%s>::Function({%s}, %s)" % (
-        name, ", ".join(AGG_SQL_TYPE[t] for t in args), sr[1] if sr else AGG_SQL_TYPE[ret])
+        name, ", ".join(AGG_SQL_TYPE[t] for t in args),
+        sr[1] if sr else "LogicalType::BLOB" if form else AGG_SQL_TYPE[ret])
     return ("\n".join(L), reg, state_c), None
 
 
@@ -12024,6 +12087,10 @@ def main():
     # function reads from a string, which the SQL text stands for: the WKB variant every writer
     # takes, read from its endian by wkb_variant_from_endian. The rule is JMEOS's
     # (_enum_parsers in tools/codegen_jvm.py).
+    # The catalog states the reader of an enum whose values have a text (`text.fromString`), as
+    # meosoper_from_string reads the operator of a selectivity.
+    ENUM_READER.update({e["name"]: e["text"]["fromString"] for e in d.get("enums", [])
+                        if (e.get("text") or {}).get("fromString")})
     _readers = defaultdict(list)
     for _f in fns:
         _ps = _f.get("params") or []

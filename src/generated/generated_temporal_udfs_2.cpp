@@ -4925,6 +4925,290 @@ static void Gen_spanset_out_maxdd(DataChunk &args, ExpressionState &, Vector &re
 }
 
 
+// ===== @ingroup meos_setspan_stats =====
+static void Gen_span_stats_bounds(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        Span * r = span_stats_bounds(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_bounds_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        Span * r = span_stats_bounds(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_bounds_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        Span * r = span_stats_bounds(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_bounds_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        Span * r = span_stats_bounds(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_bounds_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        Span * r = span_stats_bounds(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<string_t>(ent)[off + j] = StringVector::AddStringOrBlob(ent, (const char *) &r[j], sizeof(Span));
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_joinsel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in2[i].GetData(), in2[i].GetSize()), span_stats_free);
+        double r = span_stats_joinsel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2.get());
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_lengths(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 1; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto out = FlatVector::GetData<list_entry_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        int cnt = 0;
+        double * r = span_stats_lengths(p0.get(), &cnt);
+        if (!r) { outv.SetInvalid(i); continue; }
+        const idx_t off = ListVector::GetListSize(result);
+        ListVector::Reserve(result, off + cnt);
+        auto &ent = ListVector::GetEntry(result);
+        for (int j = 0; j < cnt; j++) {
+            FlatVector::GetData<double>(ent)[off + j] = r[j];
+        }
+        ListVector::SetListSize(result, off + cnt);
+        out[i] = list_entry_t{off, idx_t(cnt)};
+        meos_free(r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_sel(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = BlobToSpan(in2[i]);
+        double r = span_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_sel_v1(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = BlobToSpan(in2[i]);
+        double r = span_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_sel_v2(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = BlobToSpan(in2[i]);
+        double r = span_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_sel_v3(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = BlobToSpan(in2[i]);
+        double r = span_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_span_stats_sel_v4(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<string_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<string_t>(args.data[2]);
+    auto out = FlatVector::GetData<double>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = std::shared_ptr<SpanStats>(span_stats_deserialize((const uint8_t *) in0[i].GetData(), in0[i].GetSize()), span_stats_free);
+        auto p2 = BlobToSpan(in2[i]);
+        double r = span_stats_sel(p0.get(), meosoper_from_string(in1[i].GetString().c_str()), p2);
+        out[i] = (double) r;
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+
 // ===== @ingroup meos_temporal_analytics_similarity =====
 static void Gen_temporal_dyn_time_warp_distance(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
@@ -6916,6 +7200,21 @@ void RegisterGenerated_meos_setspan_inout(ExtensionLoader &loader) {
     for (auto &type : SpansetTypes::AllTypes()) {
         RegisterMeosFunction(loader, ScalarFunction("asText", {type}, LogicalType::VARCHAR, Gen_spanset_out_maxdd));
     }
+}
+
+void RegisterGenerated_meos_setspan_stats(ExtensionLoader &loader) {
+    RegisterMeosFunction(loader, ScalarFunction("intspanStatsBounds", {LogicalType::BLOB}, LogicalType::LIST(SpanTypes::intspan()), Gen_span_stats_bounds));
+    RegisterMeosFunction(loader, ScalarFunction("bigintspanStatsBounds", {LogicalType::BLOB}, LogicalType::LIST(SpanTypes::bigintspan()), Gen_span_stats_bounds_v1));
+    RegisterMeosFunction(loader, ScalarFunction("floatspanStatsBounds", {LogicalType::BLOB}, LogicalType::LIST(SpanTypes::floatspan()), Gen_span_stats_bounds_v2));
+    RegisterMeosFunction(loader, ScalarFunction("datespanStatsBounds", {LogicalType::BLOB}, LogicalType::LIST(SpanTypes::datespan()), Gen_span_stats_bounds_v3));
+    RegisterMeosFunction(loader, ScalarFunction("tstzspanStatsBounds", {LogicalType::BLOB}, LogicalType::LIST(SpanTypes::tstzspan()), Gen_span_stats_bounds_v4));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsJoinsel", {LogicalType::BLOB, LogicalType::VARCHAR, LogicalType::BLOB}, LogicalType::DOUBLE, Gen_span_stats_joinsel));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsLengths", {LogicalType::BLOB}, LogicalType::LIST(LogicalType::DOUBLE), Gen_span_stats_lengths));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, SpanTypes::intspan()}, LogicalType::DOUBLE, Gen_span_stats_sel));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, SpanTypes::bigintspan()}, LogicalType::DOUBLE, Gen_span_stats_sel_v1));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, SpanTypes::floatspan()}, LogicalType::DOUBLE, Gen_span_stats_sel_v2));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, SpanTypes::datespan()}, LogicalType::DOUBLE, Gen_span_stats_sel_v3));
+    RegisterMeosFunction(loader, ScalarFunction("spanStatsSel", {LogicalType::BLOB, LogicalType::VARCHAR, SpanTypes::tstzspan()}, LogicalType::DOUBLE, Gen_span_stats_sel_v4));
 }
 
 void RegisterGenerated_meos_temporal_analytics_similarity(ExtensionLoader &loader) {

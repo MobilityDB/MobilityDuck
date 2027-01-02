@@ -1,0 +1,122 @@
+# name: test/sql/statistics.test
+# description: The statistics of a column and the selectivities they estimate, held as a BLOB as
+#              MobilityDB holds them as a bytea. The bounds and the lengths are those MobilityDB
+#              answers in 016_span_stats, the histograms those of 069_tspatial_stats; an estimate is
+#              read against the number of rows the operator keeps.
+# group: [sql]
+
+require mobilityduck
+
+statement ok
+SET TimeZone = 'UTC';
+
+# The statistics of few spans hold one entry per span
+query TT
+SELECT intspanStatsBounds(st)::VARCHAR, spanStatsLengths(st)
+FROM (SELECT spanStats(s, 100) AS st
+  FROM (VALUES (intspan '[1, 3)'), (intspan '[5, 6)'), (intspan '[2, 10)')) t(s));
+----
+['[1, 3)', '[2, 6)', '[5, 10)']	[1.0, 2.0, 8.0]
+
+query TT
+SELECT floatspanStatsBounds(st)::VARCHAR, spanStatsLengths(st)
+FROM (SELECT spanStats(s, 100) AS st
+  FROM (VALUES (floatspan '[1, 3)'), (floatspan '(5, 6]'), (floatspan '[2, 10]')) t(s));
+----
+['[1, 3)', '[2, 6]', '(5, 10]']	[1.0, 2.0, 8.0]
+
+# The number of bins bounds the number of entries, whatever the number of threads
+query III
+SELECT n, len(intspanStatsBounds(st)), len(spanStatsLengths(st))
+FROM (SELECT n, spanStats(span(g::INTEGER, (g + 1 + g % 7)::INTEGER), n) AS st
+  FROM range(1, 1001) r(g), (VALUES (1), (10), (100), (5000)) b(n) GROUP BY n)
+ORDER BY n;
+----
+1	2	2
+10	11	11
+100	101	101
+5000	1000	1000
+
+# Without a number of bins the statistics hold the 100 of MobilityDB
+query II
+SELECT spanStats(s) = spanStats(s, 100), spanStats(s) = spanStats(s, 50)
+FROM (SELECT span(g::INTEGER, (g + 1 + g % 7)::INTEGER) FROM range(1, 1001) r(g)) t(s);
+----
+true	false
+
+query II
+SELECT temporalStats(temp) = temporalStats(temp, 100), tspatialStats(temp) = tspatialStats(temp, 100)
+FROM (SELECT tgeompoint(('Point(' || g || ' ' || g % 7 || ')')::GEOMETRY, TIMESTAMPTZ '2001-01-01' +
+  to_hours(g::INTEGER)) AS temp FROM range(1, 1001) r(g));
+----
+true	true
+
+# NULL values are not counted, and no value answers NULL
+query II
+SELECT spanStats(s, 100) IS NULL,
+  (SELECT spanStats(s, 100) FROM (VALUES (intspan '[1, 3)'), (NULL), (intspan '[5, 6)')) t(s)) =
+  (SELECT spanStats(s, 100) FROM (VALUES (intspan '[1, 3)'), (intspan '[5, 6)')) t(s))
+FROM (VALUES (NULL::intspan), (NULL)) t(s);
+----
+true	true
+
+# The estimates are near the share of the rows the operator keeps
+query II
+SELECT abs(spanStatsSel(st, '&&', intspan '[200, 400)') - kept) < 0.05,
+  spanStatsJoinsel(st, '&&', st) BETWEEN 0 AND 1
+FROM (SELECT spanStats(s, 100) AS st,
+    count(*) FILTER (WHERE s && intspan '[200, 400)') / count(*) AS kept
+  FROM (SELECT span(g::INTEGER, (g + 1 + g % 7)::INTEGER) FROM range(1, 1001) r(g)) t(s));
+----
+true	true
+
+# The statistics of temporal numbers hold those of their values and of their times
+query IIII
+SELECT len(floatspanStatsBounds(temporalStatsValue(st))) > 1,
+  len(tstzspanStatsBounds(temporalStatsTime(st))) > 1,
+  temporalStatsSel(st, '&&', tbox 'TBOXFLOAT X([20, 40])') BETWEEN 0 AND 1,
+  temporalStatsJoinsel(st, '&&', st) BETWEEN 0 AND 1
+FROM (SELECT temporalStats(tfloat((g % 100)::DOUBLE,
+    TIMESTAMPTZ '2001-01-01' + to_hours(g::INTEGER)), 100) AS st
+  FROM range(1, 1001) r(g));
+----
+true	true	true	true
+
+# The histogram of geometries, a row per cell
+statement ok
+CREATE TABLE geos AS
+SELECT ('Point(' || i % 100 || ' ' || i // 100 || ')')::GEOMETRY AS g FROM range(0, 10000) r(i);
+
+query II
+SELECT count(*) > 0, round(sum(h.value))
+FROM (SELECT unnest(geoStatsHistogram((SELECT geoStats(g, 100) FROM geos))) AS h);
+----
+true	10000
+
+query II
+SELECT abs(geoStatsSel(st, '&&', stbox 'STBOX X((20,20),(60,60))') - 0.17) < 0.05,
+  geoStatsJoinsel(st, '&&', st) BETWEEN 0 AND 1
+FROM (SELECT geoStats(g, 100) AS st FROM geos);
+----
+true	true
+
+# The statistics of temporal points, of their space and of their time
+query III
+SELECT abs(tspatialStatsSel(st, tt, '&&', stbox 'STBOX X((20,20),(60,60))') - 0.17) < 0.05,
+  tspatialStatsJoinsel(st, tt, '&&', st, tt) BETWEEN 0 AND 1,
+  (SELECT round(sum(h.value)) FROM (SELECT unnest(tspatialStatsHistogram(st)) AS h))
+FROM (SELECT tspatialStats(temp, 100) AS st, temporalStats(temp, 100) AS tt
+  FROM (SELECT tgeompoint(g, TIMESTAMPTZ '2001-01-01') AS temp FROM geos));
+----
+true	true	10000
+
+# A BLOB that holds no statistics is refused
+statement error
+SELECT spanStatsSel('\x00\x01'::BLOB, '&&', intspan '[1, 3)');
+----
+
+# A NULL argument answers NULL
+query III
+SELECT spanStatsSel(NULL, '&&', intspan '[1, 3)'), spanStatsLengths(NULL), geoStatsHistogram(NULL);
+----
+NULL	NULL	NULL
