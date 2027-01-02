@@ -3434,8 +3434,8 @@ static void Gen_econtains_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -3478,8 +3478,8 @@ static void Gen_acontains_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -3522,8 +3522,8 @@ static void Gen_ecovers_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vect
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }
@@ -3566,8 +3566,8 @@ static void Gen_acovers_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vect
             auto id = FlatVector::GetData<int32_t>(*sf[0]);
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
             }
             off += n;
         }

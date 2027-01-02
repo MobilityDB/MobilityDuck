@@ -1920,7 +1920,7 @@ static void Gen_geompoint_make2d(DataChunk &args, ExpressionState &state, Vector
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_geompoint_make3dz(DataChunk &args, ExpressionState &state, Vector &result) {
+static void Gen_geompoint_make3d(DataChunk &args, ExpressionState &state, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -1935,7 +1935,7 @@ static void Gen_geompoint_make3dz(DataChunk &args, ExpressionState &state, Vecto
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        GSERIALIZED *r = geompoint_make3dz(in3[i], in0[i], in1[i], in2[i]);
+        GSERIALIZED *r = geompoint_make3d(in3[i], in0[i], in1[i], in2[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = GSerializedToGeometry(r, state, result);
         meos_free(r);
@@ -3467,8 +3467,8 @@ static void Gen_tcontains_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Ve
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;
@@ -3515,8 +3515,8 @@ static void Gen_tcovers_tgeoarr_tgeoarr(DataChunk &args, ExpressionState &, Vect
             auto jd = FlatVector::GetData<int32_t>(*sf[1]);
             auto &pv = *sf[2];
             for (int k = 0; k < n; k++) {
-                id[off + k] = res[2 * k];
-                jd[off + k] = res[2 * k + 1];
+                id[off + k] = res[2 * k] + 1;
+                jd[off + k] = res[2 * k + 1] + 1;
                 FlatVector::GetData<string_t>(pv)[off + k] = SpanSetToBlob(pv, periods[k]);
             }
             off += n;
@@ -5070,7 +5070,7 @@ void RegisterGenerated_meos_cbuffer_set_accessor(ExtensionLoader &loader) {
 
 void RegisterGenerated_meos_geo_base_constructor(ExtensionLoader &loader) {
     RegisterMeosFunction(loader, ScalarFunction("makePoint", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geompoint_make2d));
-    RegisterMeosFunction(loader, ScalarFunction("makePoint", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geompoint_make3dz));
+    RegisterMeosFunction(loader, ScalarFunction("makePoint", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, MobilityDuckGeometryType(), Gen_geompoint_make3d));
 }
 
 void RegisterGenerated_meos_geo_bbox_split(ExtensionLoader &loader) {
