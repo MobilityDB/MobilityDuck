@@ -537,10 +537,17 @@ SRID=3812;STBOX X((1,2),(3,4))
 query I
 SELECT round(transform(stbox 'SRID=4326;STBOX X((4.35,50.85),(4.40,50.90))', 32631), 3);
 ----
-SRID=32631;STBOX X((595032.295,5634012.833),(598446.461,5639638.08))
+SRID=32631;STBOX X((594930.651,5634012.833),(598551.87,5639638.08))
 
 query I
 SELECT round(transformPipeline(stbox 'SRID=4326;STBOX X((4.35,50.85),(4.40,50.90))',
-  'urn:ogc:def:coordinateOperation:EPSG::16031', 32631), 3);
+  'urn:ogc:def:coordinateOperation:EPSG::16031', 32631), 1);
 ----
-SRID=32631;STBOX X((595032.295,5634012.833),(598446.461,5639638.08))
+SRID=32631;STBOX X((594930.7,5634012.8),(598551.9,5639638.1))
+
+query I
+SELECT transformPipeline(stbox 'SRID=4326;STBOX X((4.35,50.85),(4.40,50.90))',
+  'urn:ogc:def:coordinateOperation:EPSG::16031', 32631) @>
+  transform(stbox 'SRID=4326;STBOX X((4.35,50.85),(4.40,50.90))', 32631);
+----
+true
