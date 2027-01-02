@@ -6731,7 +6731,7 @@ static void Gen_pose_ne(DataChunk &args, ExpressionState &, Vector &result) {
 
 
 // ===== @ingroup meos_pose_base_constructor =====
-static void Gen_pose_make_2d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_pose_make2d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
@@ -6746,14 +6746,14 @@ static void Gen_pose_make_2d(DataChunk &args, ExpressionState &, Vector &result)
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pose *r = pose_make_2d(in0[i], in1[i], in2[i], false, in3[i]);
+        Pose *r = pose_make2d(in0[i], in1[i], in2[i], false, in3[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_pose_make_2d_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_pose_make2d_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 3; c++) args.data[c].Flatten(rows);
@@ -6766,14 +6766,14 @@ static void Gen_pose_make_2d_v1(DataChunk &args, ExpressionState &, Vector &resu
         if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pose *r = pose_make_2d(in0[i], in1[i], in2[i], false, 0);
+        Pose *r = pose_make2d(in0[i], in1[i], in2[i], false, 0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_pose_make_3d(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_pose_make3d(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 8; c++) args.data[c].Flatten(rows);
@@ -6796,14 +6796,14 @@ static void Gen_pose_make_3d(DataChunk &args, ExpressionState &, Vector &result)
         if (!FlatVector::Validity(args.data[5]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[6]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[7]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pose *r = pose_make_3d(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i], false, in7[i]);
+        Pose *r = pose_make3d(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i], false, in7[i]);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
-static void Gen_pose_make_3d_v1(DataChunk &args, ExpressionState &, Vector &result) {
+static void Gen_pose_make3d_v1(DataChunk &args, ExpressionState &, Vector &result) {
     EnsureMeosThreadInitialized();
     const idx_t rows = args.size();
     for (idx_t c = 0; c < 7; c++) args.data[c].Flatten(rows);
@@ -6824,7 +6824,7 @@ static void Gen_pose_make_3d_v1(DataChunk &args, ExpressionState &, Vector &resu
         if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[5]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
         if (!FlatVector::Validity(args.data[6]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
-        Pose *r = pose_make_3d(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i], false, 0);
+        Pose *r = pose_make3d(in0[i], in1[i], in2[i], in3[i], in4[i], in5[i], in6[i], false, 0);
         if (!r) { outv.SetInvalid(i); continue; }
         out[i] = PoseToBlob(result, r);
     }
@@ -12415,10 +12415,10 @@ void RegisterGenerated_meos_pose_base_comp(ExtensionLoader &loader) {
 }
 
 void RegisterGenerated_meos_pose_base_constructor(ExtensionLoader &loader) {
-    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, PoseTypes::pose(), Gen_pose_make_2d));
-    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make_2d_v1));
-    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, PoseTypes::pose(), Gen_pose_make_3d));
-    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make_3d_v1));
+    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, PoseTypes::pose(), Gen_pose_make2d));
+    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make2d_v1));
+    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::INTEGER}, PoseTypes::pose(), Gen_pose_make3d));
+    RegisterMeosFunction(loader, ScalarFunction("pose", {LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make3d_v1));
     RegisterMeosFunction(loader, ScalarFunction("pose", {MobilityDuckGeometryType(), LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make_point2d));
     RegisterMeosFunction(loader, ScalarFunction("pose", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make_point3d));
     RegisterMeosFunction(loader, ScalarFunction("pose", {MobilityDuckGeometryType(), LogicalType::DOUBLE, LogicalType::DOUBLE, LogicalType::DOUBLE}, PoseTypes::pose(), Gen_pose_make_point3d_ypr));

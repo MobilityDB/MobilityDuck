@@ -4691,6 +4691,55 @@ static void Gen_temporal_tsample_v37(DataChunk &args, ExpressionState &, Vector 
     if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
 }
 
+static void Gen_temporal_tsample_v38(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 5; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto in4 = FlatVector::GetData<string_t>(args.data[4]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[4]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        auto p4 = MakeText(in4[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), p4);
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
+static void Gen_temporal_tsample_v39(DataChunk &args, ExpressionState &, Vector &result) {
+    EnsureMeosThreadInitialized();
+    const idx_t rows = args.size();
+    for (idx_t c = 0; c < 4; c++) args.data[c].Flatten(rows);
+    auto in0 = FlatVector::GetData<string_t>(args.data[0]);
+    auto in1 = FlatVector::GetData<interval_t>(args.data[1]);
+    auto in2 = FlatVector::GetData<timestamp_tz_t>(args.data[2]);
+    auto in3 = FlatVector::GetData<string_t>(args.data[3]);
+    auto out = FlatVector::GetData<string_t>(result);
+    auto &outv = FlatVector::Validity(result);
+    for (idx_t i = 0; i < rows; i++) {
+        if (!FlatVector::Validity(args.data[0]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[1]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[2]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        if (!FlatVector::Validity(args.data[3]).RowIsValid(i)) { outv.SetInvalid(i); continue; }
+        auto p0 = BlobToTemporal(in0[i]);
+        Temporal *r = (Temporal *) temporal_tsample(p0, MeosIntervalArg(in1[i]), DuckDBToMeosTimestamp(in2[i]).value, interptype_from_string(in3[i].GetString().c_str()), MeosTextLiteral("UTC"));
+        if (!r) { outv.SetInvalid(i); continue; }
+        out[i] = TemporalToBlob(result, r);
+    }
+    if (rows == 1) result.SetVectorType(VectorType::CONSTANT_VECTOR);
+}
+
 
 // ===== @ingroup meos_temporal_dist =====
 static void Gen_tdistance_tbigint_bigint(DataChunk &args, ExpressionState &, Vector &result) {
@@ -7575,6 +7624,7 @@ void RegisterGenerated_meos_temporal_analytics_reduction(ExtensionLoader &loader
     RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_interp_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, NpointTypes::tnpoint(), Gen_temporal_tsample_interp_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PoseTypes::tpose(), Gen_temporal_tsample_interp_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, TrgeometryTypes::trgeometry(), Gen_temporal_tsample_interp_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, PosechainTypes::tposechain(), Gen_temporal_tsample_interp_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL}, TemporalTypes::tint(), Gen_temporal_tsample_interp_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL}, TemporalTypes::tbigint(), Gen_temporal_tsample_interp_torigin_zone));
@@ -7594,6 +7644,7 @@ void RegisterGenerated_meos_temporal_analytics_reduction(ExtensionLoader &loader
     RegisterMeosFunction(loader, ScalarFunction("tsample", {TPcpatchTypes::tpcpatch(), LogicalType::INTERVAL}, TPcpatchTypes::tpcpatch(), Gen_temporal_tsample_interp_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {NpointTypes::tnpoint(), LogicalType::INTERVAL}, NpointTypes::tnpoint(), Gen_temporal_tsample_interp_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {PoseTypes::tpose(), LogicalType::INTERVAL}, PoseTypes::tpose(), Gen_temporal_tsample_interp_torigin_zone));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL}, TrgeometryTypes::trgeometry(), Gen_temporal_tsample_interp_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL}, PosechainTypes::tposechain(), Gen_temporal_tsample_interp_torigin_zone));
     RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision));
     RegisterMeosFunction(loader, ScalarFunction("tprecision", {CbufferTypes::tcbuffer(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ}, CbufferTypes::tcbuffer(), Gen_temporal_tprecision_v1));
@@ -7649,18 +7700,20 @@ void RegisterGenerated_meos_temporal_analytics_reduction(ExtensionLoader &loader
     RegisterMeosFunction(loader, ScalarFunction("tsample", {PosechainTypes::tposechain(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, PosechainTypes::tposechain(), Gen_temporal_tsample_v23));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_v24));
     RegisterMeosFunction(loader, ScalarFunction("tsample", {QuadbinTypes::tquadbin(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, QuadbinTypes::tquadbin(), Gen_temporal_tsample_v25));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v26));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v27));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v28));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v29));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v30));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v31));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v32));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v33));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v34));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v35));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v36));
-    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v37));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TrgeometryTypes::trgeometry(), Gen_temporal_tsample_v26));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TrgeometryTypes::trgeometry(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TrgeometryTypes::trgeometry(), Gen_temporal_tsample_v27));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v28));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {S2cellTypes::ts2cell(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, S2cellTypes::ts2cell(), Gen_temporal_tsample_v29));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v30));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbool(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbool(), Gen_temporal_tsample_v31));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v32));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tint(), Gen_temporal_tsample_v33));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v34));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tbigint(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tbigint(), Gen_temporal_tsample_v35));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v36));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::tfloat(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::tfloat(), Gen_temporal_tsample_v37));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v38));
+    RegisterMeosFunction(loader, ScalarFunction("tsample", {TemporalTypes::ttext(), LogicalType::INTERVAL, LogicalType::TIMESTAMP_TZ, LogicalType::VARCHAR}, TemporalTypes::ttext(), Gen_temporal_tsample_v39));
 }
 
 void RegisterGenerated_meos_temporal_dist(ExtensionLoader &loader) {
