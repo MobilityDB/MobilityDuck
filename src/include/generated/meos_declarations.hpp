@@ -2222,6 +2222,7 @@ extern void (meos_set_spatial_ref_sys_csv)(const char *);
 extern void (meos_set_ways_csv)(const char *);
 extern MeosType (meos_typeof_hexwkb)(const char *);
 extern char * (meos_version)(size_t *);
+extern MeosOper (meosoper_find)(const char *);
 extern MeosOper (meosoper_from_string)(const char *);
 extern const char * (meosoper_name)(MeosOper);
 extern MeosPixType (meospixtype_from_string)(const char *);

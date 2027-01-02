@@ -85,22 +85,18 @@ eDwithin(geography, tgeogpoint, float)	no DuckDB type: geography: edwithin_geo_t
 eDwithin(geography, tgeogpoint, float, boolean)	no DuckDB type: geography: edwithin_geo_tgeo
 eDwithin(geography, tgeography, float)	no DuckDB type: geography: edwithin_geo_tgeo
 eDwithin(geography, tgeography, float, boolean)	no DuckDB type: geography: edwithin_geo_tgeo
-eDwithin(geography, tposechain, float)	no DuckDB type: geography: edwithin_geo_tgeo
 eDwithin(tgeogpoint, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
 eDwithin(tgeogpoint, geography, float, boolean)	no DuckDB type: geography: edwithin_tgeo_geo
 eDwithin(tgeography, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
 eDwithin(tgeography, geography, float, boolean)	no DuckDB type: geography: edwithin_tgeo_geo
-eDwithin(tposechain, geography, float)	no DuckDB type: geography: edwithin_tgeo_geo
 eEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_eq_geo_tgeo
 eEqual(geography, tgeography)	no DuckDB type: geography: ever_eq_geo_tgeo
 eEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_eq_tgeo_geo
 eEqual(tgeography, geography)	no DuckDB type: geography: ever_eq_tgeo_geo
 eIntersects(geography, tgeogpoint)	no DuckDB type: geography: eintersects_geo_tgeo
 eIntersects(geography, tgeography)	no DuckDB type: geography: eintersects_geo_tgeo
-eIntersects(geography, tposechain)	no DuckDB type: geography: eintersects_geo_tgeo
 eIntersects(tgeogpoint, geography)	no DuckDB type: geography: eintersects_tgeo_geo
 eIntersects(tgeography, geography)	no DuckDB type: geography: eintersects_tgeo_geo
-eIntersects(tposechain, geography)	no DuckDB type: geography: eintersects_tgeo_geo
 eNotEqual(geography, tgeogpoint)	no DuckDB type: geography: ever_ne_geo_tgeo
 eNotEqual(geography, tgeography)	no DuckDB type: geography: ever_ne_geo_tgeo
 eNotEqual(tgeogpoint, geography)	no DuckDB type: geography: ever_ne_tgeo_geo
