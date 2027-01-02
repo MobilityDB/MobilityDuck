@@ -121,8 +121,7 @@ to GitHub, and GitHub deletes it 90 days after its run, so always take it from t
 |:--------:|:--------:|
 | Linux amd64 | `mobilityduck-v1.5.6-extension-linux_amd64` |
 | Linux arm64 | `mobilityduck-v1.5.6-extension-linux_arm64` |
-| macOS amd64 | `mobilityduck-v1.5.6-extension-osx_amd64` |
-| macOS arm64 | `mobilityduck-v1.5.6-extension-osx_arm64` |
+| macOS arm64 (Apple silicon) | `mobilityduck-v1.5.6-extension-osx_arm64` |
 | Windows amd64 (MinGW) | `mobilityduck-v1.5.6-extension-windows_amd64_mingw` |
 
 With the [GitHub CLI](https://cli.github.com/), the following commands download the binary of
